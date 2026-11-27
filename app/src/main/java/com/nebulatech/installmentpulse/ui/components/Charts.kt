@@ -1,0 +1,210 @@
+package com.nebulatech.installmentpulse.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.nebulatech.installmentpulse.domain.model.MonthlyProjectionPoint
+import com.nebulatech.installmentpulse.domain.util.Formatters
+import java.time.format.TextStyle
+import java.util.Locale
+
+@Composable
+fun SegmentedCardBreakdownBar(
+    segments: List<Pair<Color, Float>>,
+    modifier: Modifier = Modifier
+) {
+    val activeSegments = segments.filter { it.second > 0f }
+    val totalWeight = activeSegments.sumOf { it.second.toDouble() }.toFloat().coerceAtLeast(0.01f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(12.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        activeSegments.forEachIndexed { index, (color, weight) ->
+            val animatedWeight by animateFloatAsState(
+                targetValue = (weight / totalWeight).coerceAtLeast(0.02f),
+                animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+                label = "seg_weight_$index"
+            )
+            val shape = when {
+                activeSegments.size == 1 -> RoundedCornerShape(999.dp)
+                index == 0 -> RoundedCornerShape(topStart = 999.dp, bottomStart = 999.dp)
+                index == activeSegments.lastIndex -> RoundedCornerShape(topEnd = 999.dp, bottomEnd = 999.dp)
+                else -> RoundedCornerShape(2.dp)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(animatedWeight)
+                    .fillMaxHeight()
+                    .clip(shape)
+                    .background(color)
+            )
+        }
+    }
+}
+
+@Composable
+fun CommitmentProjectionChart(
+    points: List<MonthlyProjectionPoint>,
+    cardColorOrder: List<Pair<Long, Color>>,
+    selectedIndex: Int?,
+    onSelectMonth: (Int) -> Unit,
+    currencyCode: String,
+    modifier: Modifier = Modifier
+) {
+    if (points.isEmpty()) return
+
+    val maxTotal = points.maxOfOrNull { it.totalCents }?.coerceAtLeast(100L) ?: 100L
+    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
+    val growth = remember(points.size) { Animatable(0f) }
+
+    LaunchedEffect(points) {
+        growth.snapTo(0f)
+        growth.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing)
+        )
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        val highlighted = selectedIndex?.let { points.getOrNull(it) }
+        if (highlighted != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = Formatters.formatMonthYear(highlighted.month),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = Formatters.formatMoney(highlighted.totalCents, currencyCode),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(148.dp)
+                .pointerInput(points.size) {
+                    detectTapGestures { tapOffset ->
+                        val colWidth = size.width.toFloat() / points.size.toFloat()
+                        val idx = (tapOffset.x / colWidth).toInt().coerceIn(0, points.lastIndex)
+                        onSelectMonth(idx)
+                    }
+                }
+        ) {
+            val w = size.width
+            val h = size.height
+            val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+
+            // 3 horizontal dashed gridlines
+            listOf(0.15f, 0.50f, 0.85f).forEach { yRatio ->
+                val y = h * yRatio
+                drawLine(
+                    color = outlineVariant.copy(alpha = 0.5f),
+                    start = Offset(0f, y),
+                    end = Offset(w, y),
+                    strokeWidth = 1.5f,
+                    pathEffect = dashEffect
+                )
+            }
+
+            val slotWidth = w / points.size.toFloat()
+            val barWidth = (slotWidth * 0.58f).coerceAtMost(38f)
+            val usableHeight = h * 0.88f * growth.value
+
+            points.forEachIndexed { idx, point ->
+                val left = idx * slotWidth + (slotWidth - barWidth) / 2f
+                val alpha = if (selectedIndex == null || selectedIndex == idx) 0.95f else 0.45f
+                var currentBottom = h
+
+                cardColorOrder.forEach { (cardId, color) ->
+                    val amount = point.byCardCents[cardId] ?: 0L
+                    if (amount > 0L) {
+                        val segHeight = ((amount.toFloat() / maxTotal.toFloat()) * usableHeight)
+                            .coerceAtLeast(3f)
+                        val top = (currentBottom - segHeight).coerceAtLeast(0f)
+                        drawRoundRect(
+                            color = color.copy(alpha = alpha),
+                            topLeft = Offset(left, top),
+                            size = Size(barWidth, (currentBottom - top - 2f).coerceAtLeast(2f)),
+                            cornerRadius = CornerRadius(6f, 6f)
+                        )
+                        currentBottom = top
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            val labelIndices = listOf(0, 2, 4, 6, 8, 10, points.lastIndex).distinct()
+            labelIndices.forEach { idx ->
+                val point = points.getOrNull(idx)
+                if (point != null) {
+                    val label = if (idx == points.lastIndex) {
+                        "${point.month.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} '${point.month.year % 100}"
+                    } else {
+                        point.month.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selectedIndex == idx) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        fontWeight = if (selectedIndex == idx) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}

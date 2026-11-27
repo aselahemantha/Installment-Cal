@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">InstallmentPulse</string>
+    <string name="notification_listener_label">InstallmentPulse Bank Alert Reader</string>
+</resources>
