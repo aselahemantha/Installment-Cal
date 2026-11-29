@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">InstallmentPulse</string>
-    <string name="notification_listener_label">InstallmentPulse Bank Alert Reader</string>
+    <string name="app_name">Tranche</string>
+    <string name="notification_listener_label">Tranche Bank Alert Reader</string>
 </resources>

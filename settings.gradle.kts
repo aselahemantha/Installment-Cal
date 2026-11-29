@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Installment Pulse"
+rootProject.name = "Tranche"
 include(":app")
  

@@ -26,8 +26,8 @@ google-services.json
 .env
 .env.*
 
-# InstallmentPulse user backups, exports & databases
-*.ipbak
+# Tranche user backups, exports & databases
+*.trbak
 *.db
 *.db-wal
 *.db-shm

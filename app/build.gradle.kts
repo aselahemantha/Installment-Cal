@@ -6,13 +6,13 @@ plugins {
 }
 
 android {
-    namespace = "com.nebulatech.installmentpulse"
+    namespace = "com.r2ops.tranche"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.nebulatech.installmentpulse"
+        applicationId = "com.r2ops.tranche"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

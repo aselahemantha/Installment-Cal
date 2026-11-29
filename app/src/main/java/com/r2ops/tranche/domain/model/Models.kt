@@ -1,0 +1,178 @@
+package com.r2ops.tranche.domain.model
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+
+data class CreditCard(
+    val id: Long = 0,
+    val nickname: String,
+    val bank: String,
+    val network: CardNetwork,
+    val last4: String,
+    val creditLimit: Long?,
+    val currency: String = "USD",
+    val statementDay: Int,
+    val dueDay: Int,
+    val colorArgb: Int,
+    val archived: Boolean = false
+)
+
+data class InstallmentPlan(
+    val id: Long = 0,
+    val cardId: Long,
+    val title: String,
+    val merchant: String?,
+    val category: String?,
+    val principal: Long,
+    val monthlyAmount: Long,
+    val tenureMonths: Int,
+    val interestRate: Double,
+    val processingFee: Long,
+    val startDate: LocalDate,
+    val status: PlanStatus = PlanStatus.ACTIVE,
+    val notes: String? = null
+)
+
+data class Installment(
+    val id: Long = 0,
+    val planId: Long,
+    val number: Int,
+    val dueDate: LocalDate,
+    val amount: Long,
+    val status: InstallmentStatus = InstallmentStatus.UPCOMING,
+    val paidDate: LocalDate? = null,
+    val matchedMessageId: Long? = null
+)
+
+data class DetectedMessage(
+    val id: Long = 0,
+    val source: MessageSource,
+    val sender: String,
+    val body: String,
+    val receivedAt: Instant,
+    val type: MessageType,
+    val extractedAmount: Long?,
+    val extractedLast4: String?,
+    val extractedMerchant: String?,
+    val confidence: Float,
+    val reviewStatus: ReviewStatus
+)
+
+data class ParserTemplate(
+    val id: Long = 0,
+    val bank: String,
+    val senderPattern: String,
+    val type: MessageType,
+    val regex: String,
+    val isBuiltIn: Boolean = false
+)
+
+data class PlanWithDetails(
+    val plan: InstallmentPlan,
+    val card: CreditCard?,
+    val installments: List<Installment>
+) {
+    val paidCount: Int
+        get() = installments.count { it.status == InstallmentStatus.PAID }
+
+    val totalCount: Int
+        get() = installments.size.coerceAtLeast(plan.tenureMonths)
+
+    val remainingCount: Int
+        get() = (totalCount - paidCount).coerceAtLeast(0)
+
+    val paidAmountCents: Long
+        get() = installments.filter { it.status == InstallmentStatus.PAID }.sumOf { it.amount }
+
+    val remainingAmountCents: Long
+        get() = if (plan.status != PlanStatus.ACTIVE) {
+            0L
+        } else {
+            installments.filter { it.status != InstallmentStatus.PAID }.sumOf { it.amount }
+        }
+
+    val totalCostCents: Long
+        get() = installments.sumOf { it.amount } + plan.processingFee
+
+    val progressFraction: Float
+        get() = if (totalCount > 0) paidCount.toFloat() / totalCount.toFloat() else 0f
+
+    val progressPercent: Int
+        get() = (progressFraction * 100f).toInt().coerceIn(0, 100)
+
+    val nextUpcomingInstallment: Installment?
+        get() = installments
+            .filter { it.status == InstallmentStatus.UPCOMING || it.status == InstallmentStatus.MISSED || it.status == InstallmentStatus.MISMATCH }
+            .minByOrNull { it.dueDate }
+
+    val expectedEndDate: LocalDate
+        get() = installments.maxOfOrNull { it.dueDate }
+            ?: plan.startDate.plusMonths((plan.tenureMonths - 1).coerceAtLeast(0).toLong())
+}
+
+data class CardWithSummary(
+    val card: CreditCard,
+    val activePlans: List<PlanWithDetails>,
+    val completedPlans: List<PlanWithDetails>,
+    val monthlyCommitmentCents: Long,
+    val lockedAmountCents: Long
+) {
+    val utilizationFraction: Float
+        get() {
+            val limit = card.creditLimit ?: return 0f
+            if (limit <= 0L) return 0f
+            return (lockedAmountCents.toFloat() / limit.toFloat()).coerceIn(0f, 1f)
+        }
+
+    val utilizationPercent: Int
+        get() = (utilizationFraction * 100f).toInt().coerceIn(0, 100)
+
+    val availableLimitCents: Long
+        get() = ((card.creditLimit ?: 0L) - lockedAmountCents).coerceAtLeast(0L)
+}
+
+data class CardBreakdownItem(
+    val card: CreditCard,
+    val monthlyAmountCents: Long,
+    val sharePercent: Int,
+    val activePlanCount: Int
+)
+
+data class MonthlyProjectionPoint(
+    val month: YearMonth,
+    val totalCents: Long,
+    val byCardCents: Map<Long, Long>
+)
+
+data class CategorySpending(
+    val category: PlanCategory,
+    val totalCents: Long,
+    val sharePercent: Int,
+    val sampleItems: String
+)
+
+data class EarlySettlementPlanOption(
+    val planWithDetails: PlanWithDetails,
+    val remainingInstallments: Int,
+    val remainingScheduledCents: Long,
+    val estimatedPrincipalRemainingCents: Long,
+    val estimatedSavingsCents: Long,
+    val foreclosureFeeCents: Long,
+    val netSettlementCents: Long
+)
+
+data class UserPreferences(
+    val onboardingCompleted: Boolean = false,
+    val userName: String = "",
+    val reminderDaysBefore: Int = 2,
+    val quietHoursEnabled: Boolean = false,
+    val quietStartHour: Int = 22,
+    val quietEndHour: Int = 7,
+    val biometricLockEnabled: Boolean = false,
+    val flagSecureEnabled: Boolean = false,
+    val autoDetectionEnabled: Boolean = false,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val dynamicColorEnabled: Boolean = false,
+    val defaultCurrency: String = "USD"
+)
