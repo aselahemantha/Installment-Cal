@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -290,7 +291,8 @@ fun DashboardScreen(
                     primaryActionLabel = "Add Credit Card",
                     onPrimaryAction = onAddCard,
                     secondaryActionLabel = "Paste Bank SMS",
-                    onSecondaryAction = onOpenReviewQueue
+                    onSecondaryAction = onOpenReviewQueue,
+                    illustrationRes = R.drawable.intro_hero
                 )
             }
         } else if (!state.isLoading && state.heroPlan == null) {
@@ -302,7 +304,8 @@ fun DashboardScreen(
                     primaryActionLabel = "Add Plan",
                     onPrimaryAction = onAddPlan,
                     secondaryActionLabel = "Manage Cards",
-                    onSecondaryAction = onOpenCards
+                    onSecondaryAction = onOpenCards,
+                    illustrationRes = R.drawable.intro_hero
                 )
             }
         }

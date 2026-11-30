@@ -5,12 +5,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -41,12 +39,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
@@ -61,6 +59,8 @@ import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 
 private data class IntroFeatureSpec(
     @param:DrawableRes val imageRes: Int,
@@ -100,10 +100,16 @@ fun OnboardingScreen(
         )
     }
 
-    // null shows the hero overview (with indicator 0 active); 0..2 spotlights a feature card
-    var selectedFeatureIndex by remember { mutableStateOf<Int?>(null) }
-    val activeDotIndex = selectedFeatureIndex ?: 0
-    val heroDrawable = selectedFeatureIndex?.let { features[it].imageRes } ?: R.drawable.intro_hero
+    val carouselDrawables = remember {
+        listOf(
+            R.drawable.intro_hero,
+            R.drawable.intro_payoff_timeline,
+            R.drawable.intro_privacy
+        )
+    }
+
+    val pagerState = rememberPagerState(pageCount = { carouselDrawables.size })
+    val scope = rememberCoroutineScope()
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -128,8 +134,8 @@ fun OnboardingScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    repeat(3) { index ->
-                        val isActive = index == activeDotIndex
+                    repeat(carouselDrawables.size) { index ->
+                        val isActive = index == pagerState.currentPage
                         val dotWidth by animateDpAsState(
                             targetValue = if (isActive) 30.dp else 10.dp,
                             animationSpec = tween(durationMillis = 240),
@@ -157,9 +163,8 @@ fun OnboardingScreen(
                                     .background(if (isActive) pulseColors.yellow else pulseColors.cardSurface)
                                     .border(1.5.dp, pulseColors.borderInk, dotShape)
                                     .clickable {
-                                        selectedFeatureIndex = when (index) {
-                                            0 -> if (selectedFeatureIndex == 0) null else 0
-                                            else -> if (selectedFeatureIndex == index) null else index
+                                        scope.launch {
+                                            pagerState.animateScrollToPage(index)
                                         }
                                     }
                             )
@@ -185,32 +190,36 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Hero Illustration
+            // 3-Slide Hero Carousel
             AnimatedEntrance(
                 index = 0,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AnimatedContent(
-                        targetState = heroDrawable,
-                        contentAlignment = Alignment.Center,
-                        transitionSpec = {
-                            fadeIn(tween(220)) togetherWith fadeOut(tween(180))
-                        },
-                        label = "intro_hero_anim"
-                    ) { drawableId ->
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth()
+                ) { page ->
+                    val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                        .absoluteValue
+                        .coerceIn(0f, 1f)
+                    val scale = 1f - 0.08f * pageOffset
+                    val alpha = 1f - 0.35f * pageOffset
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                this.alpha = alpha
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Image(
-                            painter = painterResource(id = drawableId),
-                            contentDescription = "Tranche walkthrough illustration",
+                            painter = painterResource(id = carouselDrawables[page]),
+                            contentDescription = features[page].title,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .size(228.dp)
-                                .clickable(enabled = selectedFeatureIndex != null) {
-                                    selectedFeatureIndex = null
-                                }
+                            modifier = Modifier.size(228.dp)
                         )
                     }
                 }
@@ -264,9 +273,11 @@ fun OnboardingScreen(
                             imageRes = spec.imageRes,
                             title = spec.title,
                             description = spec.description,
-                            isSelected = selectedFeatureIndex == idx,
+                            isSelected = pagerState.currentPage == idx,
                             onClick = {
-                                selectedFeatureIndex = if (selectedFeatureIndex == idx) null else idx
+                                scope.launch {
+                                    pagerState.animateScrollToPage(idx)
+                                }
                             }
                         )
                     }

@@ -1,5 +1,6 @@
 package com.r2ops.tranche.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -7,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -116,7 +120,6 @@ fun TactileCard(
         )
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
                 .offset(y = pressOffset)
                 .then(
                     if (onClick != null) {
@@ -354,7 +357,8 @@ fun PulseEmptyStateCard(
     onPrimaryAction: () -> Unit,
     modifier: Modifier = Modifier,
     secondaryActionLabel: String? = null,
-    onSecondaryAction: (() -> Unit)? = null
+    onSecondaryAction: (() -> Unit)? = null,
+    @DrawableRes illustrationRes: Int? = null
 ) {
     val pulseColors = PulseTheme.colors
     TactileCard(
@@ -371,18 +375,27 @@ fun PulseEmptyStateCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            TactileIconSquare(
-                containerColor = pulseColors.yellow,
-                size = 54.dp,
-                cornerRadius = 16.dp,
-                shadowOffset = 2.dp
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = pulseColors.borderInk,
-                    modifier = Modifier.size(26.dp)
+            if (illustrationRes != null) {
+                Image(
+                    painter = painterResource(id = illustrationRes),
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(164.dp)
                 )
+            } else {
+                TactileIconSquare(
+                    containerColor = pulseColors.yellow,
+                    size = 54.dp,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 2.dp
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = pulseColors.borderInk,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
             }
 
             Text(
