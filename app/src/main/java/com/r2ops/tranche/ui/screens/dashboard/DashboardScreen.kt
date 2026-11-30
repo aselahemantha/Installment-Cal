@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,31 +21,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.AddCard
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +50,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -61,10 +58,12 @@ import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.SegmentedCardBreakdownBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
-import com.r2ops.tranche.ui.components.pressScale
 import com.r2ops.tranche.ui.theme.PulseTheme
-import com.r2ops.tranche.ui.theme.tabular
+import com.r2ops.tranche.ui.theme.monoTabular
 
 @Composable
 fun DashboardScreen(
@@ -82,22 +81,28 @@ fun DashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val pulseColors = PulseTheme.colors
-    val chartPalette = listOf(
-        MaterialTheme.colorScheme.primary,
-        MaterialTheme.colorScheme.secondary,
-        MaterialTheme.colorScheme.tertiary,
-        MaterialTheme.colorScheme.primaryContainer
+    val cardPalette = listOf(
+        pulseColors.yellow,
+        pulseColors.blue,
+        pulseColors.lavender,
+        pulseColors.coral
+    )
+    val itemBadgeColors = listOf(
+        pulseColors.yellow,
+        pulseColors.blue,
+        pulseColors.coral,
+        pulseColors.sage
     )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Greeting Bar
         item(key = "greeting") {
             val displayName = state.userName.ifBlank { "Overview" }
-            val avatarInitial = state.userName.firstOrNull()?.uppercase() ?: "P"
+            val avatarInitial = state.userName.firstOrNull()?.uppercase() ?: "T"
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -105,33 +110,33 @@ fun DashboardScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable(onClick = onOpenSettings)
                         .padding(end = 6.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
+                        TactileIconSquare(
+                            containerColor = pulseColors.yellow,
+                            size = 46.dp,
+                            cornerRadius = 14.dp,
+                            shadowOffset = 2.dp
                         ) {
                             Text(
                                 text = avatarInitial,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = pulseColors.borderInk
                             )
                         }
                         Box(
                             modifier = Modifier
-                                .size(12.dp)
+                                .size(14.dp)
                                 .align(Alignment.BottomEnd)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .background(pulseColors.sage)
+                                .border(1.5.dp, pulseColors.borderInk, CircleShape)
                         )
                     }
 
@@ -139,65 +144,34 @@ fun DashboardScreen(
                         Text(
                             text = state.greetingLabel.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = displayName,
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            IconButton(onClick = onOpenReviewQueue) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Notifications,
-                                    contentDescription = "Review Queue",
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        if (state.pendingMessages.isNotEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 6.dp, end = 6.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.error)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        IconButton(onClick = onOpenSearchPlans) {
-                            Icon(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = "Quick Search",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                TactileIconSquare(
+                    containerColor = pulseColors.cardSurface,
+                    size = 40.dp,
+                    cornerRadius = 14.dp,
+                    onClick = onOpenSearchPlans
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Quick Search",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
 
-        // Animated Review Queue Alert Banner
+        // Animated Review Queue Alert Banner (Butter Yellow Tactile Card)
         item(key = "review_banner") {
             AnimatedVisibility(
                 visible = state.pendingMessages.isNotEmpty(),
@@ -206,29 +180,28 @@ fun DashboardScreen(
             ) {
                 val firstPending = state.pendingMessages.firstOrNull()
                 if (firstPending != null) {
-                    Surface(
+                    TactileCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = pulseColors.warningContainer,
-                        shadowElevation = 1.dp
+                        containerColor = pulseColors.yellow,
+                        borderWidth = 2.dp,
+                        shadowOffset = 3.dp,
+                        cornerRadius = 18.dp
                     ) {
                         Row(
                             modifier = Modifier.padding(16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(pulseColors.warningAccent.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
+                            TactileIconSquare(
+                                containerColor = pulseColors.cardSurface,
+                                size = 36.dp,
+                                cornerRadius = 11.dp
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.WarningAmber,
+                                    imageVector = Icons.Rounded.PriorityHigh,
                                     contentDescription = null,
-                                    tint = pulseColors.warningAccent,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = pulseColors.borderInk,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
 
@@ -240,65 +213,63 @@ fun DashboardScreen(
                                 ) {
                                     Text(
                                         text = "Review Queue Alert",
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = pulseColors.onWarningContainer
                                     )
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
-                                            .background(pulseColors.warningAccent.copy(alpha = 0.14f))
+                                            .background(pulseColors.cardSurface)
+                                            .border(1.dp, pulseColors.borderInk, RoundedCornerShape(999.dp))
                                             .padding(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
                                         Text(
                                             text = "SMS Parse",
                                             style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = pulseColors.warningAccent
+                                            color = pulseColors.borderInk
                                         )
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
 
                                 val count = state.pendingMessages.size
                                 val cardSuffix = firstPending.extractedLast4?.let { " on card $it" } ?: ""
                                 Text(
                                     text = "$count unreviewed message${if (count > 1) "s" else ""} detected from ${firstPending.sender}$cardSuffix.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = pulseColors.warningBody
+                                    color = pulseColors.warningBody,
+                                    fontWeight = FontWeight.Medium
                                 )
 
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(
+                                    TactileButton(
                                         onClick = onOpenReviewQueue,
-                                        shape = RoundedCornerShape(999.dp),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                                        modifier = Modifier.height(34.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = pulseColors.warningAccent,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        )
+                                        containerColor = pulseColors.borderInk,
+                                        contentColor = pulseColors.cardSurface,
+                                        cornerRadius = 10.dp,
+                                        shadowOffset = 2.dp,
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
                                     ) {
                                         Text(
                                             text = "View & Confirm",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Medium
+                                            style = MaterialTheme.typography.labelMedium
                                         )
                                     }
-                                    TextButton(
+                                    TactileButton(
                                         onClick = onDismissAlerts,
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.height(34.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                        containerColor = pulseColors.cardSurface.copy(alpha = 0.85f),
+                                        contentColor = pulseColors.borderInk,
+                                        cornerRadius = 10.dp,
+                                        shadowOffset = 1.dp,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                                     ) {
                                         Text(
                                             text = "Dismiss",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            color = pulseColors.warningAccent
+                                            style = MaterialTheme.typography.labelMedium
                                         )
                                     }
                                 }
@@ -315,7 +286,7 @@ fun DashboardScreen(
                 PulseEmptyStateCard(
                     icon = Icons.Rounded.AddCard,
                     title = "Add your first credit card",
-                    subtitle = "Add a card to start tracking installment plans, monthly commitments, and deduction alerts. Only the last 4 digits are stored locally.",
+                    subtitle = "Add a card to start tracking EMI plans, monthly commitments, and deduction alerts. Only the last 4 digits are stored locally.",
                     primaryActionLabel = "Add Credit Card",
                     onPrimaryAction = onAddCard,
                     secondaryActionLabel = "Paste Bank SMS",
@@ -345,174 +316,196 @@ fun DashboardScreen(
                     state.heroDaysUntilDue < 0 -> "Overdue by ${-state.heroDaysUntilDue}d"
                     state.heroDaysUntilDue == 0L -> "Due today"
                     state.heroDaysUntilDue == 1L -> "Due tomorrow"
-                    else -> "Next Deduction Due in ${state.heroDaysUntilDue} days"
+                    else -> "Due in ${state.heroDaysUntilDue} days"
                 }
                 val dateLabel = Formatters.formatShortDate(heroInstallment.dueDate)
                 val currency = heroPlan.card?.currency ?: state.currencyCode
 
-                Surface(
+                TactileCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
-                        .pressScale(pressedScale = 0.985f) { onOpenPlanDetail(heroPlan.plan.id) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shadowElevation = 2.dp
+                        .animateItem(),
+                    containerColor = pulseColors.cardSurface,
+                    borderWidth = 2.dp,
+                    shadowOffset = 3.dp,
+                    cornerRadius = 24.dp,
+                    onClick = { onOpenPlanDetail(heroPlan.plan.id) }
                 ) {
-                    Column {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(pulseColors.primaryFixed.copy(alpha = 0.65f))
-                                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Schedule,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = "$duePhrase ($dateLabel)",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-
-                                StatusPillBadge(
-                                    text = if (state.heroDaysUntilDue < 0) "Missed" else "Upcoming",
-                                    tone = if (state.heroDaysUntilDue < 0) BadgeTone.ERROR else BadgeTone.UPCOMING
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text(
-                                        text = heroPlan.plan.title,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.CreditCard,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                        Text(
-                                            text = "${heroPlan.card?.nickname ?: "Card"} · •••• ${heroPlan.card?.last4 ?: "----"}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = Formatters.formatMoney(heroInstallment.amount, currency),
-                                        style = MaterialTheme.typography.headlineMedium.tabular(),
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "cycle charge",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-
-                        // Embedded Progress Footer
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f))
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pulseColors.blueSoft)
+                                    .border(1.dp, pulseColors.borderInk, RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
-                                    text = "${heroPlan.paidCount} of ${heroPlan.totalCount} installments paid",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Icon(
+                                    imageVector = Icons.Rounded.Schedule,
+                                    contentDescription = null,
+                                    tint = pulseColors.borderInk,
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "${heroPlan.progressPercent}%",
-                                    style = MaterialTheme.typography.bodySmall.tabular(),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    text = "$duePhrase ($dateLabel)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = pulseColors.borderInk
                                 )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            AnimatedPulseProgressBar(progress = heroPlan.progressFraction)
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+
+                            StatusPillBadge(
+                                text = if (state.heroDaysUntilDue < 0) "Missed" else "Upcoming",
+                                tone = if (state.heroDaysUntilDue < 0) BadgeTone.ERROR else BadgeTone.UPCOMING
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = heroPlan.plan.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(5.dp))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary)
-                                    )
+                                            .size(20.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(pulseColors.canvas)
+                                            .border(1.dp, pulseColors.borderInk, RoundedCornerShape(6.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CreditCard,
+                                            contentDescription = null,
+                                            tint = pulseColors.borderInk,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                    }
                                     Text(
-                                        text = "${Formatters.formatMoney(heroPlan.remainingAmountCents, currency)} remaining",
-                                        style = MaterialTheme.typography.labelSmall.tabular(),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = "${heroPlan.card?.nickname ?: "Card"} · •••• ${heroPlan.card?.last4 ?: "----"}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                            }
 
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.clickable { onOpenPlanDetail(heroPlan.plan.id) }
-                                ) {
-                                    Text(
-                                        text = "Plan breakdown",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = Formatters.formatMoney(heroInstallment.amount, currency),
+                                    style = MaterialTheme.typography.headlineSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "cycle charge",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(
+                            thickness = 1.5.dp,
+                            color = pulseColors.borderInk.copy(alpha = 0.14f)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${heroPlan.paidCount} of ${heroPlan.totalCount} installments paid",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(pulseColors.yellowSoft)
+                                    .border(1.dp, pulseColors.borderInk.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${heroPlan.progressPercent}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = pulseColors.borderInk
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        AnimatedPulseProgressBar(
+                            progress = heroPlan.progressFraction,
+                            color = pulseColors.coral,
+                            trackColor = pulseColors.canvas,
+                            height = 14.dp
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(pulseColors.coral)
+                                        .border(1.dp, pulseColors.borderInk, RoundedCornerShape(3.dp))
+                                )
+                                Text(
+                                    text = "${Formatters.formatMoney(heroPlan.remainingAmountCents, currency)} remaining",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable { onOpenPlanDetail(heroPlan.plan.id) }
+                            ) {
+                                Text(
+                                    text = "Plan breakdown",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = pulseColors.borderInk
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = pulseColors.borderInk,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             }
                         }
                     }
@@ -520,35 +513,34 @@ fun DashboardScreen(
             }
         }
 
-        // 3-Column Stat Tiles
+        // 3-Column Tactile Stat Tiles
         item(key = "stat_tiles") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 DashboardStatTile(
-                    label = "Monthly",
+                    label = "MONTHLY",
                     value = Formatters.formatMoney(state.monthlyCommitmentCents, state.currencyCode, showCents = false),
                     caption = "commitment",
                     icon = Icons.Rounded.CalendarToday,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    badgeColor = pulseColors.yellow,
                     modifier = Modifier.weight(1f)
                 )
                 DashboardStatTile(
-                    label = "Next 7 Days",
+                    label = "7 DAYS",
                     value = Formatters.formatMoney(state.next7DaysCents, state.currencyCode, showCents = false),
                     caption = "due soon",
                     icon = Icons.Rounded.Bolt,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    badgeColor = pulseColors.blue,
                     modifier = Modifier.weight(1f)
                 )
                 DashboardStatTile(
-                    label = "Ending Soon",
+                    label = "ENDING",
                     value = "${state.endingSoonPlanCount} plans",
-                    caption = "≤ 2 payments left",
+                    caption = "≤2 to go",
                     icon = Icons.Rounded.Flag,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    highlightValue = true,
+                    badgeColor = pulseColors.sage,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -557,13 +549,14 @@ fun DashboardScreen(
         // Per-Card Commitment Breakdown
         if (state.cardBreakdowns.isNotEmpty()) {
             item(key = "card_breakdown") {
-                Surface(
+                TactileCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shadowElevation = 1.dp
+                    containerColor = pulseColors.cardSurface,
+                    borderWidth = 2.dp,
+                    shadowOffset = 3.dp,
+                    cornerRadius = 24.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -576,8 +569,8 @@ fun DashboardScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "Per-Card Commitment Breakdown",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    text = "Per-Card Commitment",
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -587,37 +580,43 @@ fun DashboardScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(MaterialTheme.colorScheme.secondary)
-                                    .pressScale(onClick = onOpenCards)
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            TactileButton(
+                                onClick = onOpenCards,
+                                containerColor = pulseColors.peach,
+                                contentColor = pulseColors.borderInk,
+                                borderWidth = 1.2.dp,
+                                shadowOffset = 2.dp,
+                                cornerRadius = 999.dp,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = "${state.cardBreakdowns.size} Cards",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    style = MaterialTheme.typography.labelMedium
                                 )
                             }
                         }
 
                         SegmentedCardBreakdownBar(
                             segments = state.cardBreakdowns.mapIndexed { idx, item ->
-                                chartPalette[idx % chartPalette.size] to item.monthlyAmountCents.toFloat()
+                                cardPalette[idx % cardPalette.size] to item.monthlyAmountCents.toFloat()
                             }
                         )
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             state.cardBreakdowns.forEachIndexed { idx, item ->
-                                val dotColor = chartPalette[idx % chartPalette.size]
+                                val swatchColor = cardPalette[idx % cardPalette.size]
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(pulseColors.canvas.copy(alpha = 0.7f))
+                                        .border(
+                                            1.dp,
+                                            pulseColors.borderInk.copy(alpha = 0.25f),
+                                            RoundedCornerShape(12.dp)
+                                        )
                                         .clickable { onOpenCardDetail(item.card.id) }
-                                        .padding(vertical = 3.dp),
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -628,14 +627,15 @@ fun DashboardScreen(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(11.dp)
-                                                .clip(CircleShape)
-                                                .background(dotColor)
+                                                .size(14.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(swatchColor)
+                                                .border(1.dp, pulseColors.borderInk, RoundedCornerShape(4.dp))
                                         )
                                         Text(
                                             text = "${item.card.nickname} (•••• ${item.card.last4})",
                                             style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -652,20 +652,24 @@ fun DashboardScreen(
                                                 item.card.currency,
                                                 showCents = false
                                             ),
-                                            style = MaterialTheme.typography.bodySmall.tabular(),
-                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.labelLarge,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                                .background(swatchColor.copy(alpha = 0.45f))
+                                                .border(
+                                                    1.dp,
+                                                    pulseColors.borderInk.copy(alpha = 0.45f),
+                                                    RoundedCornerShape(6.dp)
+                                                )
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
                                                 text = "${item.sharePercent}%",
-                                                style = MaterialTheme.typography.labelSmall.tabular(),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = pulseColors.borderInk
                                             )
                                         }
                                     }
@@ -697,70 +701,70 @@ fun DashboardScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "${state.upcomingDeductions.size} due",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        StatusPillBadge(
+                            text = "${state.upcomingDeductions.size} due",
+                            tone = BadgeTone.SUCCESS
+                        )
                     }
 
-                    TextButton(onClick = onOpenPlansTab) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onOpenPlansTab)
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    ) {
                         Text(
                             text = "See all",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.labelMedium,
+                            color = pulseColors.borderInk
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(15.dp)
                         )
                     }
                 }
             }
 
-            items(
+            itemsIndexed(
                 items = state.upcomingDeductions.take(6),
-                key = { it.planWithDetails.plan.id }
-            ) { item ->
+                key = { _, item -> item.planWithDetails.plan.id }
+            ) { idx, item ->
                 val pwd = item.planWithDetails
                 val inst = item.installment
                 val currency = pwd.card?.currency ?: state.currencyCode
+                val iconTileColor = itemBadgeColors[idx % itemBadgeColors.size]
 
-                Surface(
+                TactileCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
-                        .pressScale(pressedScale = 0.985f) { onOpenPlanDetail(pwd.plan.id) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shadowElevation = 1.dp
+                        .animateItem(),
+                    containerColor = pulseColors.cardSurface,
+                    borderWidth = 1.5.dp,
+                    shadowOffset = 2.dp,
+                    cornerRadius = 16.dp,
+                    onClick = { onOpenPlanDetail(pwd.plan.id) }
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer),
-                            contentAlignment = Alignment.Center
+                        TactileIconSquare(
+                            containerColor = iconTileColor,
+                            size = 44.dp,
+                            cornerRadius = 12.dp,
+                            shadowOffset = 2.dp
                         ) {
                             Icon(
                                 imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
+                                tint = pulseColors.borderInk,
+                                modifier = Modifier.size(21.dp)
                             )
                         }
 
@@ -795,40 +799,49 @@ fun DashboardScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
 
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Event,
-                                    contentDescription = null,
-                                    tint = if (item.daysUntilDue <= 2L) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(14.dp)
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(pulseColors.canvas)
+                                        .border(
+                                            1.dp,
+                                            pulseColors.borderInk.copy(alpha = 0.3f),
+                                            RoundedCornerShape(6.dp)
+                                        )
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Event,
+                                        contentDescription = null,
+                                        tint = pulseColors.borderInk,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = "Due ${Formatters.formatShortDate(inst.dueDate)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = pulseColors.borderInk
+                                    )
+                                }
                                 Text(
-                                    text = "Due ${Formatters.formatShortDate(inst.dueDate)}",
+                                    text = "•",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (item.daysUntilDue <= 2L) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    fontWeight = FontWeight.Medium
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Text("•", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
                                     text = buildString {
-                                        append("Installment ${inst.number} of ${pwd.totalCount}")
+                                        append("Inst. ${inst.number}/${pwd.totalCount}")
                                         if (item.isEndingSoon) append(" (Ending)")
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (item.isEndingSoon) {
-                                        MaterialTheme.colorScheme.primary
+                                        pulseColors.coral
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     }
@@ -839,13 +852,13 @@ fun DashboardScreen(
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = Formatters.formatMoney(inst.amount, currency),
-                                style = MaterialTheme.typography.titleMedium.tabular(),
+                                style = MaterialTheme.typography.titleMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "${Formatters.formatMoney(pwd.remainingAmountCents, currency, showCents = false)} left",
-                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -862,22 +875,21 @@ private fun DashboardStatTile(
     value: String,
     caption: String,
     icon: ImageVector,
-    iconTint: Color,
-    modifier: Modifier = Modifier,
-    highlightValue: Boolean = false
+    badgeColor: Color,
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier
-            .height(98.dp)
-            .pressScale(pressedScale = 0.98f),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 1.dp
+    val pulseColors = PulseTheme.colors
+    TactileCard(
+        modifier = modifier.height(104.dp),
+        containerColor = pulseColors.cardSurface,
+        borderWidth = 2.dp,
+        shadowOffset = 2.dp,
+        cornerRadius = 16.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(11.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -887,30 +899,38 @@ private fun DashboardStatTile(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(17.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(badgeColor)
+                        .border(1.dp, pulseColors.borderInk, RoundedCornerShape(7.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = pulseColors.borderInk,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
             }
             Column {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.titleLarge.tabular(),
+                    style = MaterialTheme.typography.titleMedium.monoTabular(),
                     fontWeight = FontWeight.Bold,
-                    color = if (highlightValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
                 Text(
                     text = caption,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

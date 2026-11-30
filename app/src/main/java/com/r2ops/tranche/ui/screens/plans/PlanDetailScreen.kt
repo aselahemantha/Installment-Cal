@@ -3,8 +3,8 @@ package com.r2ops.tranche.ui.screens.plans
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -31,7 +29,6 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -62,9 +58,12 @@ import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
-import com.r2ops.tranche.ui.components.pressScale
-import com.r2ops.tranche.ui.theme.tabular
+import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.theme.monoTabular
 import kotlin.math.roundToLong
 
 @Composable
@@ -77,10 +76,12 @@ fun PlanDetailScreen(
     onForeclosePlan: (Long, Long) -> Unit,
     onDeletePlan: (Long) -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     var showForecloseDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
                 title = "Plan Details",
@@ -88,7 +89,11 @@ fun PlanDetailScreen(
                 actions = {
                     if (planWithDetails != null) {
                         IconButton(onClick = { onEditPlan(planWithDetails.plan.id) }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = "Edit Plan")
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = "Edit Plan",
+                                tint = pulseColors.borderInk
+                            )
                         }
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
@@ -137,15 +142,15 @@ fun PlanDetailScreen(
         ) {
             // Hero Summary Card
             item {
-                Surface(
+                TactileCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shadowElevation = 2.dp
+                    containerColor = pulseColors.cardSurface,
+                    cornerRadius = 20.dp,
+                    shadowOffset = 4.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -157,18 +162,17 @@ fun PlanDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center
+                                TactileIconSquare(
+                                    containerColor = pulseColors.yellowSoft,
+                                    size = 46.dp,
+                                    cornerRadius = 12.dp,
+                                    shadowOffset = 2.dp
                                 ) {
                                     Icon(
                                         imageVector = planIconFor(plan.title, plan.category),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(26.dp)
+                                        tint = pulseColors.borderInk,
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
                                 Column {
@@ -187,39 +191,54 @@ fun PlanDetailScreen(
 
                             when (plan.status) {
                                 PlanStatus.ACTIVE -> StatusPillBadge("Active", BadgeTone.SUCCESS, showDot = true)
-                                PlanStatus.COMPLETED -> StatusPillBadge("Completed", BadgeTone.SECONDARY_SOFT)
+                                PlanStatus.COMPLETED -> StatusPillBadge("Completed", BadgeTone.NEUTRAL)
                                 PlanStatus.FORECLOSED -> StatusPillBadge("Settled Early", BadgeTone.PRIMARY_SOFT)
                             }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column {
-                                Text(
-                                    text = "Monthly Charge",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = Formatters.formatMoney(plan.monthlyAmount, currency),
-                                    style = MaterialTheme.typography.headlineSmall.tabular(),
-                                    fontWeight = FontWeight.Bold
-                                )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = pulseColors.puttyWell,
+                                border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.4f)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(
+                                        text = "MONTHLY CHARGE",
+                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = Formatters.formatMoney(plan.monthlyAmount, currency),
+                                        style = MaterialTheme.typography.titleLarge.monoTabular(),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "Remaining Balance",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = Formatters.formatMoney(planWithDetails.remainingAmountCents, currency),
-                                    style = MaterialTheme.typography.headlineSmall.tabular(),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = pulseColors.yellowHighlight,
+                                border = BorderStroke(1.dp, pulseColors.borderInk),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(
+                                        text = "REMAINING",
+                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = Formatters.formatMoney(planWithDetails.remainingAmountCents, currency),
+                                        style = MaterialTheme.typography.titleLarge.monoTabular(),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
 
@@ -230,16 +249,20 @@ fun PlanDetailScreen(
                             ) {
                                 Text(
                                     text = "${planWithDetails.paidCount} of ${planWithDetails.totalCount} paid",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = "Ends ${Formatters.formatFullDate(planWithDetails.expectedEndDate)}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            AnimatedPulseProgressBar(progress = planWithDetails.progressFraction)
+                            AnimatedPulseProgressBar(
+                                progress = planWithDetails.progressFraction,
+                                color = pulseColors.yellow,
+                                height = 12.dp
+                            )
                         }
                     }
                 }
@@ -247,27 +270,28 @@ fun PlanDetailScreen(
 
             // True Cost & Effective APR Card
             item {
-                Surface(
+                TactileCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = pulseColors.creamCard,
+                    cornerRadius = 18.dp,
+                    shadowOffset = 3.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = "True Cost Breakdown",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            TrueCostStat("Principal", Formatters.formatMoney(plan.principal, currency))
-                            TrueCostStat("Fees + Interest", Formatters.formatMoney((planWithDetails.totalCostCents - plan.principal).coerceAtLeast(0L), currency))
-                            TrueCostStat("Effective APR", "${String.format("%.1f", effectiveApr)}%")
+                            TrueCostStat("PRINCIPAL", Formatters.formatMoney(plan.principal, currency))
+                            TrueCostStat("FEES + INTEREST", Formatters.formatMoney((planWithDetails.totalCostCents - plan.principal).coerceAtLeast(0L), currency))
+                            TrueCostStat("EFFECTIVE APR", "${String.format("%.1f", effectiveApr)}%")
                         }
                         if (!plan.notes.isNullOrBlank()) {
                             Text(
@@ -277,18 +301,25 @@ fun PlanDetailScreen(
                             )
                         }
                         if (plan.status == PlanStatus.ACTIVE) {
-                            FilledTonalButton(
+                            TactileButton(
                                 onClick = { showForecloseDialog = true },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(999.dp)
+                                containerColor = pulseColors.coralSoft,
+                                contentColor = pulseColors.borderInk,
+                                cornerRadius = 12.dp,
+                                shadowOffset = 2.dp,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Gavel,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(modifier = Modifier.size(6.dp))
-                                Text("Close Plan Early (Foreclose)")
+                                Text(
+                                    text = "Close Plan Early (Foreclose)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -323,7 +354,8 @@ fun PlanDetailScreen(
             }
             AlertDialog(
                 onDismissRequest = { showForecloseDialog = false },
-                title = { Text("Close Plan Early") },
+                containerColor = pulseColors.cardSurface,
+                title = { Text("Close Plan Early", fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
@@ -362,7 +394,8 @@ fun PlanDetailScreen(
         if (showDeleteDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = false },
-                title = { Text("Delete Plan?") },
+                containerColor = pulseColors.cardSurface,
+                title = { Text("Delete Plan?", fontWeight = FontWeight.Bold) },
                 text = { Text("This will permanently remove \"${plan.title}\" and all its scheduled installments.") },
                 confirmButton = {
                     Button(
@@ -393,12 +426,13 @@ private fun TrueCostStat(label: String, value: String) {
     Column {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.monoTabular(),
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleSmall.tabular(),
+            style = MaterialTheme.typography.titleSmall.monoTabular(),
             fontWeight = FontWeight.Bold
         )
     }
@@ -412,58 +446,47 @@ private fun InstallmentRow(
     isPlanEditable: Boolean,
     onTogglePaid: () -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     val isPaid = installment.status == InstallmentStatus.PAID
     val rowBg by animateColorAsState(
-        targetValue = if (isPaid) {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
-        },
+        targetValue = if (isPaid) pulseColors.sageSoft.copy(alpha = 0.45f) else pulseColors.cardSurface,
         animationSpec = tween(250),
         label = "inst_row_bg"
     )
-    val circleBg by animateColorAsState(
-        targetValue = if (isPaid) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
+    val squareBg by animateColorAsState(
+        targetValue = if (isPaid) pulseColors.sage else pulseColors.puttyWell,
         animationSpec = tween(250),
         label = "inst_circle_bg"
     )
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (isPlanEditable) {
-                    Modifier.pressScale(pressedScale = 0.985f, onClick = onTogglePaid)
-                } else Modifier
-            ),
-        shape = RoundedCornerShape(12.dp),
-        color = rowBg,
-        shadowElevation = 1.dp
+
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = rowBg,
+        cornerRadius = 14.dp,
+        shadowOffset = 2.dp,
+        onClick = if (isPlanEditable) onTogglePaid else null
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(circleBg),
-                    contentAlignment = Alignment.Center
+                TactileIconSquare(
+                    containerColor = squareBg,
+                    size = 36.dp,
+                    cornerRadius = 10.dp,
+                    shadowOffset = 1.dp
                 ) {
                     AnimatedContent(targetState = isPaid, label = "inst_lead_icon") { paid ->
                         Icon(
                             imageVector = if (paid) Icons.Rounded.CheckCircle else Icons.Rounded.Schedule,
                             contentDescription = null,
-                            tint = if (paid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = pulseColors.borderInk,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -473,15 +496,15 @@ private fun InstallmentRow(
                     Text(
                         text = "Installment ${installment.number} of $totalCount",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = if (isPaid && installment.paidDate != null) {
-                            "Paid on ${Formatters.formatFullDate(installment.paidDate)}"
+                            "Paid ${Formatters.formatFullDate(installment.paidDate)}"
                         } else {
                             "Due ${Formatters.formatFullDate(installment.dueDate)}"
                         },
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -494,7 +517,7 @@ private fun InstallmentRow(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = Formatters.formatMoney(installment.amount, currencyCode),
-                        style = MaterialTheme.typography.titleSmall.tabular(),
+                        style = MaterialTheme.typography.titleSmall.monoTabular(),
                         fontWeight = FontWeight.Bold
                     )
                     val (badgeText, tone) = when (installment.status) {
@@ -511,7 +534,7 @@ private fun InstallmentRow(
                         Icon(
                             imageVector = if (paid) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                             contentDescription = if (paid) "Mark unpaid" else "Mark paid",
-                            tint = if (paid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                            tint = pulseColors.borderInk
                         )
                     }
                 }

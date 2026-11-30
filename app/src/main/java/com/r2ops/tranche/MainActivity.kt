@@ -9,15 +9,14 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,7 +36,9 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.r2ops.tranche.domain.model.UserPreferences
 import com.r2ops.tranche.ui.components.PulseLogo
+import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.navigation.TrancheApp
+import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.TrancheTheme
 
 class MainActivity : FragmentActivity() {
@@ -152,9 +153,10 @@ private fun AppLockScreen(
     errorText: String?,
     onUnlockClick: () -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surface
+        color = pulseColors.canvas
     ) {
         Column(
             modifier = Modifier
@@ -163,12 +165,12 @@ private fun AppLockScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            PulseLogo(size = 64.dp)
-            Spacer(modifier = Modifier.height(16.dp))
+            PulseLogo(size = 68.dp)
+            Spacer(modifier = Modifier.height(18.dp))
             Text(
                 text = "Tranche Locked",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -187,9 +189,13 @@ private fun AppLockScreen(
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
-            Button(
+            TactileButton(
                 onClick = onUnlockClick,
-                shape = RoundedCornerShape(999.dp)
+                containerColor = pulseColors.yellow,
+                contentColor = pulseColors.borderInk,
+                cornerRadius = 14.dp,
+                shadowOffset = 3.dp,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Fingerprint,
@@ -197,7 +203,11 @@ private fun AppLockScreen(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                Text("Unlock with Biometrics / PIN")
+                Text(
+                    text = "Unlock with Biometrics / PIN",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

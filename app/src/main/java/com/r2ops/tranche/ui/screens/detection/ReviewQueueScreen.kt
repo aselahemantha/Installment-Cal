@@ -1,5 +1,7 @@
 package com.r2ops.tranche.ui.screens.detection
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,16 +23,15 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,7 +53,11 @@ import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
-import com.r2ops.tranche.ui.theme.tabular
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.components.TactileIconSquare
+import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.theme.monoTabular
 
 @Composable
 fun ReviewQueueScreen(
@@ -67,6 +71,7 @@ fun ReviewQueueScreen(
     onTeachParser: (Long) -> Unit,
     onPasteSms: (sender: String, body: String) -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     var selectedTab by remember { mutableIntStateOf(0) }
     var showPasteDialog by remember { mutableStateOf(false) }
 
@@ -75,6 +80,7 @@ fun ReviewQueueScreen(
     val displayed = if (selectedTab == 0) pending else history
 
     Scaffold(
+        containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
                 title = "Review Queue",
@@ -84,7 +90,7 @@ fun ReviewQueueScreen(
                         Icon(
                             imageVector = Icons.Rounded.ContentPaste,
                             contentDescription = "Paste Bank SMS",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = pulseColors.borderInk
                         )
                     }
                 }
@@ -96,48 +102,81 @@ fun ReviewQueueScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
+            PrimaryTabRow(
+                selectedTabIndex = selectedTab,
+                containerColor = pulseColors.canvas,
+                contentColor = pulseColors.borderInk,
+                indicator = {
+                    TabRowDefaults.PrimaryIndicator(
+                        modifier = Modifier.tabIndicatorOffset(selectedTab),
+                        color = pulseColors.borderInk
+                    )
+                }
+            ) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("Pending (${pending.size})") }
+                    text = {
+                        Text(
+                            "Pending (${pending.size})",
+                            style = MaterialTheme.typography.labelLarge.monoTabular(),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("History (${history.size})") }
+                    text = {
+                        Text(
+                            "History (${history.size})",
+                            style = MaterialTheme.typography.labelLarge.monoTabular(),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 )
             }
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(pulseColors.canvas),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (displayed.isEmpty()) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
+                        TactileCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = pulseColors.cardSurface,
+                            cornerRadius = 18.dp,
+                            shadowOffset = 3.dp
                         ) {
                             Column(
                                 modifier = Modifier.padding(24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
                                     text = if (selectedTab == 0) "Review queue is clear" else "No processed messages yet",
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = "Share a bank SMS to Tranche or tap the paste icon above to test on-device parsing.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                FilledTonalButton(onClick = { showPasteDialog = true }) {
-                                    Text("Paste / Test Bank SMS")
+                                TactileButton(
+                                    onClick = { showPasteDialog = true },
+                                    containerColor = pulseColors.yellow,
+                                    contentColor = pulseColors.borderInk
+                                ) {
+                                    Text(
+                                        text = "Paste / Test Bank SMS",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
@@ -178,7 +217,8 @@ fun ReviewQueueScreen(
         }
         AlertDialog(
             onDismissRequest = { showPasteDialog = false },
-            title = { Text("Parse Bank Message On-Device") },
+            containerColor = pulseColors.cardSurface,
+            title = { Text("Parse Bank Message On-Device", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -231,11 +271,12 @@ private fun MessageReviewCard(
     onCreatePlan: () -> Unit,
     onTeach: () -> Unit
 ) {
-    Surface(
+    val pulseColors = PulseTheme.colors
+    TactileCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 1.dp
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 18.dp,
+        shadowOffset = 3.dp
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -248,18 +289,25 @@ private fun MessageReviewCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Sms,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    TactileIconSquare(
+                        containerColor = pulseColors.blueSoft,
+                        size = 32.dp,
+                        cornerRadius = 9.dp,
+                        shadowOffset = 1.dp
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Sms,
+                            contentDescription = null,
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                     Text(
                         text = "${msg.sender} · ${msg.source.displayName}",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -269,14 +317,15 @@ private fun MessageReviewCard(
                         MessageType.DEDUCTION -> BadgeTone.PRIMARY_SOFT
                         MessageType.CONVERSION -> BadgeTone.UPCOMING
                         MessageType.UNKNOWN -> BadgeTone.PENDING
-                        else -> BadgeTone.SECONDARY_SOFT
+                        else -> BadgeTone.NEUTRAL
                     }
                 )
             }
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(12.dp),
+                color = pulseColors.puttyWell,
+                border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -310,13 +359,15 @@ private fun MessageReviewCard(
             if (suggestedPlan != null && suggestedInstallment != null && isPending) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                    color = pulseColors.yellowHighlight,
+                    border = BorderStroke(1.dp, pulseColors.borderInk),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Suggested match: ${suggestedPlan.plan.title} · Installment ${suggestedInstallment.number} (${Formatters.formatShortDate(suggestedInstallment.dueDate)})",
-                        style = MaterialTheme.typography.labelMedium.tabular(),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        text = "Suggested match: ${suggestedPlan.plan.title} · Inst. ${suggestedInstallment.number} (${Formatters.formatShortDate(suggestedInstallment.dueDate)})",
+                        style = MaterialTheme.typography.labelMedium.monoTabular(),
+                        fontWeight = FontWeight.Bold,
+                        color = pulseColors.borderInk,
                         modifier = Modifier.padding(10.dp)
                     )
                 }
@@ -327,29 +378,40 @@ private fun MessageReviewCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
+                    TactileButton(
                         onClick = onConfirm,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(999.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        containerColor = pulseColors.yellow,
+                        contentColor = pulseColors.borderInk,
+                        cornerRadius = 11.dp,
+                        shadowOffset = 2.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.size(4.dp))
                         Text(
                             text = if (suggestedInstallment != null) "Confirm Match" else "Confirm",
-                            style = MaterialTheme.typography.labelMedium
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
                         )
                     }
 
                     if (msg.type == MessageType.CONVERSION || suggestedPlan == null) {
-                        FilledTonalButton(
+                        TactileButton(
                             onClick = onCreatePlan,
-                            shape = RoundedCornerShape(999.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            containerColor = pulseColors.sageSoft,
+                            contentColor = pulseColors.borderInk,
+                            cornerRadius = 11.dp,
+                            shadowOffset = 2.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                         ) {
                             Icon(Icons.Rounded.AddCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.size(4.dp))
-                            Text("New Plan", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = "New Plan",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -361,18 +423,34 @@ private fun MessageReviewCard(
                     TextButton(onClick = onTeach) {
                         Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.size(4.dp))
-                        Text("Teach Parser", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            text = "Teach Parser",
+                            style = MaterialTheme.typography.labelMedium.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = pulseColors.borderInk
+                        )
                     }
-                    OutlinedButton(onClick = onIgnore) {
+                    TactileButton(
+                        onClick = onIgnore,
+                        containerColor = pulseColors.cardSurface,
+                        contentColor = pulseColors.borderInk,
+                        cornerRadius = 10.dp,
+                        shadowOffset = 1.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
                         Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.size(4.dp))
-                        Text("Ignore", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            text = "Ignore",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             } else {
                 Text(
                     text = "${msg.reviewStatus.displayName} · ${Formatters.formatTimestamp(msg.receivedAt)}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

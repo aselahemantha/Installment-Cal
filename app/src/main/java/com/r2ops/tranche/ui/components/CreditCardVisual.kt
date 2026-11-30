@@ -37,12 +37,14 @@ import androidx.compose.ui.unit.sp
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.ui.theme.CardColorPresets
+import com.r2ops.tranche.ui.theme.PulseTheme
 
 @Composable
 fun CreditCardVisual(
     card: CreditCard,
     modifier: Modifier = Modifier
 ) {
+    val pulseColors = PulseTheme.colors
     val preset = CardColorPresets.fromArgb(card.colorArgb)
     val stop0 by animateColorAsState(
         targetValue = preset.gradientColors.getOrElse(0) { Color(card.colorArgb) },
@@ -60,105 +62,124 @@ fun CreditCardVisual(
         label = "card_grad_2"
     )
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(156.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.linearGradient(listOf(stop0, stop1, stop2)))
-            .padding(16.dp)
-    ) {
-        // Subtle ambient highlight
+    val shape = RoundedCornerShape(14.dp)
+    val isPlatinum = card.network == CardNetwork.AMEX
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        // Tactile hard bottom shadow
         Box(
             modifier = Modifier
-                .size(156.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 34.dp, y = 34.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f))
+                .fillMaxWidth()
+                .height(156.dp)
+                .offset(y = 2.dp)
+                .clip(shape)
+                .background(pulseColors.borderInk)
         )
 
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(156.dp)
+                .clip(shape)
+                .background(Brush.linearGradient(listOf(stop0, stop1, stop2)))
+                .border(2.dp, pulseColors.borderInk, shape)
+                .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(
-                        text = card.nickname,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.96f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = card.bank,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                NetworkMark(network = card.network)
-            }
-
-            // Embossed EMV chip + contactless indicator
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 30.dp, height = 22.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(Color.White.copy(alpha = 0.22f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(5.dp))
-                )
-                Icon(
-                    imageVector = Icons.Rounded.Contactless,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.65f),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "•••• ${card.last4}",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.8.sp
-                    ),
-                    color = Color.White.copy(alpha = 0.94f)
-                )
-
-                val tierText = when (card.network) {
-                    CardNetwork.MASTERCARD -> "Mastercard"
-                    CardNetwork.AMEX -> "American Express"
-                    CardNetwork.VISA -> "Visa"
-                    CardNetwork.OTHER -> "Credit Card"
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text(
-                        text = tierText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.92f)
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = card.nickname,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = card.bank,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.72f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    NetworkMark(network = card.network)
+                }
+
+                // Squircle metallic EMV chip
+                val chipBrush = if (isPlatinum) {
+                    Brush.linearGradient(listOf(Color(0xFFE2E8F0), Color(0xFF94A3B8)))
+                } else {
+                    Brush.linearGradient(listOf(Color(0xFFFDE68A), Color(0xFFF59E0B)))
+                }
+                Box(
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 26.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(chipBrush)
+                        .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(6.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 20.dp, height = 14.dp)
+                            .border(1.dp, Color.Black.copy(alpha = 0.25f), RoundedCornerShape(3.dp))
                     )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Contactless,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.65f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "•••• ${card.last4}",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = FontFamily.Monospace,
+                                letterSpacing = 1.8.sp
+                            ),
+                            color = Color.White
+                        )
+                    }
+
+                    val tierText = when (card.network) {
+                        CardNetwork.MASTERCARD -> "MASTERCARD WORLD"
+                        CardNetwork.AMEX -> "PLATINUM TIER"
+                        CardNetwork.VISA -> "SIGNATURE ELITE"
+                        CardNetwork.OTHER -> "CREDIT CARD"
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = tierText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = Color.White
+                        )
+                    }
                 }
             }
         }
@@ -169,33 +190,41 @@ fun CreditCardVisual(
 private fun NetworkMark(network: CardNetwork) {
     when (network) {
         CardNetwork.MASTERCARD -> {
-            Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.22f))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy((-8).dp)
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(18.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFEB001B).copy(alpha = 0.9f))
+                        .background(Color(0xFFEB001B))
                 )
                 Box(
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(18.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFF79E1B).copy(alpha = 0.9f))
+                        .background(Color(0xFFF79E1B).copy(alpha = 0.92f))
                 )
             }
         }
         CardNetwork.AMEX -> {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.White.copy(alpha = 0.22f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color.White.copy(alpha = 0.2f))
+                    .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = "AMEX",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Black
                     ),
                     color = Color.White
                 )
@@ -215,8 +244,9 @@ private fun NetworkMark(network: CardNetwork) {
         CardNetwork.OTHER -> {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(Color.White.copy(alpha = 0.18f))
+                    .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(

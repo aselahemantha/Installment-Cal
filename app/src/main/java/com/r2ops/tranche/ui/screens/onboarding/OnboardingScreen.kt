@@ -4,91 +4,110 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.rounded.MarkEmailRead
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.ui.components.AnimatedEntrance
-import com.r2ops.tranche.ui.components.PulseLogo
-import com.r2ops.tranche.ui.components.pressScale
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.theme.monoTabular
+
+private data class IntroFeatureSpec(
+    @param:DrawableRes val imageRes: Int,
+    val title: String,
+    val description: String
+)
 
 @Composable
 fun OnboardingScreen(
     onGetStarted: () -> Unit,
     onRestoreBackupClick: () -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
         onGetStarted()
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse_halo")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.35f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_scale"
-    )
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_alpha"
-    )
+    val features = remember {
+        listOf(
+            IntroFeatureSpec(
+                imageRes = R.drawable.intro_sms_detection,
+                title = "Automatic SMS Detection",
+                description = "Extract plans instantly without bank credentials"
+            ),
+            IntroFeatureSpec(
+                imageRes = R.drawable.intro_payoff_timeline,
+                title = "Visual Payoff Timelines",
+                description = "Modular pulse progress for each billing cycle"
+            ),
+            IntroFeatureSpec(
+                imageRes = R.drawable.intro_privacy,
+                title = "100% On-Device Privacy",
+                description = "Offline storage, zero remote analytics tracking"
+            )
+        )
+    }
+
+    // null shows the hero overview (with indicator 0 active); 0..2 spotlights a feature card
+    var selectedFeatureIndex by remember { mutableStateOf<Int?>(null) }
+    val activeDotIndex = selectedFeatureIndex ?: 0
+    val heroDrawable = selectedFeatureIndex?.let { features[it].imageRes } ?: R.drawable.intro_hero
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surface
+        color = pulseColors.canvas
     ) {
         Column(
             modifier = Modifier
@@ -96,143 +115,174 @@ fun OnboardingScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            AnimatedEntrance(index = 0) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Pulsing Logo Halo
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(96.dp)
-                    ) {
+            // Top Bar: 3-step indicator + SKIP button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(3) { index ->
+                        val isActive = index == activeDotIndex
+                        val dotWidth by animateDpAsState(
+                            targetValue = if (isActive) 30.dp else 10.dp,
+                            animationSpec = tween(durationMillis = 240),
+                            label = "intro_dot_width"
+                        )
+                        val dotShape = RoundedCornerShape(999.dp)
                         Box(
                             modifier = Modifier
-                                .size(80.dp)
-                                .scale(pulseScale)
-                                .alpha(pulseAlpha)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier.size(68.dp)
+                                .height(11.dp)
+                                .width(dotWidth)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                PulseLogo(size = 42.dp)
+                            if (isActive) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .offset(y = 1.5.dp)
+                                        .clip(dotShape)
+                                        .background(pulseColors.borderInk)
+                                )
                             }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(dotShape)
+                                    .background(if (isActive) pulseColors.yellow else pulseColors.cardSurface)
+                                    .border(1.5.dp, pulseColors.borderInk, dotShape)
+                                    .clickable {
+                                        selectedFeatureIndex = when (index) {
+                                            0 -> if (selectedFeatureIndex == 0) null else 0
+                                            else -> if (selectedFeatureIndex == index) null else index
+                                        }
+                                    }
+                            )
                         }
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Privacy Pill Badge
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(
-                            text = "100% Private · On-device only",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
+                TactileButton(
+                    onClick = onGetStarted,
+                    containerColor = pulseColors.cardSurface,
+                    contentColor = pulseColors.borderInk,
+                    cornerRadius = 10.dp,
+                    shadowOffset = 2.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
                     Text(
-                        text = "Welcome to Tranche",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Your private EMI & installment manager with on-device encrypted SQLCipher storage.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        text = "SKIP",
+                        style = MaterialTheme.typography.labelSmall.monoTabular().copy(letterSpacing = 1.sp),
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // 3 Feature Cards with staggered entrance
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            // Hero Illustration
+            AnimatedEntrance(
+                index = 0,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                AnimatedEntrance(index = 1) {
-                    OnboardingFeatureCard(
-                        icon = Icons.Rounded.Security,
-                        title = "Biometric App Lock",
-                        description = "Secure fingerprint & PIN encryption keeps financial data locked on your phone."
-                    )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AnimatedContent(
+                        targetState = heroDrawable,
+                        contentAlignment = Alignment.Center,
+                        transitionSpec = {
+                            fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                        },
+                        label = "intro_hero_anim"
+                    ) { drawableId ->
+                        Image(
+                            painter = painterResource(id = drawableId),
+                            contentDescription = "Tranche walkthrough illustration",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .size(228.dp)
+                                .clickable(enabled = selectedFeatureIndex != null) {
+                                    selectedFeatureIndex = null
+                                }
+                        )
+                    }
                 }
-                AnimatedEntrance(index = 2) {
-                    OnboardingFeatureCard(
-                        icon = Icons.Rounded.NotificationsActive,
-                        title = "Smart Reminders",
-                        description = "Configurable alerts 2 days before deductions so you never incur late penalties."
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Headline & Subtitle
+            AnimatedEntrance(index = 1) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Master Every Split.",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
                     )
-                }
-                AnimatedEntrance(index = 3) {
-                    OnboardingFeatureCard(
-                        icon = Icons.Rounded.MarkEmailRead,
-                        title = "Automatic Deduction Detection",
-                        description = "Zero manual typing. Local share-to-app and opt-in notification parsing."
+                    Text(
+                        text = "Feel Every Pulse.",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontStyle = FontStyle.Italic
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Track all your credit card installment plans in one private, tactile dashboard. Zero surprises, effortless monthly statements.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            AnimatedEntrance(index = 4) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "You can change these permissions anytime in Settings.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            // 3 Tactile Feature Cards
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                features.forEachIndexed { idx, spec ->
+                    AnimatedEntrance(index = idx + 2) {
+                        IntroFeatureCard(
+                            imageRes = spec.imageRes,
+                            title = spec.title,
+                            description = spec.description,
+                            isSelected = selectedFeatureIndex == idx,
+                            onClick = {
+                                selectedFeatureIndex = if (selectedFeatureIndex == idx) null else idx
+                            }
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.weight(1f, fill = true))
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
+            // Bottom Primary CTA & Restore Backup Link
             AnimatedEntrance(index = 5) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Button(
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    TactileButton(
                         onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -240,20 +290,18 @@ fun OnboardingScreen(
                                 onGetStarted()
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .pressScale(pressedScale = 0.98f),
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                        containerColor = pulseColors.yellow,
+                        contentColor = pulseColors.borderInk,
+                        cornerRadius = 14.dp,
+                        borderWidth = 1.8.dp,
+                        shadowOffset = 4.dp,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 15.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "Get Started",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Icon(
@@ -263,21 +311,22 @@ fun OnboardingScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    TextButton(
-                        onClick = onRestoreBackupClick,
+                    Text(
+                        text = "Already tracking? Restore backup",
+                        style = MaterialTheme.typography.labelMedium.monoTabular().copy(
+                            textDecoration = TextDecoration.Underline
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(999.dp)
-                    ) {
-                        Text(
-                            text = "Restore from Local Backup",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onRestoreBackupClick)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
             }
         }
@@ -285,47 +334,54 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun OnboardingFeatureCard(
-    icon: ImageVector,
+private fun IntroFeatureCard(
+    @DrawableRes imageRes: Int,
     title: String,
-    description: String
+    description: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pressScale(pressedScale = 0.99f),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp
+    val pulseColors = PulseTheme.colors
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = if (isSelected) pulseColors.yellowHighlight else pulseColors.cardSurface,
+        cornerRadius = 18.dp,
+        borderWidth = 1.5.dp,
+        shadowOffset = 3.dp,
+        onClick = onClick
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(pulseColors.cardSurface)
+                    .border(1.5.dp, pulseColors.borderInk, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(20.dp)
+                Image(
+                    painter = painterResource(id = imageRes),
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(3.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,

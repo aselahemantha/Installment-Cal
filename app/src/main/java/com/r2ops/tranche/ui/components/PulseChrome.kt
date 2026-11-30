@@ -1,55 +1,61 @@
 package com.r2ops.tranche.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Analytics
-import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.r2ops.tranche.ui.theme.PulseTheme
 
 enum class MainTab(
@@ -57,10 +63,10 @@ enum class MainTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    DASHBOARD("Dashboard", Icons.Rounded.Dashboard, Icons.Outlined.Dashboard),
+    DASHBOARD("Board", Icons.Rounded.GridView, Icons.Outlined.GridView),
     PLANS("Plans", Icons.AutoMirrored.Rounded.ViewList, Icons.AutoMirrored.Rounded.ViewList),
-    CALENDAR("Calendar", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    INSIGHTS("Insights", Icons.Rounded.Analytics, Icons.Outlined.Analytics)
+    CALENDAR("Cal", Icons.Rounded.CalendarToday, Icons.Outlined.CalendarToday),
+    INSIGHTS("Insights", Icons.Rounded.PieChart, Icons.Outlined.PieChart)
 }
 
 @Composable
@@ -71,10 +77,11 @@ fun PulseTabTopBar(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        shadowElevation = 2.dp
+    val pulseColors = PulseTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(pulseColors.canvas.copy(alpha = 0.96f))
     ) {
         Row(
             modifier = Modifier
@@ -90,58 +97,68 @@ fun PulseTabTopBar(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f, fill = false)
             ) {
-                PulseLogo(size = 32.dp)
-                Text(
-                    text = "Tranche",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                PulseLogo(size = 36.dp)
+                Column {
+                    Text(
+                        text = "Tranche",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "EMI MANAGER",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.sp,
+                            letterSpacing = 1.2.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // High-discoverability Cards tonal pill
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .pressScale(onClick = onCardsClick)
+                TactileButton(
+                    onClick = onCardsClick,
+                    containerColor = pulseColors.lavenderSoft,
+                    contentColor = pulseColors.borderInk,
+                    shadowOffset = 2.dp,
+                    cornerRadius = 12.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CreditCard,
-                            contentDescription = "Cards",
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Text(
-                            text = "Cards",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.CreditCard,
+                        contentDescription = "Cards",
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "Cards",
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
 
-                IconButton(onClick = onNotificationsClick) {
+                TactileIconSquare(
+                    containerColor = pulseColors.cardSurface,
+                    size = 38.dp,
+                    cornerRadius = 12.dp,
+                    onClick = onNotificationsClick
+                ) {
                     BadgedBox(
                         badge = {
                             if (pendingReviewCount > 0) {
                                 Badge(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
+                                    containerColor = pulseColors.coral,
+                                    contentColor = pulseColors.borderInk
                                 ) {
-                                    Text(text = pendingReviewCount.toString())
+                                    Text(
+                                        text = pendingReviewCount.toString(),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
                                 }
                             }
                         }
@@ -149,28 +166,33 @@ fun PulseTabTopBar(
                         Icon(
                             imageVector = Icons.Outlined.Notifications,
                             contentDescription = "Review Queue & Alerts",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .pressScale(onClick = onSettingsClick),
-                    contentAlignment = Alignment.Center
+                TactileIconSquare(
+                    containerColor = pulseColors.coralSoft,
+                    size = 38.dp,
+                    cornerRadius = 12.dp,
+                    onClick = onSettingsClick
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = "Settings",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(pulseColors.borderInk.copy(alpha = 0.25f))
+        )
     }
 }
 
@@ -181,78 +203,147 @@ fun PulseStackTopBar(
     onBackClick: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    TopAppBar(
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                PulseLogo(size = 24.dp)
+    val pulseColors = PulseTheme.colors
+    Column {
+        TopAppBar(
+            title = {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Navigate back"
-                )
-            }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-            titleContentColor = MaterialTheme.colorScheme.onSurface
+            },
+            navigationIcon = {
+                Box(modifier = Modifier.padding(start = 12.dp, end = 6.dp)) {
+                    TactileIconSquare(
+                        containerColor = pulseColors.cardSurface,
+                        size = 36.dp,
+                        cornerRadius = 11.dp,
+                        onClick = onBackClick
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Navigate back",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+            },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = pulseColors.canvas.copy(alpha = 0.96f),
+                titleContentColor = MaterialTheme.colorScheme.onSurface
+            )
         )
-    )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(pulseColors.borderInk.copy(alpha = 0.2f))
+        )
+    }
 }
 
+/**
+ * Floating Warm Tactile Indie Dock matching the reference mockups.
+ */
 @Composable
 fun PulseBottomNavBar(
     currentTab: MainTab,
     onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    NavigationBar(
+    val pulseColors = PulseTheme.colors
+    val dockShape = RoundedCornerShape(24.dp)
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 3.dp
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        MainTab.entries.forEach { tab ->
-            val selected = tab == currentTab
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelectTab(tab) },
-                icon = {
-                    Icon(
-                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                        contentDescription = tab.label
-                    )
-                },
-                label = {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = PulseTheme.colors.onSecondaryFixed,
-                    selectedTextColor = PulseTheme.colors.onSecondaryFixed,
-                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        Box(modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth()) {
+            // Hard bottom tactile dock shadow
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(y = 4.dp)
+                    .clip(dockShape)
+                    .background(pulseColors.borderInk)
             )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = dockShape,
+                color = pulseColors.cardSurface,
+                border = BorderStroke(2.dp, pulseColors.borderInk)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MainTab.entries.forEach { tab ->
+                        val selected = tab == currentTab
+                        val itemBg by animateColorAsState(
+                            targetValue = if (selected) pulseColors.yellow else Color.Transparent,
+                            animationSpec = tween(220),
+                            label = "dock_tab_bg"
+                        )
+                        val tabShape = RoundedCornerShape(16.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 3.dp)
+                        ) {
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .offset(y = 2.dp)
+                                        .clip(tabShape)
+                                        .background(pulseColors.borderInk)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(tabShape)
+                                    .background(itemBg)
+                                    .then(
+                                        if (selected) {
+                                            Modifier.border(1.5.dp, pulseColors.borderInk, tabShape)
+                                        } else Modifier
+                                    )
+                                    .clickable { onSelectTab(tab) }
+                                    .padding(vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label,
+                                    tint = if (selected) pulseColors.borderInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) pulseColors.borderInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -262,23 +353,26 @@ fun PulseAddPlanFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ExtendedFloatingActionButton(
+    val pulseColors = PulseTheme.colors
+    TactileButton(
         onClick = onClick,
-        modifier = modifier.pressScale(pressedScale = 0.94f),
-        shape = RoundedCornerShape(16.dp),
-        containerColor = PulseTheme.colors.fabContainer,
-        contentColor = PulseTheme.colors.onFabContainer
+        modifier = modifier,
+        containerColor = pulseColors.yellow,
+        contentColor = pulseColors.borderInk,
+        borderWidth = 2.dp,
+        shadowOffset = 3.dp,
+        cornerRadius = 16.dp,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
     ) {
         Icon(
             imageVector = Icons.Rounded.Add,
             contentDescription = null,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = "Add Plan",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.labelLarge
         )
     }
 }

@@ -1,9 +1,11 @@
 package com.r2ops.tranche.ui.screens.plans
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,15 +20,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,7 +40,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,7 +53,10 @@ import com.r2ops.tranche.domain.model.PlanCategory
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.PulseStackTopBar
-import com.r2ops.tranche.ui.theme.tabular
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.theme.monoTabular
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -70,6 +75,7 @@ fun AddEditPlanScreen(
     onAddCardFirst: () -> Unit,
     onSavePlan: (InstallmentPlan) -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     val activeCards = remember(cards) { cards.filter { !it.archived } }
     var selectedCardId by remember(existingPlan, initialCardId, activeCards) {
         mutableLongStateOf(
@@ -131,6 +137,15 @@ fun AddEditPlanScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = pulseColors.cardSurface,
+        unfocusedContainerColor = pulseColors.cardSurface,
+        focusedBorderColor = pulseColors.borderInk,
+        unfocusedBorderColor = pulseColors.borderInk.copy(alpha = 0.55f),
+        focusedLabelColor = pulseColors.borderInk,
+        cursorColor = pulseColors.borderInk
+    )
+
     val principalCents = ((principalText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong()
     val interestRate = interestRateText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
     val feeCents = ((processingFeeText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong()
@@ -148,6 +163,7 @@ fun AddEditPlanScreen(
         .roundToLong()
 
     Scaffold(
+        containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
                 title = if (existingPlan == null) "Add Installment Plan" else "Edit Plan",
@@ -164,23 +180,27 @@ fun AddEditPlanScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (activeCards.isEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth()
+                TactileCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = pulseColors.coralSoft,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 3.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = "Add a credit card first",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
-                        Button(onClick = onAddCardFirst) {
-                            Text("Add Credit Card")
+                        TactileButton(
+                            onClick = onAddCardFirst,
+                            containerColor = pulseColors.yellow,
+                            contentColor = pulseColors.borderInk
+                        ) {
+                            Text("Add Credit Card", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -190,9 +210,10 @@ fun AddEditPlanScreen(
             // Card Selector Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Select Card",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    text = "SELECT CARD",
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(
                     modifier = Modifier
@@ -201,23 +222,51 @@ fun AddEditPlanScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     activeCards.forEach { card ->
-                        FilterChip(
-                            selected = selectedCardId == card.id,
-                            onClick = { selectedCardId = card.id },
-                            label = { Text("${card.nickname} ••${card.last4}") }
-                        )
+                        val selected = selectedCardId == card.id
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                            border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { selectedCardId = card.id }
+                        ) {
+                            Text(
+                                text = "${card.nickname} ••${card.last4}",
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
                     }
-                    AssistChip(
-                        onClick = onAddCardFirst,
-                        leadingIcon = {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = pulseColors.puttyWell,
+                        border = BorderStroke(1.2.dp, pulseColors.borderInk),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onAddCardFirst)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                tint = pulseColors.borderInk,
+                                modifier = Modifier.size(15.dp)
                             )
-                        },
-                        label = { Text("New Card") }
-                    )
+                            Text(
+                                text = "New Card",
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk
+                            )
+                        }
+                    }
                 }
             }
 
@@ -227,6 +276,8 @@ fun AddEditPlanScreen(
                 label = { Text("Plan Title *") },
                 placeholder = { Text("e.g. MacBook Pro M3 Max") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -236,15 +287,18 @@ fun AddEditPlanScreen(
                 label = { Text("Merchant") },
                 placeholder = { Text("e.g. Apple Store") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
             // Category Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Category",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    text = "CATEGORY",
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(
                     modifier = Modifier
@@ -253,11 +307,23 @@ fun AddEditPlanScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     PlanCategory.entries.forEach { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat.displayName) }
-                        )
+                        val selected = selectedCategory == cat
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                            border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { selectedCategory = cat }
+                        ) {
+                            Text(
+                                text = cat.displayName,
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -272,6 +338,8 @@ fun AddEditPlanScreen(
                     label = { Text("Principal Amount *") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
@@ -280,6 +348,8 @@ fun AddEditPlanScreen(
                     label = { Text("Monthly Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -287,9 +357,10 @@ fun AddEditPlanScreen(
             // Tenure Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Tenure: $tenureMonths months",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    text = "TENURE: $tenureMonths MONTHS",
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(
                     modifier = Modifier
@@ -298,11 +369,23 @@ fun AddEditPlanScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(3, 6, 10, 12, 18, 24, 36).forEach { months ->
-                        FilterChip(
-                            selected = tenureMonths == months,
-                            onClick = { tenureMonths = months },
-                            label = { Text("${months}m") }
-                        )
+                        val selected = tenureMonths == months
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                            border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { tenureMonths = months }
+                        ) {
+                            Text(
+                                text = "${months}m",
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -317,11 +400,18 @@ fun AddEditPlanScreen(
                     label = { Text("Interest Rate (% p.a.)") },
                     trailingIcon = {
                         TextButton(onClick = { interestRateText = "0.0" }) {
-                            Text("0%", style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                "0%",
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk
+                            )
                         }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
@@ -330,38 +420,44 @@ fun AddEditPlanScreen(
                     label = { Text("Processing Fee") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
                     modifier = Modifier.weight(1f)
                 )
             }
 
             // Start Date Picker Row
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showDatePicker = true },
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+            TactileCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = pulseColors.cardSurface,
+                cornerRadius = 14.dp,
+                shadowOffset = 2.dp,
+                onClick = { showDatePicker = true }
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
                         Text(
-                            text = "First Deduction Date",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "FIRST DEDUCTION DATE",
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = Formatters.formatFullDate(startDate),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,
                         contentDescription = "Select date",
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = pulseColors.borderInk
                     )
                 }
             }
@@ -371,30 +467,34 @@ fun AddEditPlanScreen(
                 onValueChange = { notes = it },
                 label = { Text("Notes (optional)") },
                 maxLines = 3,
+                shape = RoundedCornerShape(12.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
             // Live Schedule Summary Preview
             val selectedCard = activeCards.firstOrNull { it.id == selectedCardId }
             val currency = selectedCard?.currency ?: "USD"
-            Surface(
+            TactileCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                containerColor = pulseColors.yellowHighlight,
+                cornerRadius = 16.dp,
+                shadowOffset = 3.dp
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Schedule Preview",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        text = "SCHEDULE PREVIEW",
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "$tenureMonths monthly deductions of ${Formatters.formatMoney(effectiveMonthlyCents, currency)}",
-                        style = MaterialTheme.typography.bodyMedium.tabular(),
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleSmall.monoTabular(),
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Ends ${Formatters.formatFullDate(startDate.plusMonths((tenureMonths - 1).coerceAtLeast(0).toLong()))}",
@@ -405,14 +505,23 @@ fun AddEditPlanScreen(
             }
 
             if (validationError != null) {
-                Text(
-                    text = validationError!!,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = pulseColors.coralSoft,
+                    border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = validationError!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = pulseColors.borderInk,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
             }
 
-            Button(
+            TactileButton(
                 onClick = {
                     when {
                         title.isBlank() -> validationError = "Please enter a plan title."
@@ -440,15 +549,17 @@ fun AddEditPlanScreen(
                         }
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(999.dp)
+                containerColor = pulseColors.yellow,
+                contentColor = pulseColors.borderInk,
+                cornerRadius = 14.dp,
+                shadowOffset = 3.dp,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = if (existingPlan == null) "Save Plan & Generate Schedule" else "Update Plan",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
                 )
             }
 

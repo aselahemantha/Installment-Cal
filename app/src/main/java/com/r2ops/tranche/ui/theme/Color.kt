@@ -4,84 +4,103 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Light Material 3 Tokens from Design System
-val MdPrimary = Color(0xFF4F378A)
+// Warm Tactile Indie Logic — Light Color Scheme
+val MdPrimary = Color(0xFF755B00)
 val MdOnPrimary = Color(0xFFFFFFFF)
-val MdPrimaryContainer = Color(0xFF6750A4)
-val MdOnPrimaryContainer = Color(0xFFE0D2FF)
+val MdPrimaryContainer = Color(0xFFF6D55C)
+val MdOnPrimaryContainer = Color(0xFF231F1C)
 
-val MdSecondary = Color(0xFF625B71)
+val MdSecondary = Color(0xFFA23C3E)
 val MdOnSecondary = Color(0xFFFFFFFF)
-val MdSecondaryContainer = Color(0xFFE8DEF9)
-val MdOnSecondaryContainer = Color(0xFF686177)
+val MdSecondaryContainer = Color(0xFFFBF1CC)
+val MdOnSecondaryContainer = Color(0xFF231F1C)
 
-val MdTertiary = Color(0xFF633B48)
+val MdTertiary = Color(0xFF405F8E)
 val MdOnTertiary = Color(0xFFFFFFFF)
-val MdTertiaryContainer = Color(0xFF7D5260)
-val MdOnTertiaryContainer = Color(0xFFFFCBDA)
+val MdTertiaryContainer = Color(0xFFD5E3FF)
+val MdOnTertiaryContainer = Color(0xFF231F1C)
 
-val MdBackground = Color(0xFFFEF7FF)
-val MdOnBackground = Color(0xFF1D1A22)
-val MdSurface = Color(0xFFFEF7FF)
-val MdOnSurface = Color(0xFF1D1A22)
-val MdSurfaceVariant = Color(0xFFE7E0EB)
-val MdOnSurfaceVariant = Color(0xFF494551)
+val MdBackground = Color(0xFFF5EFE6)
+val MdOnBackground = Color(0xFF231F1C)
+val MdSurface = Color(0xFFF5EFE6)
+val MdOnSurface = Color(0xFF231F1C)
+val MdSurfaceVariant = Color(0xFFEDE6DA)
+val MdOnSurfaceVariant = Color(0xFF68615A)
 
 val MdSurfaceContainerLowest = Color(0xFFFFFFFF)
-val MdSurfaceContainerLow = Color(0xFFF9F1FD)
-val MdSurfaceContainer = Color(0xFFF3EBF7)
-val MdSurfaceContainerHigh = Color(0xFFEDE6F1)
-val MdSurfaceContainerHighest = Color(0xFFE7E0EB)
+val MdSurfaceContainerLow = Color(0xFFFFFDF9)
+val MdSurfaceContainer = Color(0xFFFAF4E8)
+val MdSurfaceContainerHigh = Color(0xFFEDE6DA)
+val MdSurfaceContainerHighest = Color(0xFFE8DFC8)
 
-val MdOutline = Color(0xFF7A7582)
-val MdOutlineVariant = Color(0xFFCBC4D2)
+val MdOutline = Color(0xFF2D2926)
+val MdOutlineVariant = Color(0xFFD1C5AD)
 val MdError = Color(0xFFBA1A1A)
 val MdOnError = Color(0xFFFFFFFF)
-val MdErrorContainer = Color(0xFFFFDAD6)
-val MdOnErrorContainer = Color(0xFF93000A)
+val MdErrorContainer = Color(0xFFFCE5E5)
+val MdOnErrorContainer = Color(0xFF73191F)
 
-val MdInverseSurface = Color(0xFF322F37)
-val MdInverseOnSurface = Color(0xFFF6EEFA)
-val MdInversePrimary = Color(0xFFCFBCFF)
+val MdInverseSurface = Color(0xFF2D2926)
+val MdInverseOnSurface = Color(0xFFF7F3EB)
+val MdInversePrimary = Color(0xFFF6D55C)
 
-// Dark Material 3 Tokens
-val MdDarkPrimary = Color(0xFFCFBCFF)
-val MdDarkOnPrimary = Color(0xFF381E72)
-val MdDarkPrimaryContainer = Color(0xFF4F378A)
-val MdDarkOnPrimaryContainer = Color(0xFFE9DDFF)
+// Warm Tactile Indie Logic — Dark Color Scheme
+val MdDarkPrimary = Color(0xFFF6D55C)
+val MdDarkOnPrimary = Color(0xFF231F1C)
+val MdDarkPrimaryContainer = Color(0xFF584400)
+val MdDarkOnPrimaryContainer = Color(0xFFFFF4D4)
 
-val MdDarkSecondary = Color(0xFFCCC2DC)
-val MdDarkOnSecondary = Color(0xFF332D41)
-val MdDarkSecondaryContainer = Color(0xFF4A4358)
-val MdDarkOnSecondaryContainer = Color(0xFFE8DEF9)
+val MdDarkSecondary = Color(0xFFF28585)
+val MdDarkOnSecondary = Color(0xFF231F1C)
+val MdDarkSecondaryContainer = Color(0xFF3E352D)
+val MdDarkOnSecondaryContainer = Color(0xFFF5EFE6)
 
-val MdDarkTertiary = Color(0xFFEEB8C8)
-val MdDarkOnTertiary = Color(0xFF492532)
-val MdDarkTertiaryContainer = Color(0xFF633B48)
-val MdDarkOnTertiaryContainer = Color(0xFFFFD9E3)
+val MdDarkTertiary = Color(0xFF9BC4F3)
+val MdDarkOnTertiary = Color(0xFF1A2230)
+val MdDarkTertiaryContainer = Color(0xFF2A3A4E)
+val MdDarkOnTertiaryContainer = Color(0xFFE4ECF7)
 
-val MdDarkBackground = Color(0xFF141218)
-val MdDarkOnBackground = Color(0xFFE6E0E9)
-val MdDarkSurface = Color(0xFF141218)
-val MdDarkOnSurface = Color(0xFFE6E0E9)
-val MdDarkSurfaceVariant = Color(0xFF49454F)
-val MdDarkOnSurfaceVariant = Color(0xFFCAC4D0)
+val MdDarkBackground = Color(0xFF181513)
+val MdDarkOnBackground = Color(0xFFF5EFE6)
+val MdDarkSurface = Color(0xFF181513)
+val MdDarkOnSurface = Color(0xFFF5EFE6)
+val MdDarkSurfaceVariant = Color(0xFF2E2925)
+val MdDarkOnSurfaceVariant = Color(0xFFC2B9AE)
 
-val MdDarkSurfaceContainerLowest = Color(0xFF0F0D13)
-val MdDarkSurfaceContainerLow = Color(0xFF1D1B20)
-val MdDarkSurfaceContainer = Color(0xFF211F26)
-val MdDarkSurfaceContainerHigh = Color(0xFF2B2930)
-val MdDarkSurfaceContainerHighest = Color(0xFF36343B)
+val MdDarkSurfaceContainerLowest = Color(0xFF231F1C)
+val MdDarkSurfaceContainerLow = Color(0xFF27221E)
+val MdDarkSurfaceContainer = Color(0xFF2E2925)
+val MdDarkSurfaceContainerHigh = Color(0xFF38322D)
+val MdDarkSurfaceContainerHighest = Color(0xFF443D37)
 
-val MdDarkOutline = Color(0xFF938F99)
-val MdDarkOutlineVariant = Color(0xFF49454F)
+val MdDarkOutline = Color(0xFF524942)
+val MdDarkOutlineVariant = Color(0xFF3E3731)
 val MdDarkError = Color(0xFFFFB4AB)
 val MdDarkOnError = Color(0xFF690005)
-val MdDarkErrorContainer = Color(0xFF93000A)
+val MdDarkErrorContainer = Color(0xFF73191F)
 val MdDarkOnErrorContainer = Color(0xFFFFDAD6)
 
 @Immutable
 data class PulseExtendedColors(
+    val borderInk: Color,
+    val canvas: Color,
+    val cardSurface: Color,
+    val puttyWell: Color,
+    val creamCard: Color,
+    val yellow: Color,
+    val yellowSoft: Color,
+    val yellowHighlight: Color,
+    val coral: Color,
+    val coralSoft: Color,
+    val blue: Color,
+    val blueSoft: Color,
+    val lavender: Color,
+    val lavenderSoft: Color,
+    val sage: Color,
+    val sageSoft: Color,
+    val peach: Color,
+    val peachSoft: Color,
+    // Semantic aliases kept compatible across screens
     val primaryFixed: Color,
     val onPrimaryFixed: Color,
     val onPrimaryFixedVariant: Color,
@@ -103,45 +122,81 @@ data class PulseExtendedColors(
 )
 
 val LightPulseColors = PulseExtendedColors(
-    primaryFixed = Color(0xFFE9DDFF),
-    onPrimaryFixed = Color(0xFF22005D),
-    onPrimaryFixedVariant = Color(0xFF4F378A),
-    primaryFixedDim = Color(0xFFCFBCFF),
-    secondaryFixed = Color(0xFFE8DEF9),
-    onSecondaryFixed = Color(0xFF1E192B),
-    tertiaryFixed = Color(0xFFFFD9E3),
-    onTertiaryFixed = Color(0xFF31111D),
-    warningContainer = Color(0xFFFFDEA4),
-    onWarningContainer = Color(0xFF2A1800),
-    warningAccent = Color(0xFF5B3F00),
-    warningBody = Color(0xFF4B3305),
-    successContainer = Color(0xFFC4EED0),
-    onSuccessContainer = Color(0xFF146C2E),
-    pendingContainer = Color(0xFFFDE8C8),
-    onPendingContainer = Color(0xFF5F370E),
-    fabContainer = Color(0xFFEADDFF),
-    onFabContainer = Color(0xFF22005D)
+    borderInk = Color(0xFF2D2926),
+    canvas = Color(0xFFF5EFE6),
+    cardSurface = Color(0xFFFFFDF9),
+    puttyWell = Color(0xFFEDE6DA),
+    creamCard = Color(0xFFFAF4E8),
+    yellow = Color(0xFFF6D55C),
+    yellowSoft = Color(0xFFFBF1CC),
+    yellowHighlight = Color(0xFFFFF4D4),
+    coral = Color(0xFFF28585),
+    coralSoft = Color(0xFFFCE5E5),
+    blue = Color(0xFF8DB4E2),
+    blueSoft = Color(0xFFE4ECF7),
+    lavender = Color(0xFFC4B5E0),
+    lavenderSoft = Color(0xFFF2EDFA),
+    sage = Color(0xFFA8D8B9),
+    sageSoft = Color(0xFFE8F5EB),
+    peach = Color(0xFFF8A967),
+    peachSoft = Color(0xFFFDEDE0),
+    primaryFixed = Color(0xFFFBF1CC),
+    onPrimaryFixed = Color(0xFF231F1C),
+    onPrimaryFixedVariant = Color(0xFF5A544A),
+    primaryFixedDim = Color(0xFFF6D55C),
+    secondaryFixed = Color(0xFFF2EDFA),
+    onSecondaryFixed = Color(0xFF231F1C),
+    tertiaryFixed = Color(0xFFD6C7F7),
+    onTertiaryFixed = Color(0xFF231F1C),
+    warningContainer = Color(0xFFF6D55C),
+    onWarningContainer = Color(0xFF231F1C),
+    warningAccent = Color(0xFF2D2926),
+    warningBody = Color(0xFF3B352F),
+    successContainer = Color(0xFFA8D8B9),
+    onSuccessContainer = Color(0xFF231F1C),
+    pendingContainer = Color(0xFFFDEDE0),
+    onPendingContainer = Color(0xFF2D2926),
+    fabContainer = Color(0xFFF6D55C),
+    onFabContainer = Color(0xFF2D2926)
 )
 
 val DarkPulseColors = PulseExtendedColors(
-    primaryFixed = Color(0xFF4F378A),
-    onPrimaryFixed = Color(0xFFE9DDFF),
-    onPrimaryFixedVariant = Color(0xFFCFBCFF),
-    primaryFixedDim = Color(0xFFCFBCFF),
-    secondaryFixed = Color(0xFF4A4358),
-    onSecondaryFixed = Color(0xFFE8DEF9),
-    tertiaryFixed = Color(0xFF633B48),
-    onTertiaryFixed = Color(0xFFFFD9E3),
-    warningContainer = Color(0xFF5B3F00),
-    onWarningContainer = Color(0xFFFFDEA4),
-    warningAccent = Color(0xFFF1BB6C),
-    warningBody = Color(0xFFFFE5BA),
-    successContainer = Color(0xFF146C2E),
-    onSuccessContainer = Color(0xFFC4EED0),
-    pendingContainer = Color(0xFF5F370E),
-    onPendingContainer = Color(0xFFFDE8C8),
-    fabContainer = Color(0xFF4F378A),
-    onFabContainer = Color(0xFFE9DDFF)
+    borderInk = Color(0xFF524942),
+    canvas = Color(0xFF181513),
+    cardSurface = Color(0xFF231F1C),
+    puttyWell = Color(0xFF2E2925),
+    creamCard = Color(0xFF28231F),
+    yellow = Color(0xFFE5C14A),
+    yellowSoft = Color(0xFF3E341A),
+    yellowHighlight = Color(0xFF3A3119),
+    coral = Color(0xFFD97272),
+    coralSoft = Color(0xFF422727),
+    blue = Color(0xFF7298C4),
+    blueSoft = Color(0xFF243242),
+    lavender = Color(0xFFA695C7),
+    lavenderSoft = Color(0xFF302A3D),
+    sage = Color(0xFF7FB390),
+    sageSoft = Color(0xFF233629),
+    peach = Color(0xFFD98F55),
+    peachSoft = Color(0xFF3E2C1E),
+    primaryFixed = Color(0xFF3E341A),
+    onPrimaryFixed = Color(0xFFF5EFE6),
+    onPrimaryFixedVariant = Color(0xFFC2B9AE),
+    primaryFixedDim = Color(0xFFE5C14A),
+    secondaryFixed = Color(0xFF302A3D),
+    onSecondaryFixed = Color(0xFFF5EFE6),
+    tertiaryFixed = Color(0xFF302A3D),
+    onTertiaryFixed = Color(0xFFF5EFE6),
+    warningContainer = Color(0xFF4A3D18),
+    onWarningContainer = Color(0xFFFFF4D4),
+    warningAccent = Color(0xFFF6D55C),
+    warningBody = Color(0xFFE6DEC8),
+    successContainer = Color(0xFF233629),
+    onSuccessContainer = Color(0xFFA8D8B9),
+    pendingContainer = Color(0xFF3E2C1E),
+    onPendingContainer = Color(0xFFF8A967),
+    fabContainer = Color(0xFFE5C14A),
+    onFabContainer = Color(0xFF181513)
 )
 
 val LocalPulseColors = staticCompositionLocalOf { LightPulseColors }
@@ -154,49 +209,49 @@ data class CardColorPreset(
 
 object CardColorPresets {
     val DeepSapphire = CardColorPreset(
-        name = "Deep Sapphire Blue",
-        argb = 0xFF1A237E.toInt(),
-        gradientColors = listOf(Color(0xFF131B2E), Color(0xFF1E2942), Color(0xFF302B54))
+        name = "Deep Sapphire",
+        argb = 0xFF182238.toInt(),
+        gradientColors = listOf(Color(0xFF141C2E), Color(0xFF182238), Color(0xFF22304E))
     )
-    val DeepTeal = CardColorPreset(
-        name = "Deep Teal",
-        argb = 0xFF104B6B.toInt(),
-        gradientColors = listOf(Color(0xFF0B304C), Color(0xFF104B6B), Color(0xFF147087))
+    val CharcoalPlatinum = CardColorPreset(
+        name = "Charcoal Platinum",
+        argb = 0xFF3E434D.toInt(),
+        gradientColors = listOf(Color(0xFF32363E), Color(0xFF3E434D), Color(0xFF525864))
     )
-    val PlatinumGraphite = CardColorPreset(
-        name = "Platinum Graphite",
-        argb = 0xFF52565C.toInt(),
-        gradientColors = listOf(Color(0xFF3B3C3E), Color(0xFF52565C), Color(0xFF7B7E84))
+    val TealSlate = CardColorPreset(
+        name = "Teal Slate",
+        argb = 0xFF134252.toInt(),
+        gradientColors = listOf(Color(0xFF0E3340), Color(0xFF134252), Color(0xFF1B576B))
     )
-    val RoyalViolet = CardColorPreset(
-        name = "Royal Violet",
-        argb = 0xFF4F378A.toInt(),
-        gradientColors = listOf(Color(0xFF2E1E57), Color(0xFF4F378A), Color(0xFF6750A4))
+    val EspressoInk = CardColorPreset(
+        name = "Espresso Ink",
+        argb = 0xFF2D2520.toInt(),
+        gradientColors = listOf(Color(0xFF231C18), Color(0xFF2D2520), Color(0xFF40352E))
     )
-    val EmeraldForest = CardColorPreset(
-        name = "Emerald Forest",
-        argb = 0xFF1B5E20.toInt(),
-        gradientColors = listOf(Color(0xFF0E3314), Color(0xFF1B5E20), Color(0xFF2E7D32))
+    val ForestSlate = CardColorPreset(
+        name = "Forest Slate",
+        argb = 0xFF1E3A2F.toInt(),
+        gradientColors = listOf(Color(0xFF152A22), Color(0xFF1E3A2F), Color(0xFF2B5243))
     )
-    val BurgundyRose = CardColorPreset(
-        name = "Burgundy Rose",
-        argb = 0xFF633B48.toInt(),
-        gradientColors = listOf(Color(0xFF381E27), Color(0xFF633B48), Color(0xFF7D5260))
+    val BurgundyPlum = CardColorPreset(
+        name = "Burgundy Plum",
+        argb = 0xFF4A2332.toInt(),
+        gradientColors = listOf(Color(0xFF381925), Color(0xFF4A2332), Color(0xFF633144))
     )
 
     val all = listOf(
         DeepSapphire,
-        DeepTeal,
-        PlatinumGraphite,
-        RoyalViolet,
-        EmeraldForest,
-        BurgundyRose
+        CharcoalPlatinum,
+        TealSlate,
+        EspressoInk,
+        ForestSlate,
+        BurgundyPlum
     )
 
     fun fromArgb(argb: Int): CardColorPreset =
         all.firstOrNull { it.argb == argb } ?: CardColorPreset(
             name = "Custom",
             argb = argb,
-            gradientColors = listOf(Color(argb).copy(alpha = 0.85f), Color(argb), Color(argb))
+            gradientColors = listOf(Color(argb).copy(alpha = 0.9f), Color(argb), Color(argb))
         )
 }

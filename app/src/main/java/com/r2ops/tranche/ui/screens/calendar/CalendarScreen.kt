@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,19 +39,15 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,9 +58,13 @@ import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.StatusPillBadge
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.components.pressScale
 import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.theme.monoTabular
 import com.r2ops.tranche.ui.theme.tabular
 import java.time.LocalDate
 import java.time.YearMonth
@@ -87,8 +89,10 @@ fun CalendarScreen(
     val isCurrentMonth = state.currentMonth == YearMonth.now()
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(pulseColors.canvas),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Month Selector & Header Unit
@@ -98,12 +102,12 @@ fun CalendarScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "PAYMENT SCHEDULE",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Bold
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -111,22 +115,23 @@ fun CalendarScreen(
                     ) {
                         Text(
                             text = "Calendar",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
                         )
                         AnimatedVisibility(visible = !isCurrentMonth) {
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
+                                color = pulseColors.yellow,
+                                border = BorderStroke(1.dp, pulseColors.borderInk),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .pressScale(onClick = onJumpToToday)
+                                    .clickable(onClick = onJumpToToday)
                             ) {
                                 Text(
                                     text = "Today",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = pulseColors.borderInk,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
@@ -134,17 +139,21 @@ fun CalendarScreen(
                     }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shadowElevation = 1.dp
+                TactileCard(
+                    containerColor = pulseColors.cardSurface,
+                    cornerRadius = 14.dp,
+                    shadowOffset = 2.dp
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)
                     ) {
-                        IconButton(onClick = onPreviousMonth, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.ChevronLeft, contentDescription = "Previous month")
+                        IconButton(onClick = onPreviousMonth, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                Icons.Rounded.ChevronLeft,
+                                contentDescription = "Previous month",
+                                tint = pulseColors.borderInk
+                            )
                         }
                         AnimatedContent(
                             targetState = state.currentMonth,
@@ -161,13 +170,17 @@ fun CalendarScreen(
                         ) { month ->
                             Text(
                                 text = Formatters.formatMonthYear(month),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 6.dp)
+                                style = MaterialTheme.typography.labelLarge.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
-                        IconButton(onClick = onNextMonth, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.ChevronRight, contentDescription = "Next month")
+                        IconButton(onClick = onNextMonth, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = "Next month",
+                                tint = pulseColors.borderInk
+                            )
                         }
                     }
                 }
@@ -183,111 +196,139 @@ fun CalendarScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
-                        selected = state.selectedCardId == null,
-                        onClick = { onSelectCard(null) },
-                        shape = RoundedCornerShape(999.dp),
-                        leadingIcon = if (state.selectedCardId == null) {
-                            {
+                    val allSelected = state.selectedCardId == null
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (allSelected) pulseColors.yellow else pulseColors.cardSurface,
+                        border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectCard(null) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (allSelected) {
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                                    tint = pulseColors.borderInk,
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
-                        } else null,
-                        label = { Text("All Cards") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = pulseColors.onSecondaryFixed
-                        )
-                    )
+                            Text(
+                                text = "All Cards",
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk
+                            )
+                        }
+                    }
 
                     state.cards.forEach { card ->
                         val selected = state.selectedCardId == card.id
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onSelectCard(card.id) },
-                            shape = RoundedCornerShape(999.dp),
-                            leadingIcon = {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                            border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onSelectCard(card.id) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
                                         .clip(CircleShape)
                                         .background(Color(card.colorArgb))
+                                        .border(1.dp, pulseColors.borderInk, CircleShape)
                                 )
-                            },
-                            label = { Text(card.nickname) }
-                        )
+                                Text(
+                                    text = card.nickname,
+                                    style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = pulseColors.borderInk
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Total Monthly Commitment Gradient Banner
+        // Total Monthly Commitment Tactile Banner
         item(key = "monthly_banner") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.colorScheme.secondary
-                            )
-                        )
-                    )
-                    .padding(16.dp)
+            TactileCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = pulseColors.creamCard,
+                cornerRadius = 20.dp,
+                shadowOffset = 4.dp
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Total Monthly Commitment",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = pulseColors.primaryFixedDim
+                                text = "MONTHLY COMMITMENT",
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Row(
                                 verticalAlignment = Alignment.Bottom,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
                                     text = Formatters.formatMoney(state.monthlyCommitmentCents, state.currencyCode),
-                                    style = MaterialTheme.typography.headlineMedium.tabular(),
+                                    style = MaterialTheme.typography.headlineMedium.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = "/ ${state.activePlanCountInMonth} plans",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = pulseColors.primaryFixedDim,
+                                    style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 4.dp)
                                 )
                             }
                         }
 
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
+                        TactileIconSquare(
+                            containerColor = pulseColors.yellow,
+                            size = 44.dp,
+                            cornerRadius = 12.dp,
+                            shadowOffset = 2.dp
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.CalendarToday,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(24.dp)
+                                tint = pulseColors.borderInk,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
+
+                    val cycleTotal = (state.settledInMonthCents + state.remainingInMonthCents).coerceAtLeast(1L)
+                    val settledProgress = (state.settledInMonthCents.toFloat() / cycleTotal.toFloat()).coerceIn(0f, 1f)
+                    AnimatedPulseProgressBar(
+                        progress = settledProgress,
+                        color = pulseColors.sage,
+                        remainingTrackColor = pulseColors.coralSoft,
+                        height = 12.dp
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -301,20 +342,20 @@ fun CalendarScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.TrendingDown,
                                 contentDescription = null,
-                                tint = pulseColors.primaryFixedDim,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "${Formatters.formatMoney(state.settledInMonthCents, state.currencyCode)} settled this cycle",
-                                style = MaterialTheme.typography.labelSmall.tabular(),
-                                color = pulseColors.primaryFixedDim
+                                text = "Settled: ${Formatters.formatMoney(state.settledInMonthCents, state.currencyCode)}",
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = "${Formatters.formatMoney(state.remainingInMonthCents, state.currencyCode)} remaining",
-                            style = MaterialTheme.typography.labelSmall.tabular(),
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            text = "Remaining: ${Formatters.formatMoney(state.remainingInMonthCents, state.currencyCode)}",
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -323,15 +364,15 @@ fun CalendarScreen(
 
         // Weekly Deduction Window
         item(key = "weekly_window") {
-            Surface(
+            TactileCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 1.dp
+                containerColor = pulseColors.cardSurface,
+                cornerRadius = 18.dp,
+                shadowOffset = 3.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val weekNum = state.selectedDate.get(WeekFields.ISO.weekOfWeekBasedYear())
                     Row(
@@ -341,51 +382,60 @@ fun CalendarScreen(
                     ) {
                         Text(
                             text = "Weekly Deduction Window",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = "Week $weekNum",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = pulseColors.lavenderSoft,
+                            border = BorderStroke(1.dp, pulseColors.borderInk)
+                        ) {
+                            Text(
+                                text = "Week $weekNum",
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                            )
+                        }
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         state.weekDays.forEach { day ->
                             val bg = when {
-                                day.isSelected -> MaterialTheme.colorScheme.primary
-                                day.hasDeduction -> MaterialTheme.colorScheme.secondaryContainer
-                                else -> MaterialTheme.colorScheme.surface
+                                day.isSelected -> pulseColors.yellow
+                                day.hasDeduction -> pulseColors.coralSoft
+                                else -> pulseColors.puttyWell
                             }
-                            val fg = when {
-                                day.isSelected -> MaterialTheme.colorScheme.onPrimary
-                                day.hasDeduction -> pulseColors.onSecondaryFixed
-                                else -> MaterialTheme.colorScheme.onSurface
+                            val borderColor = if (day.isSelected || day.hasDeduction) {
+                                pulseColors.borderInk
+                            } else {
+                                pulseColors.borderInk.copy(alpha = 0.25f)
                             }
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(bg)
+                                    .border(1.2.dp, borderColor, RoundedCornerShape(10.dp))
                                     .pressScale(pressedScale = 0.94f) { onSelectDate(day.date) }
                                     .padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
                                     text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (day.isSelected) pulseColors.primaryFixedDim else MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = day.date.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.titleMedium.tabular(),
+                                    style = MaterialTheme.typography.titleMedium.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = fg
+                                    color = pulseColors.borderInk
                                 )
                                 Spacer(modifier = Modifier.height(3.dp))
                                 Box(
@@ -394,8 +444,8 @@ fun CalendarScreen(
                                         .clip(CircleShape)
                                         .background(
                                             when {
-                                                day.hasDeduction && day.isSelected -> pulseColors.tertiaryFixed
-                                                day.hasDeduction -> MaterialTheme.colorScheme.primary
+                                                day.hasDeduction && day.isSelected -> pulseColors.coral
+                                                day.hasDeduction -> pulseColors.borderInk
                                                 else -> Color.Transparent
                                             }
                                         )
@@ -404,15 +454,16 @@ fun CalendarScreen(
                         }
                     }
 
-                    // Active Day Callout with smooth content transition
+                    // Active Day Callout
                     AnimatedContent(
                         targetState = state.selectedDate to state.selectedDayDeductions,
                         label = "day_callout_anim"
                     ) { (date, dayDeductions) ->
                         val firstSelected = dayDeductions.firstOrNull()
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (firstSelected != null) pulseColors.yellowHighlight else pulseColors.puttyWell,
+                            border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -425,17 +476,16 @@ fun CalendarScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                                        contentAlignment = Alignment.Center
+                                    TactileIconSquare(
+                                        containerColor = if (firstSelected != null) pulseColors.yellow else pulseColors.cardSurface,
+                                        size = 34.dp,
+                                        cornerRadius = 10.dp,
+                                        shadowOffset = 1.dp
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.EventAvailable,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = pulseColors.borderInk,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -447,7 +497,7 @@ fun CalendarScreen(
                                                 "No charges on ${Formatters.formatShortDate(date)}"
                                             },
                                             style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Medium
+                                            fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = if (firstSelected != null) {
@@ -466,9 +516,9 @@ fun CalendarScreen(
                                     val dayTotal = dayDeductions.sumOf { it.installment.amount }
                                     Text(
                                         text = Formatters.formatMoney(dayTotal, state.currencyCode),
-                                        style = MaterialTheme.typography.titleSmall.tabular(),
+                                        style = MaterialTheme.typography.titleSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = pulseColors.borderInk
                                     )
                                 }
                             }
@@ -488,13 +538,14 @@ fun CalendarScreen(
                 ) {
                     Text(
                         text = "Immediate Highlights",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Next 7 Days",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "NEXT 7 DAYS",
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -503,14 +554,14 @@ fun CalendarScreen(
                 val pwd = item.planWithDetails
                 val inst = item.installment
                 val currency = pwd.card?.currency ?: state.currencyCode
-                Surface(
+                TactileCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
-                        .pressScale(pressedScale = 0.985f) { onOpenPlanDetail(pwd.plan.id) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shadowElevation = 1.dp
+                        .animateItem(),
+                    containerColor = pulseColors.cardSurface,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 3.dp,
+                    onClick = { onOpenPlanDetail(pwd.plan.id) }
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -526,20 +577,22 @@ fun CalendarScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    .background(pulseColors.puttyWell)
+                                    .border(1.dp, pulseColors.borderInk, RoundedCornerShape(12.dp)),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
                                     text = inst.dueDate.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = inst.dueDate.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.titleMedium.tabular(),
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = pulseColors.borderInk
                                 )
                             }
 
@@ -551,7 +604,7 @@ fun CalendarScreen(
                                     Text(
                                         text = pwd.plan.title,
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
@@ -569,12 +622,12 @@ fun CalendarScreen(
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = Formatters.formatMoney(inst.amount, currency),
-                                style = MaterialTheme.typography.titleSmall.tabular(),
+                                style = MaterialTheme.typography.titleSmall.monoTabular(),
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Inst. ${inst.number} of ${pwd.totalCount}",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "Inst. ${inst.number}/${pwd.totalCount}",
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -591,22 +644,30 @@ fun CalendarScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Deductions for ${Formatters.formatMonthYear(state.currentMonth)}",
+                    text = "Deductions · ${Formatters.formatMonthYear(state.currentMonth)}",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
                 )
                 if (state.monthDeductions.isNotEmpty()) {
-                    TextButton(onClick = onExportCsv) {
-                        Text(
-                            text = "Export CSV",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+                    TactileButton(
+                        onClick = onExportCsv,
+                        containerColor = pulseColors.coral,
+                        contentColor = pulseColors.borderInk,
+                        cornerRadius = 10.dp,
+                        shadowOffset = 2.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.FileDownload,
                             contentDescription = null,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Export CSV",
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -629,19 +690,20 @@ fun CalendarScreen(
                 val inst = item.installment
                 val currency = pwd.card?.currency ?: state.currencyCode
                 val isPaid = inst.status == InstallmentStatus.PAID
+                val iconBg = if (isPaid) pulseColors.sageSoft else pulseColors.blueSoft
 
-                Surface(
+                TactileCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
-                        .pressScale(pressedScale = 0.985f) { onOpenPlanDetail(pwd.plan.id) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shadowElevation = 1.dp
+                        .animateItem(),
+                    containerColor = pulseColors.cardSurface,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 3.dp,
+                    onClick = { onOpenPlanDetail(pwd.plan.id) }
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -653,17 +715,16 @@ fun CalendarScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainer),
-                                    contentAlignment = Alignment.Center
+                                TactileIconSquare(
+                                    containerColor = iconBg,
+                                    size = 40.dp,
+                                    cornerRadius = 10.dp,
+                                    shadowOffset = 2.dp
                                 ) {
                                     Icon(
                                         imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = pulseColors.borderInk,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -675,7 +736,7 @@ fun CalendarScreen(
                                         Text(
                                             text = pwd.plan.title,
                                             style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
@@ -687,7 +748,7 @@ fun CalendarScreen(
                                     }
                                     Text(
                                         text = "${Formatters.formatFullDate(inst.dueDate)} · ${pwd.card?.nickname ?: "Card"}",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -695,15 +756,15 @@ fun CalendarScreen(
 
                             Text(
                                 text = Formatters.formatMoney(inst.amount, currency),
-                                style = MaterialTheme.typography.titleMedium.tabular(),
+                                style = MaterialTheme.typography.titleMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
                         AnimatedPulseProgressBar(
                             progress = pwd.progressFraction,
-                            height = 4.dp,
-                            color = if (isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                            height = 10.dp,
+                            color = if (isPaid) pulseColors.sage else pulseColors.blue
                         )
                     }
                 }
@@ -713,27 +774,27 @@ fun CalendarScreen(
         // Smart Proactive Tip
         if (state.optimizationTip != null) {
             item(key = "tip_card") {
-                Surface(
+                TactileCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = pulseColors.yellowSoft,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 2.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center
+                        TactileIconSquare(
+                            containerColor = pulseColors.yellow,
+                            size = 36.dp,
+                            cornerRadius = 10.dp,
+                            shadowOffset = 1.dp
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Lightbulb,
                                 contentDescription = null,
-                                tint = pulseColors.onSecondaryFixed,
+                                tint = pulseColors.borderInk,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -741,7 +802,7 @@ fun CalendarScreen(
                             Text(
                                 text = "Cycle Optimization",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(

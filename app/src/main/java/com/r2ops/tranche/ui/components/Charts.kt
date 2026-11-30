@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,11 +30,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.domain.model.MonthlyProjectionPoint
 import com.r2ops.tranche.domain.util.Formatters
+import com.r2ops.tranche.ui.theme.PulseTheme
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -42,35 +45,35 @@ fun SegmentedCardBreakdownBar(
     segments: List<Pair<Color, Float>>,
     modifier: Modifier = Modifier
 ) {
+    val pulseColors = PulseTheme.colors
     val activeSegments = segments.filter { it.second > 0f }
     val totalWeight = activeSegments.sumOf { it.second.toDouble() }.toFloat().coerceAtLeast(0.01f)
+    val outerShape = RoundedCornerShape(12.dp)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(12.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .height(18.dp)
+            .clip(outerShape)
+            .background(pulseColors.canvas)
+            .border(1.5.dp, pulseColors.borderInk, outerShape)
             .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         activeSegments.forEachIndexed { index, (color, weight) ->
             val animatedWeight by animateFloatAsState(
-                targetValue = (weight / totalWeight).coerceAtLeast(0.02f),
+                targetValue = (weight / totalWeight).coerceAtLeast(0.03f),
                 animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
                 label = "seg_weight_$index"
             )
-            val shape = when {
-                activeSegments.size == 1 -> RoundedCornerShape(999.dp)
-                index == 0 -> RoundedCornerShape(topStart = 999.dp, bottomStart = 999.dp)
-                index == activeSegments.lastIndex -> RoundedCornerShape(topEnd = 999.dp, bottomEnd = 999.dp)
-                else -> RoundedCornerShape(2.dp)
-            }
+            val segShape = RoundedCornerShape(7.dp)
             Box(
                 modifier = Modifier
                     .weight(animatedWeight)
                     .fillMaxHeight()
-                    .clip(shape)
+                    .clip(segShape)
                     .background(color)
+                    .border(1.dp, pulseColors.borderInk, segShape)
             )
         }
     }
@@ -87,8 +90,9 @@ fun CommitmentProjectionChart(
 ) {
     if (points.isEmpty()) return
 
+    val pulseColors = PulseTheme.colors
     val maxTotal = points.maxOfOrNull { it.totalCents }?.coerceAtLeast(100L) ?: 100L
-    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
+    val borderInk = pulseColors.borderInk
     val growth = remember(points.size) { Animatable(0f) }
 
     LaunchedEffect(points) {
@@ -111,8 +115,8 @@ fun CommitmentProjectionChart(
                 Text(
                     text = Formatters.formatMonthYear(highlighted.month),
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = Formatters.formatMoney(highlighted.totalCents, currencyCode),
@@ -139,11 +143,10 @@ fun CommitmentProjectionChart(
             val h = size.height
             val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
 
-            // 3 horizontal dashed gridlines
             listOf(0.15f, 0.50f, 0.85f).forEach { yRatio ->
                 val y = h * yRatio
                 drawLine(
-                    color = outlineVariant.copy(alpha = 0.5f),
+                    color = borderInk.copy(alpha = 0.25f),
                     start = Offset(0f, y),
                     end = Offset(w, y),
                     strokeWidth = 1.5f,
@@ -157,20 +160,28 @@ fun CommitmentProjectionChart(
 
             points.forEachIndexed { idx, point ->
                 val left = idx * slotWidth + (slotWidth - barWidth) / 2f
-                val alpha = if (selectedIndex == null || selectedIndex == idx) 0.95f else 0.45f
+                val alpha = if (selectedIndex == null || selectedIndex == idx) 1f else 0.45f
                 var currentBottom = h
 
                 cardColorOrder.forEach { (cardId, color) ->
                     val amount = point.byCardCents[cardId] ?: 0L
                     if (amount > 0L) {
                         val segHeight = ((amount.toFloat() / maxTotal.toFloat()) * usableHeight)
-                            .coerceAtLeast(3f)
+                            .coerceAtLeast(4f)
                         val top = (currentBottom - segHeight).coerceAtLeast(0f)
+                        val rectHeight = (currentBottom - top - 3f).coerceAtLeast(3f)
                         drawRoundRect(
                             color = color.copy(alpha = alpha),
                             topLeft = Offset(left, top),
-                            size = Size(barWidth, (currentBottom - top - 2f).coerceAtLeast(2f)),
+                            size = Size(barWidth, rectHeight),
                             cornerRadius = CornerRadius(6f, 6f)
+                        )
+                        drawRoundRect(
+                            color = borderInk.copy(alpha = alpha),
+                            topLeft = Offset(left, top),
+                            size = Size(barWidth, rectHeight),
+                            cornerRadius = CornerRadius(6f, 6f),
+                            style = Stroke(width = 1.8f)
                         )
                         currentBottom = top
                     }
@@ -197,7 +208,7 @@ fun CommitmentProjectionChart(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (selectedIndex == idx) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },

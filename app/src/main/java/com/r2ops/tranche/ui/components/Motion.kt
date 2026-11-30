@@ -2,29 +2,33 @@ package com.r2ops.tranche.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -78,14 +81,179 @@ fun Modifier.pressScale(
     }
 }
 
+/**
+ * Signature Warm Tactile Indie container: crisp espresso outline + hard bottom drop shadow,
+ * physically pressing down on tap when [onClick] is provided.
+ */
+@Composable
+fun TactileCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = PulseTheme.colors.cardSurface,
+    borderColor: Color = PulseTheme.colors.borderInk,
+    borderWidth: Dp = 1.5.dp,
+    shadowOffset: Dp = 3.dp,
+    cornerRadius: Dp = 18.dp,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressOffset by animateDpAsState(
+        targetValue = if (onClick != null && isPressed) (shadowOffset - 1.dp).coerceAtLeast(1.dp) else 0.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "tactile_press_offset"
+    )
+    val shape = RoundedCornerShape(cornerRadius)
+
+    Box(modifier = modifier, propagateMinConstraints = true) {
+        // Hard tactile bottom shadow layer
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = shadowOffset)
+                .clip(shape)
+                .background(borderColor)
+        )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(y = pressOffset)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = androidx.compose.material3.ripple(),
+                            onClick = onClick
+                        )
+                    } else Modifier
+                ),
+            shape = shape,
+            color = containerColor,
+            border = BorderStroke(borderWidth, borderColor)
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+fun TactileButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = PulseTheme.colors.yellow,
+    contentColor: Color = PulseTheme.colors.borderInk,
+    borderColor: Color = PulseTheme.colors.borderInk,
+    borderWidth: Dp = 1.5.dp,
+    shadowOffset: Dp = 2.dp,
+    cornerRadius: Dp = 12.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressOffset by animateDpAsState(
+        targetValue = if (enabled && isPressed) shadowOffset else 0.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "tactile_btn_offset"
+    )
+    val shape = RoundedCornerShape(cornerRadius)
+    val effectiveContainer = if (enabled) containerColor else PulseTheme.colors.puttyWell
+    val effectiveContent = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Box(modifier = modifier, propagateMinConstraints = true) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = shadowOffset)
+                .clip(shape)
+                .background(if (enabled) borderColor else borderColor.copy(alpha = 0.45f))
+        )
+        Surface(
+            modifier = Modifier
+                .offset(y = pressOffset)
+                .clip(shape)
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = onClick
+                ),
+            shape = shape,
+            color = effectiveContainer,
+            contentColor = effectiveContent,
+            border = BorderStroke(borderWidth, if (enabled) borderColor else borderColor.copy(alpha = 0.45f))
+        ) {
+            Row(
+                modifier = Modifier.padding(contentPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
+fun TactileIconSquare(
+    containerColor: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    cornerRadius: Dp = 12.dp,
+    shadowOffset: Dp = 2.dp,
+    onClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressOffset by animateDpAsState(
+        targetValue = if (onClick != null && isPressed) shadowOffset else 0.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "tactile_icon_offset"
+    )
+    val shape = RoundedCornerShape(cornerRadius)
+
+    Box(modifier = modifier.size(size)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = shadowOffset)
+                .clip(shape)
+                .background(pulseColors.borderInk)
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = pressOffset)
+                .clip(shape)
+                .background(containerColor)
+                .border(1.5.dp, pulseColors.borderInk, shape)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = androidx.compose.material3.ripple(),
+                            onClick = onClick
+                        )
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.Center,
+            content = content
+        )
+    }
+}
+
 @Composable
 fun AnimatedPulseProgressBar(
     progress: Float,
-    color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    height: Dp = 8.dp,
+    color: Color = PulseTheme.colors.coral,
+    trackColor: Color = PulseTheme.colors.puttyWell,
+    remainingTrackColor: Color? = null,
+    height: Dp = 14.dp,
     modifier: Modifier = Modifier
 ) {
+    val pulseColors = PulseTheme.colors
     var target by remember { mutableStateOf(0f) }
     LaunchedEffect(progress) {
         target = progress.coerceIn(0f, 1f)
@@ -95,16 +263,55 @@ fun AnimatedPulseProgressBar(
         animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
         label = "pulse_progress"
     )
-    LinearProgressIndicator(
-        progress = { animatedProgress },
+
+    val shape = RoundedCornerShape(999.dp)
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(999.dp)),
-        color = color,
-        trackColor = trackColor,
-        strokeCap = StrokeCap.Round
-    )
+            .clip(shape)
+            .background(trackColor)
+            .border(1.2.dp, pulseColors.borderInk, shape)
+            .padding(2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .clip(shape)
+        ) {
+            if (animatedProgress > 0.005f) {
+                val fillFraction = animatedProgress.coerceIn(0.02f, 1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fillFraction)
+                        .fillMaxHeight()
+                        .clip(
+                            if (fillFraction >= 0.99f) shape
+                            else RoundedCornerShape(topStart = 999.dp, bottomStart = 999.dp)
+                        )
+                        .background(color)
+                        .then(
+                            if (fillFraction < 0.99f) {
+                                Modifier.border(
+                                    width = 1.dp,
+                                    color = pulseColors.borderInk,
+                                    shape = RoundedCornerShape(topStart = 999.dp, bottomStart = 999.dp)
+                                )
+                            } else Modifier
+                        )
+                )
+            }
+            if (remainingTrackColor != null && animatedProgress < 0.99f) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(remainingTrackColor)
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -150,11 +357,12 @@ fun PulseEmptyStateCard(
     onSecondaryAction: (() -> Unit)? = null
 ) {
     val pulseColors = PulseTheme.colors
-    Surface(
+    TactileCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 2.dp
+        containerColor = pulseColors.creamCard,
+        borderWidth = 2.dp,
+        shadowOffset = 3.dp,
+        cornerRadius = 20.dp
     ) {
         Column(
             modifier = Modifier
@@ -163,24 +371,23 @@ fun PulseEmptyStateCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(pulseColors.primaryFixed),
-                contentAlignment = Alignment.Center
+            TactileIconSquare(
+                containerColor = pulseColors.yellow,
+                size = 54.dp,
+                cornerRadius = 16.dp,
+                shadowOffset = 2.dp
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = pulseColors.onPrimaryFixed,
-                    modifier = Modifier.size(28.dp)
+                    tint = pulseColors.borderInk,
+                    modifier = Modifier.size(26.dp)
                 )
             }
 
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
@@ -199,23 +406,24 @@ fun PulseEmptyStateCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
             ) {
-                Button(
+                TactileButton(
                     onClick = onPrimaryAction,
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                    containerColor = pulseColors.yellow,
+                    contentColor = pulseColors.borderInk,
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                 ) {
                     Text(
                         text = primaryActionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
                 if (secondaryActionLabel != null && onSecondaryAction != null) {
-                    FilledTonalButton(
+                    TactileButton(
                         onClick = onSecondaryAction,
-                        shape = RoundedCornerShape(999.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        containerColor = pulseColors.cardSurface,
+                        contentColor = pulseColors.borderInk,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text(
                             text = secondaryActionLabel,

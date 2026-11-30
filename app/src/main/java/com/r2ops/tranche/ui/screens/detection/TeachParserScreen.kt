@@ -1,10 +1,13 @@
 package com.r2ops.tranche.ui.screens.detection
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,10 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.domain.model.DetectedMessage
@@ -35,6 +38,10 @@ import com.r2ops.tranche.domain.model.MessageType
 import com.r2ops.tranche.domain.model.ParserTemplate
 import com.r2ops.tranche.domain.parser.MessageParserEngine
 import com.r2ops.tranche.ui.components.PulseStackTopBar
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.theme.monoTabular
 
 private enum class TeachField(val label: String) {
     AMOUNT("Amount"),
@@ -49,7 +56,9 @@ fun TeachParserScreen(
     onBack: () -> Unit,
     onSaveTemplate: (ParserTemplate) -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     Scaffold(
+        containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(title = "Teach Parser", onBackClick = onBack)
         }
@@ -77,6 +86,15 @@ fun TeachParserScreen(
         var messageType by remember { mutableStateOf(MessageType.DEDUCTION) }
         var errorText by remember { mutableStateOf<String?>(null) }
 
+        val fieldColors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = pulseColors.cardSurface,
+            unfocusedContainerColor = pulseColors.cardSurface,
+            focusedBorderColor = pulseColors.borderInk,
+            unfocusedBorderColor = pulseColors.borderInk.copy(alpha = 0.55f),
+            focusedLabelColor = pulseColors.borderInk,
+            cursorColor = pulseColors.borderInk
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -96,13 +114,16 @@ fun TeachParserScreen(
                 onValueChange = { bankName = it },
                 label = { Text("Bank / Sender Name") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
             // Message Type Chips
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
                     MessageType.DEDUCTION,
@@ -110,18 +131,31 @@ fun TeachParserScreen(
                     MessageType.STATEMENT,
                     MessageType.PAYMENT
                 ).forEach { type ->
-                    FilterChip(
-                        selected = messageType == type,
-                        onClick = { messageType = type },
-                        label = { Text(type.displayName) }
-                    )
+                    val selected = messageType == type
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                        border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { messageType = type }
+                    ) {
+                        Text(
+                            text = type.displayName,
+                            style = MaterialTheme.typography.labelMedium.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = pulseColors.borderInk,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        )
+                    }
                 }
             }
 
             // Active Field Selector
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TeachField.entries.forEach { field ->
                     val currentValue = when (field) {
@@ -129,57 +163,86 @@ fun TeachParserScreen(
                         TeachField.LAST4 -> last4Token
                         TeachField.MERCHANT -> merchantToken
                     }
-                    FilterChip(
-                        selected = activeField == field,
-                        onClick = { activeField = field },
-                        label = {
-                            Text(
-                                if (currentValue.isNotBlank()) "${field.label}: $currentValue" else field.label
-                            )
-                        }
-                    )
+                    val selected = activeField == field
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) pulseColors.lavenderSoft else pulseColors.cardSurface,
+                        border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { activeField = field }
+                    ) {
+                        Text(
+                            text = if (currentValue.isNotBlank()) "${field.label}: $currentValue" else field.label,
+                            style = MaterialTheme.typography.labelMedium.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = pulseColors.borderInk,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        )
+                    }
                 }
             }
 
             // Tokenized Message Chip Cloud
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
+            TactileCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = pulseColors.puttyWell,
+                cornerRadius = 16.dp,
+                shadowOffset = 3.dp
             ) {
                 FlowRow(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     tokens.forEach { rawToken ->
                         val cleaned = rawToken.trimEnd(',', '.', ';', ':')
                         val isSelected = cleaned == amountToken || cleaned == last4Token || cleaned == merchantToken
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                when (activeField) {
-                                    TeachField.AMOUNT -> amountToken = cleaned
-                                    TeachField.LAST4 -> last4Token = cleaned
-                                    TeachField.MERCHANT -> merchantToken = cleaned
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) pulseColors.yellow else pulseColors.cardSurface,
+                            border = BorderStroke(1.dp, pulseColors.borderInk),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    when (activeField) {
+                                        TeachField.AMOUNT -> amountToken = cleaned
+                                        TeachField.LAST4 -> last4Token = cleaned
+                                        TeachField.MERCHANT -> merchantToken = cleaned
+                                    }
+                                    errorText = null
                                 }
-                                errorText = null
-                            },
-                            label = { Text(rawToken) }
-                        )
+                        ) {
+                            Text(
+                                text = rawToken,
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = pulseColors.borderInk,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
                     }
                 }
             }
 
             if (errorText != null) {
-                Text(
-                    text = errorText!!,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = pulseColors.coralSoft,
+                    border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = errorText!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = pulseColors.borderInk,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
             }
 
-            Button(
+            TactileButton(
                 onClick = {
                     if (amountToken.isBlank() || last4Token.isBlank()) {
                         errorText = "Please select both an Amount token and a Card Last 4 token."
@@ -196,15 +259,17 @@ fun TeachParserScreen(
                         onSaveTemplate(template)
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(999.dp)
+                containerColor = pulseColors.yellow,
+                contentColor = pulseColors.borderInk,
+                cornerRadius = 14.dp,
+                shadowOffset = 3.dp,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = "Save Custom Template",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
                 )
             }
 

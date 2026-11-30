@@ -1,6 +1,7 @@
 package com.r2ops.tranche.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,9 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.r2ops.tranche.ui.theme.PulseTheme
 
 enum class BadgeTone {
@@ -38,20 +39,22 @@ fun StatusPillBadge(
 ) {
     val pulseColors = PulseTheme.colors
     val (bg, fg) = when (tone) {
-        BadgeTone.SUCCESS -> pulseColors.successContainer to pulseColors.onSuccessContainer
-        BadgeTone.UPCOMING -> pulseColors.tertiaryFixed to pulseColors.onTertiaryFixed
-        BadgeTone.PENDING -> pulseColors.pendingContainer to pulseColors.onPendingContainer
-        BadgeTone.ERROR -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        BadgeTone.PRIMARY_SOFT -> pulseColors.primaryFixed to pulseColors.onPrimaryFixedVariant
-        BadgeTone.SECONDARY_SOFT -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        BadgeTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        BadgeTone.SUCCESS -> pulseColors.sage to pulseColors.borderInk
+        BadgeTone.UPCOMING -> pulseColors.lavenderSoft to pulseColors.borderInk
+        BadgeTone.PENDING -> pulseColors.peachSoft to pulseColors.borderInk
+        BadgeTone.ERROR -> pulseColors.coral to pulseColors.borderInk
+        BadgeTone.PRIMARY_SOFT -> pulseColors.yellowSoft to pulseColors.borderInk
+        BadgeTone.SECONDARY_SOFT -> pulseColors.blueSoft to pulseColors.borderInk
+        BadgeTone.NEUTRAL -> pulseColors.puttyWell to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(shape)
             .background(bg)
-            .padding(horizontal = 10.dp, vertical = 3.dp),
+            .border(1.dp, pulseColors.borderInk, shape)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -65,8 +68,8 @@ fun StatusPillBadge(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            fontWeight = FontWeight.Bold,
             color = fg,
             maxLines = 1
         )

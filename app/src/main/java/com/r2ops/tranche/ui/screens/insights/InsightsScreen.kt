@@ -1,6 +1,8 @@
 package com.r2ops.tranche.ui.screens.insights
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +31,6 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -61,9 +61,12 @@ import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.CommitmentProjectionChart
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.StatusPillBadge
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.categoryIconFor
 import com.r2ops.tranche.ui.theme.PulseTheme
-import com.r2ops.tranche.ui.theme.tabular
+import com.r2ops.tranche.ui.theme.monoTabular
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,15 +83,18 @@ fun InsightsScreen(
     var showSimulatorSheet by remember { mutableStateOf(false) }
 
     val chartColors = listOf(
-        MaterialTheme.colorScheme.primary,
-        MaterialTheme.colorScheme.primaryContainer,
-        pulseColors.primaryFixedDim,
-        MaterialTheme.colorScheme.tertiary
+        pulseColors.yellow,
+        pulseColors.blue,
+        pulseColors.lavender,
+        pulseColors.coral,
+        pulseColors.sage
     )
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 36.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(pulseColors.canvas),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header Row
@@ -101,27 +107,29 @@ fun InsightsScreen(
                 Column {
                     Text(
                         text = "CREDIT ANALYSIS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Insights",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    color = pulseColors.lavenderSoft,
+                    border = BorderStroke(1.2.dp, pulseColors.borderInk)
                 ) {
                     val startYear = java.time.YearMonth.now().year
                     Text(
                         text = "$startYear – ${startYear + 1}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                        style = MaterialTheme.typography.labelMedium.monoTabular(),
+                        fontWeight = FontWeight.Bold,
+                        color = pulseColors.borderInk,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
             }
@@ -144,36 +152,27 @@ fun InsightsScreen(
 
         // Freedom Horizon Banner
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                MaterialTheme.colorScheme.surfaceContainer,
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                            )
-                        )
-                    )
-                    .padding(16.dp)
+            TactileCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = pulseColors.creamCard,
+                cornerRadius = 18.dp,
+                shadowOffset = 3.dp
             ) {
                 Row(
+                    modifier = Modifier.padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(pulseColors.primaryFixed),
-                        contentAlignment = Alignment.Center
+                    TactileIconSquare(
+                        containerColor = pulseColors.sageSoft,
+                        size = 42.dp,
+                        cornerRadius = 11.dp,
+                        shadowOffset = 2.dp
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AutoGraph,
                             contentDescription = null,
-                            tint = pulseColors.onPrimaryFixed,
+                            tint = pulseColors.borderInk,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -184,10 +183,10 @@ fun InsightsScreen(
                         ) {
                             Text(
                                 text = "Freedom Horizon",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
-                            StatusPillBadge(text = "ON TRACK", tone = BadgeTone.PRIMARY_SOFT)
+                            StatusPillBadge(text = "ON TRACK", tone = BadgeTone.SUCCESS, showDot = true)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         val horizonText = if (state.monthsUntilFreedom > 0) {
@@ -220,23 +219,20 @@ fun InsightsScreen(
                         "Steady next cycle"
                     }
                     InsightsStatTile(
-                        label = "Monthly Due",
+                        label = "MONTHLY DUE",
                         value = Formatters.formatMoney(state.monthlyDueCents, state.currencyCode, showCents = false),
                         caption = deltaText,
                         icon = Icons.Rounded.CreditCard,
-                        iconBg = pulseColors.primaryFixed,
-                        iconTint = pulseColors.onPrimaryFixed,
+                        iconBg = pulseColors.yellowSoft,
                         captionIcon = if (state.nextMonthDeltaCents < 0) Icons.Rounded.ArrowDownward else null,
                         modifier = Modifier.weight(1f)
                     )
                     InsightsStatTile(
-                        label = "Interest & Fees",
+                        label = "INTEREST & FEES",
                         value = Formatters.formatMoney(state.totalInterestAndFeesCents, state.currencyCode, showCents = false),
                         caption = "Foreclosure savings",
                         icon = Icons.Rounded.Savings,
-                        iconBg = pulseColors.tertiaryFixed,
-                        iconTint = pulseColors.onTertiaryFixed,
-                        valueColor = MaterialTheme.colorScheme.tertiary,
+                        iconBg = pulseColors.coralSoft,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -246,23 +242,20 @@ fun InsightsScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     InsightsStatTile(
-                        label = "Active Cards",
+                        label = "ACTIVE CARDS",
                         value = state.activeCardCount.toString(),
                         caption = "${state.activePlanCount} split plans total",
                         icon = Icons.Rounded.Style,
-                        iconBg = pulseColors.secondaryFixed,
-                        iconTint = pulseColors.onSecondaryFixed,
+                        iconBg = pulseColors.lavenderSoft,
                         onClick = onOpenCards,
                         modifier = Modifier.weight(1f)
                     )
                     InsightsStatTile(
-                        label = "Freedom Date",
+                        label = "FREEDOM DATE",
                         value = state.freedomMonth?.let { Formatters.formatShortMonthYear(it) } ?: "Debt Free",
-                        caption = "Balance reaches $0",
+                        caption = "Balance reaches 0",
                         icon = Icons.Rounded.EventAvailable,
-                        iconBg = pulseColors.primaryFixedDim,
-                        iconTint = pulseColors.onPrimaryFixedVariant,
-                        valueColor = MaterialTheme.colorScheme.primary,
+                        iconBg = pulseColors.sageSoft,
                         captionIcon = Icons.Rounded.CheckCircle,
                         modifier = Modifier.weight(1f)
                     )
@@ -272,11 +265,11 @@ fun InsightsScreen(
 
         // Chart 1: Commitment Projection Next 12 Months
         item {
-            Surface(
+            TactileCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shadowElevation = 2.dp
+                containerColor = pulseColors.cardSurface,
+                cornerRadius = 20.dp,
+                shadowOffset = 3.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -287,29 +280,28 @@ fun InsightsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Commitment Projection",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "12-Month freedom timeline to $0 liability",
+                                text = "12-month payoff trajectory",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                            contentAlignment = Alignment.Center
+                        TactileIconSquare(
+                            containerColor = pulseColors.puttyWell,
+                            size = 36.dp,
+                            cornerRadius = 10.dp,
+                            shadowOffset = 1.dp
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Timelapse,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = pulseColors.borderInk,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -327,14 +319,13 @@ fun InsightsScreen(
                         currencyCode = state.currencyCode
                     )
 
-                    // Per-Card Breakdown Legend
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.cardBreakdowns.forEachIndexed { idx, item ->
                             val dotColor = chartColors[idx % chartColors.size]
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                shadowElevation = 1.dp
+                                shape = RoundedCornerShape(12.dp),
+                                color = pulseColors.puttyWell,
+                                border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.35f))
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -353,23 +344,24 @@ fun InsightsScreen(
                                                 .size(12.dp)
                                                 .clip(CircleShape)
                                                 .background(dotColor)
+                                                .border(1.dp, pulseColors.borderInk, CircleShape)
                                         )
                                         Column {
                                             Text(
                                                 text = item.card.nickname,
                                                 style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Medium
+                                                fontWeight = FontWeight.Bold
                                             )
                                             Text(
                                                 text = "•••• ${item.card.last4} · ${item.activePlanCount} active plans",
-                                                style = MaterialTheme.typography.labelSmall,
+                                                style = MaterialTheme.typography.labelSmall.monoTabular(),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
                                     Text(
                                         text = "${Formatters.formatMoney(item.monthlyAmountCents, item.card.currency, showCents = false)}/mo",
-                                        style = MaterialTheme.typography.titleSmall.tabular(),
+                                        style = MaterialTheme.typography.titleSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -382,11 +374,11 @@ fun InsightsScreen(
 
         // Chart 2: Spending by Category
         item {
-            Surface(
+            TactileCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 1.dp
+                containerColor = pulseColors.cardSurface,
+                cornerRadius = 20.dp,
+                shadowOffset = 3.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -401,10 +393,10 @@ fun InsightsScreen(
                             Text(
                                 text = "Spending by Category",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Converted into recurring installments",
+                                text = "Converted into recurring plans",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -412,8 +404,9 @@ fun InsightsScreen(
 
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(pulseColors.puttyWell)
+                                .border(1.dp, pulseColors.borderInk, RoundedCornerShape(12.dp))
                                 .padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
@@ -431,9 +424,11 @@ fun InsightsScreen(
                     }
 
                     val catColors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.secondary,
-                        MaterialTheme.colorScheme.tertiaryContainer
+                        pulseColors.yellow,
+                        pulseColors.coral,
+                        pulseColors.blue,
+                        pulseColors.lavender,
+                        pulseColors.sage
                     )
                     state.categorySpending.forEachIndexed { idx, cat ->
                         val barColor = catColors[idx % catColors.size]
@@ -450,22 +445,23 @@ fun InsightsScreen(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(26.dp)
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(pulseColors.primaryFixed),
+                                            .size(28.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(barColor)
+                                            .border(1.dp, pulseColors.borderInk, RoundedCornerShape(8.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = categoryIconFor(cat.category),
                                             contentDescription = null,
-                                            tint = pulseColors.onPrimaryFixed,
+                                            tint = pulseColors.borderInk,
                                             modifier = Modifier.size(15.dp)
                                         )
                                     }
                                     Text(
                                         text = cat.category.displayName,
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = "· ${cat.sampleItems}",
@@ -479,14 +475,14 @@ fun InsightsScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         text = Formatters.formatMoney(cat.totalCents, state.currencyCode, showCents = false),
-                                        style = MaterialTheme.typography.titleSmall.tabular(),
+                                        style = MaterialTheme.typography.titleSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = "(${cat.sharePercent}%)",
-                                        style = MaterialTheme.typography.labelSmall.tabular(),
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = barColor
+                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -504,35 +500,34 @@ fun InsightsScreen(
 
         // Early Settlement Quick Calculator Banner
         item {
-            Surface(
+            TactileCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = pulseColors.primaryFixed,
-                shadowElevation = 2.dp
+                containerColor = pulseColors.yellowSoft,
+                cornerRadius = 20.dp,
+                shadowOffset = 4.dp
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
+                    TactileIconSquare(
+                        containerColor = pulseColors.yellow,
+                        size = 44.dp,
+                        cornerRadius = 12.dp,
+                        shadowOffset = 2.dp
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Calculate,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(24.dp)
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -540,28 +535,28 @@ fun InsightsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Early Settlement Calculator",
+                                text = "Early Settlement",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = pulseColors.onPrimaryFixed
+                                fontWeight = FontWeight.Bold
                             )
                             Icon(
                                 imageVector = Icons.Rounded.Bolt,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = pulseColors.borderInk,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
 
                         Text(
-                            text = "Simulate closing active plans early across your ${state.activeCardCount} cards to see remaining principal and fee savings.",
+                            text = "Simulate closing active plans early across your ${state.activeCardCount} cards to see principal & fee savings.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = pulseColors.onPrimaryFixedVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+                            color = pulseColors.cardSurface,
+                            border = BorderStroke(1.dp, pulseColors.borderInk),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -576,42 +571,42 @@ fun InsightsScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.Verified,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = pulseColors.borderInk,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Estimated waiver potential:",
+                                        text = "Waiver potential:",
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                                 Text(
                                     text = "+${Formatters.formatMoney(state.estimatedWaiverPotentialCents, state.currencyCode)}",
-                                    style = MaterialTheme.typography.titleSmall.tabular(),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = MaterialTheme.typography.titleSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
 
-                        Button(
+                        TactileButton(
                             onClick = { showSimulatorSheet = true },
                             enabled = state.settlementOptions.isNotEmpty(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(42.dp),
-                            shape = RoundedCornerShape(999.dp)
+                            containerColor = pulseColors.borderInk,
+                            contentColor = pulseColors.cardSurface,
+                            cornerRadius = 12.dp,
+                            shadowOffset = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "Calculate Savings",
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -638,7 +633,8 @@ fun InsightsScreen(
 
         ModalBottomSheet(
             onDismissRequest = { showSimulatorSheet = false },
-            sheetState = sheetState
+            sheetState = sheetState,
+            containerColor = pulseColors.canvas
         ) {
             Column(
                 modifier = Modifier
@@ -648,13 +644,20 @@ fun InsightsScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Savings,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                    TactileIconSquare(
+                        containerColor = pulseColors.sageSoft,
+                        size = 38.dp,
+                        cornerRadius = 10.dp,
+                        shadowOffset = 2.dp
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Savings,
+                            contentDescription = null,
+                            tint = pulseColors.borderInk
+                        )
+                    }
                     Text(
                         text = "Foreclosure Simulator",
                         style = MaterialTheme.typography.titleLarge,
@@ -673,8 +676,9 @@ fun InsightsScreen(
                     val currency = option.planWithDetails.card?.currency ?: state.currencyCode
                     val checked = checkedMap[plan.id] == true
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (checked) pulseColors.yellowHighlight else pulseColors.cardSurface,
+                        border = BorderStroke(1.5.dp, pulseColors.borderInk),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { checkedMap[plan.id] = !checked }
@@ -697,30 +701,31 @@ fun InsightsScreen(
                                     Text(
                                         text = "${option.planWithDetails.card?.nickname ?: "Card"} (${plan.title})",
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "Balance: ${Formatters.formatMoney(option.remainingScheduledCents, currency)} · ${option.remainingInstallments} mos left",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                             Text(
                                 text = "Save ${Formatters.formatMoney(option.estimatedSavingsCents, currency)}",
-                                style = MaterialTheme.typography.labelMedium.tabular(),
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = pulseColors.borderInk
                             )
                         }
                     }
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    color = pulseColors.sageSoft,
+                    border = BorderStroke(1.5.dp, pulseColors.borderInk),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -732,39 +737,45 @@ fun InsightsScreen(
                             Text(
                                 text = "Net Settlement Cost",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = pulseColors.onSecondaryFixed
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk
                             )
                             Text(
                                 text = "Est. savings: ${Formatters.formatMoney(totalSaved, state.currencyCode)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
                             text = Formatters.formatMoney(netCost, state.currencyCode),
-                            style = MaterialTheme.typography.titleLarge.tabular(),
+                            style = MaterialTheme.typography.titleLarge.monoTabular(),
                             fontWeight = FontWeight.Bold,
-                            color = pulseColors.onSecondaryFixed
+                            color = pulseColors.borderInk
                         )
                     }
                 }
 
-                Button(
+                TactileButton(
                     onClick = {
                         showSimulatorSheet = false
                         onExecuteForeclosure(selectedOptions)
                     },
                     enabled = selectedOptions.isNotEmpty(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(999.dp)
+                    containerColor = pulseColors.yellow,
+                    contentColor = pulseColors.borderInk,
+                    cornerRadius = 14.dp,
+                    shadowOffset = 3.dp,
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Settle Selected Plans Early")
+                    Text(
+                        text = "Settle Selected Plans Early",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -777,19 +788,17 @@ private fun InsightsStatTile(
     caption: String,
     icon: ImageVector,
     iconBg: Color,
-    iconTint: Color,
     modifier: Modifier = Modifier,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface,
     captionIcon: ImageVector? = null,
     onClick: (() -> Unit)? = null
 ) {
-    Surface(
-        modifier = modifier.then(
-            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-        ),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 1.dp
+    val pulseColors = PulseTheme.colors
+    TactileCard(
+        modifier = modifier,
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 16.dp,
+        shadowOffset = 3.dp,
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -802,27 +811,33 @@ private fun InsightsStatTile(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Bold
                 )
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(CircleShape)
-                        .background(iconBg),
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(iconBg)
+                        .border(1.dp, pulseColors.borderInk, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = pulseColors.borderInk,
+                        modifier = Modifier.size(15.dp)
+                    )
                 }
             }
 
             Column {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.headlineSmall.tabular(),
+                    style = MaterialTheme.typography.titleLarge.monoTabular(),
                     fontWeight = FontWeight.Bold,
-                    color = valueColor,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -834,14 +849,14 @@ private fun InsightsStatTile(
                         Icon(
                             imageVector = captionIcon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                     Text(
                         text = caption,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (captionIcon != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -857,20 +872,23 @@ private fun RangeChipButton(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(
-                if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (selected) pulseColors.yellow else Color.Transparent)
+            .then(
+                if (selected) Modifier.border(1.dp, pulseColors.borderInk, RoundedCornerShape(9.dp))
+                else Modifier
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            color = if (selected) PulseTheme.colors.onSecondaryFixed else MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelSmall.monoTabular(),
+            fontWeight = FontWeight.Bold,
+            color = if (selected) pulseColors.borderInk else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

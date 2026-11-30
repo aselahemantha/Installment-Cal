@@ -1,7 +1,8 @@
 package com.r2ops.tranche.ui.screens.cards
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,10 +63,13 @@ import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
+import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.theme.CardColorPresets
 import com.r2ops.tranche.ui.theme.PulseTheme
-import com.r2ops.tranche.ui.theme.tabular
+import com.r2ops.tranche.ui.theme.monoTabular
 
 @Composable
 fun CardDetailScreen(
@@ -85,6 +87,7 @@ fun CardDetailScreen(
     val pulseColors = PulseTheme.colors
 
     Scaffold(
+        containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
                 title = summary?.card?.nickname ?: "Card Details",
@@ -94,7 +97,8 @@ fun CardDetailScreen(
                         IconButton(onClick = { onToggleArchive(summary.card.id, !summary.card.archived) }) {
                             Icon(
                                 imageVector = Icons.Rounded.Archive,
-                                contentDescription = if (summary.card.archived) "Unarchive" else "Archive"
+                                contentDescription = if (summary.card.archived) "Unarchive" else "Archive",
+                                tint = pulseColors.borderInk
                             )
                         }
                     }
@@ -128,15 +132,15 @@ fun CardDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Card Detail Hero Card
             item {
-                Surface(
+                TactileCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shadowElevation = 2.dp
+                    containerColor = pulseColors.cardSurface,
+                    cornerRadius = 20.dp,
+                    shadowOffset = 4.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -148,17 +152,19 @@ fun CardDetailScreen(
                             verticalAlignment = Alignment.Top
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Mini Card Badge
                                 Column(
                                     modifier = Modifier
-                                        .size(width = 56.dp, height = 40.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .size(width = 58.dp, height = 42.dp)
+                                        .clip(RoundedCornerShape(9.dp))
                                         .background(Color(card.colorArgb))
-                                        .padding(5.dp),
+                                        .border(1.5.dp, pulseColors.borderInk, RoundedCornerShape(9.dp))
+                                        .padding(6.dp),
                                     verticalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
@@ -192,31 +198,37 @@ fun CardDetailScreen(
                                     Text(
                                         text = card.nickname,
                                         style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${card.network.displayName} · Ending in ${card.last4}",
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = MaterialTheme.typography.labelMedium.monoTabular(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
 
-                            Button(
+                            TactileButton(
                                 onClick = { onEditCard(card.id) },
-                                shape = RoundedCornerShape(999.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                modifier = Modifier.height(38.dp)
+                                containerColor = pulseColors.yellow,
+                                contentColor = pulseColors.borderInk,
+                                cornerRadius = 10.dp,
+                                shadowOffset = 2.dp,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Edit,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.size(4.dp))
-                                Text("Edit", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    text = "Edit",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
 
@@ -227,7 +239,7 @@ fun CardDetailScreen(
                         ) {
                             StatusPillBadge(
                                 text = if (card.archived) "Archived" else "Active Card",
-                                tone = if (card.archived) BadgeTone.NEUTRAL else BadgeTone.SECONDARY_SOFT,
+                                tone = if (card.archived) BadgeTone.NEUTRAL else BadgeTone.SUCCESS,
                                 showDot = !card.archived
                             )
                             StatusPillBadge(
@@ -236,7 +248,7 @@ fun CardDetailScreen(
                             )
                             StatusPillBadge(
                                 text = "Due ${Formatters.formatOrdinal(card.dueDay)}",
-                                tone = BadgeTone.NEUTRAL
+                                tone = BadgeTone.UPCOMING
                             )
                         }
 
@@ -247,18 +259,24 @@ fun CardDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Installment Allocation",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "INSTALLMENT ALLOCATION",
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = "${summary.utilizationPercent}% Locked",
-                                    style = MaterialTheme.typography.labelSmall.tabular(),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = pulseColors.borderInk
                                 )
                             }
-                            AnimatedPulseProgressBar(progress = summary.utilizationFraction)
+                            AnimatedPulseProgressBar(
+                                progress = summary.utilizationFraction,
+                                color = pulseColors.coral,
+                                remainingTrackColor = pulseColors.sageSoft,
+                                height = 12.dp
+                            )
                         }
                     }
                 }
@@ -272,27 +290,24 @@ fun CardDetailScreen(
                 ) {
                     CardStatTile(
                         icon = Icons.Rounded.CalendarMonth,
-                        iconBg = pulseColors.primaryFixed,
-                        iconTint = pulseColors.onPrimaryFixed,
-                        label = "Monthly Due",
+                        iconBg = pulseColors.yellowSoft,
+                        label = "MONTHLY DUE",
                         value = Formatters.formatMoney(summary.monthlyCommitmentCents, card.currency),
                         caption = "${summary.activePlans.size} active",
                         modifier = Modifier.weight(1f)
                     )
                     CardStatTile(
                         icon = Icons.Rounded.PieChart,
-                        iconBg = pulseColors.secondaryFixed,
-                        iconTint = pulseColors.onSecondaryFixed,
-                        label = "Limit Locked",
+                        iconBg = pulseColors.lavenderSoft,
+                        label = "LOCKED",
                         value = "${summary.utilizationPercent}%",
                         caption = "${Formatters.formatCompactMoney(summary.lockedAmountCents, card.currency)} / ${Formatters.formatCompactMoney(card.creditLimit ?: 0L, card.currency)}",
                         modifier = Modifier.weight(1f)
                     )
                     CardStatTile(
                         icon = Icons.Rounded.Verified,
-                        iconBg = pulseColors.tertiaryFixed,
-                        iconTint = pulseColors.onTertiaryFixed,
-                        label = "On-Time Pay",
+                        iconBg = pulseColors.sageSoft,
+                        label = "ON-TIME",
                         value = "$paidCountAll/${(paidCountAll + missedCount).coerceAtLeast(paidCountAll)}",
                         caption = onTimeRecord,
                         modifier = Modifier.weight(1f)
@@ -314,23 +329,24 @@ fun CardDetailScreen(
                         Text(
                             text = "Plans on this Card",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = pulseColors.yellowSoft,
+                            border = BorderStroke(1.dp, pulseColors.borderInk)
                         ) {
                             Text(
                                 text = "${summary.activePlans.size + summary.completedPlans.size}",
-                                style = MaterialTheme.typography.labelSmall
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
                     }
                     Text(
                         text = "${summary.activePlans.size} Ongoing · ${summary.completedPlans.size} Done",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -365,30 +381,31 @@ fun CardDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Recent Messages & SMS Alerts",
+                            text = "Recent SMS & Alerts",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Auto-parsed",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary
+                            text = "AUTO-PARSED",
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shadowElevation = 1.dp
+                    TactileCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = pulseColors.cardSurface,
+                        cornerRadius = 16.dp,
+                        shadowOffset = 3.dp
                     ) {
                         Column {
                             recentMessages.take(5).forEachIndexed { idx, msg ->
                                 MessagePreviewRow(msg = msg, currencyCode = card.currency)
                                 if (idx < recentMessages.take(5).lastIndex) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
                                 }
                             }
                         }
@@ -402,31 +419,47 @@ fun CardDetailScreen(
                     Text(
                         text = "Card Specifications & Schedule",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shadowElevation = 1.dp
+                    TactileCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = pulseColors.cardSurface,
+                        cornerRadius = 16.dp,
+                        shadowOffset = 3.dp
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             SpecRow(Icons.Rounded.AccountBalance, "Issuing Bank", card.bank)
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                            )
                             SpecRow(
                                 Icons.Rounded.CreditScore,
                                 "Credit Limit",
                                 card.creditLimit?.let { Formatters.formatMoney(it, card.currency) } ?: "Not set"
                             )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest)
-                            SpecRow(Icons.AutoMirrored.Rounded.ReceiptLong, "Statement Date", "${Formatters.formatOrdinal(card.statementDay)} of every month")
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                            )
+                            SpecRow(
+                                Icons.AutoMirrored.Rounded.ReceiptLong,
+                                "Statement Date",
+                                "${Formatters.formatOrdinal(card.statementDay)} of every month"
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                            )
                             SpecRow(
                                 Icons.Rounded.Event,
                                 "Payment Due Date",
-                                "${Formatters.formatOrdinal(card.dueDay)} of every month",
-                                valueColor = MaterialTheme.colorScheme.primary
+                                "${Formatters.formatOrdinal(card.dueDay)} of every month"
                             )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                            )
                             SpecRow(Icons.Rounded.Palette, "Card Theme", CardColorPresets.fromArgb(card.colorArgb).name)
                         }
                     }
@@ -435,9 +468,11 @@ fun CardDetailScreen(
 
             // Payment Reminders Banner
             item {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer
+                TactileCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = pulseColors.blueSoft,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 3.dp
                 ) {
                     Row(
                         modifier = Modifier
@@ -451,34 +486,46 @@ fun CardDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.NotificationsActive,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            TactileIconSquare(
+                                containerColor = pulseColors.cardSurface,
+                                size = 38.dp,
+                                cornerRadius = 10.dp,
+                                shadowOffset = 2.dp
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.NotificationsActive,
+                                    contentDescription = null,
+                                    tint = pulseColors.borderInk,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Column {
                                 Text(
                                     text = "Payment Reminders",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = "Alerts sent $reminderDaysBefore days before the ${Formatters.formatOrdinal(card.dueDay)}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        Button(
+                        TactileButton(
                             onClick = onOpenSettings,
-                            shape = RoundedCornerShape(999.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            modifier = Modifier.height(34.dp)
+                            containerColor = pulseColors.cardSurface,
+                            contentColor = pulseColors.borderInk,
+                            cornerRadius = 10.dp,
+                            shadowOffset = 2.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                         ) {
-                            Text("Configure", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = "Configure",
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -491,17 +538,17 @@ fun CardDetailScreen(
 private fun CardStatTile(
     icon: ImageVector,
     iconBg: Color,
-    iconTint: Color,
     label: String,
     value: String,
     caption: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    val pulseColors = PulseTheme.colors
+    TactileCard(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 1.dp
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 14.dp,
+        shadowOffset = 2.dp
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -510,27 +557,34 @@ private fun CardStatTile(
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .clip(CircleShape)
-                    .background(iconBg),
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(iconBg)
+                    .border(1.dp, pulseColors.borderInk, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = pulseColors.borderInk,
+                    modifier = Modifier.size(15.dp)
+                )
             }
             Column {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.titleMedium.tabular(),
+                    style = MaterialTheme.typography.titleMedium.monoTabular(),
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
                 Text(
                     text = caption,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -546,14 +600,14 @@ private fun CardPlanRow(
     isCompleted: Boolean,
     onClick: () -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     val currency = pwd.card?.currency ?: "USD"
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = if (isCompleted) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 1.dp
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = if (isCompleted) pulseColors.puttyWell else pulseColors.cardSurface,
+        cornerRadius = 16.dp,
+        shadowOffset = 3.dp,
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -569,16 +623,16 @@ private fun CardPlanRow(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center
+                    TactileIconSquare(
+                        containerColor = if (isCompleted) pulseColors.sageSoft else pulseColors.yellowSoft,
+                        size = 40.dp,
+                        cornerRadius = 10.dp,
+                        shadowOffset = 2.dp
                     ) {
                         Icon(
                             imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
                             contentDescription = null,
+                            tint = pulseColors.borderInk,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -586,20 +640,21 @@ private fun CardPlanRow(
                         Text(
                             text = pwd.plan.title,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${pwd.plan.merchant ?: "Merchant"} · ${pwd.plan.tenureMonths} mos @ ${pwd.plan.interestRate}%",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
                 StatusPillBadge(
                     text = if (isCompleted) "Completed" else "Active",
-                    tone = if (isCompleted) BadgeTone.NEUTRAL else BadgeTone.SECONDARY_SOFT
+                    tone = if (isCompleted) BadgeTone.NEUTRAL else BadgeTone.SUCCESS,
+                    showDot = !isCompleted
                 )
             }
 
@@ -611,22 +666,23 @@ private fun CardPlanRow(
                 ) {
                     Text(
                         text = if (next != null) {
-                            "Plan ${pwd.paidCount + 1} of ${pwd.totalCount} · Due ${Formatters.formatShortDate(next.dueDate)}"
+                            "Plan ${pwd.paidCount + 1}/${pwd.totalCount} · Due ${Formatters.formatShortDate(next.dueDate)}"
                         } else {
-                            "${pwd.paidCount} of ${pwd.totalCount} paid"
+                            "${pwd.paidCount}/${pwd.totalCount} paid"
                         },
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${Formatters.formatMoney(pwd.plan.monthlyAmount, currency, showCents = false)} / mo",
-                        style = MaterialTheme.typography.labelMedium.tabular(),
-                        fontWeight = FontWeight.SemiBold
+                        text = "${Formatters.formatMoney(pwd.plan.monthlyAmount, currency, showCents = false)}/mo",
+                        style = MaterialTheme.typography.labelMedium.monoTabular(),
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 AnimatedPulseProgressBar(
                     progress = pwd.progressFraction,
-                    height = 6.dp
+                    color = pulseColors.yellow,
+                    height = 10.dp
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -634,13 +690,13 @@ private fun CardPlanRow(
                 ) {
                     Text(
                         text = "${Formatters.formatMoney(pwd.paidAmountCents, currency, showCents = false)} paid",
-                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "${Formatters.formatMoney(pwd.remainingAmountCents, currency, showCents = false)} remaining",
-                        style = MaterialTheme.typography.labelSmall.tabular(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                        fontWeight = FontWeight.Bold
                     )
                 }
             } else {
@@ -656,18 +712,19 @@ private fun CardPlanRow(
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = PulseTheme.colors.onSuccessContainer,
+                            tint = pulseColors.borderInk,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = "Paid off ${Formatters.formatShortDate(pwd.expectedEndDate)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PulseTheme.colors.onSuccessContainer
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = pulseColors.borderInk
                         )
                     }
                     Text(
-                        text = "$0 / ${Formatters.formatMoney(pwd.totalCostCents, currency, showCents = false)}",
-                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        text = "${Formatters.formatMoney(pwd.totalCostCents, currency, showCents = false)} total",
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -681,6 +738,7 @@ private fun MessagePreviewRow(
     msg: DetectedMessage,
     currencyCode: String
 ) {
+    val pulseColors = PulseTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -700,13 +758,13 @@ private fun MessagePreviewRow(
                 Icon(
                     imageVector = if (msg.type == MessageType.STATEMENT) Icons.Rounded.MarkEmailRead else Icons.Rounded.Sms,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = pulseColors.borderInk,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "${msg.sender}: ${msg.type.displayName}",
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -715,7 +773,7 @@ private fun MessagePreviewRow(
                 text = msg.reviewStatus.displayName,
                 tone = when (msg.reviewStatus) {
                     ReviewStatus.AUTO_MATCHED -> BadgeTone.PRIMARY_SOFT
-                    ReviewStatus.CONFIRMED -> BadgeTone.SECONDARY_SOFT
+                    ReviewStatus.CONFIRMED -> BadgeTone.SUCCESS
                     ReviewStatus.PENDING -> BadgeTone.PENDING
                     ReviewStatus.IGNORED -> BadgeTone.NEUTRAL
                 }
@@ -734,13 +792,13 @@ private fun MessagePreviewRow(
         ) {
             Text(
                 text = Formatters.formatTimestamp(msg.receivedAt),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.monoTabular(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             msg.extractedAmount?.let { amt ->
                 Text(
                     text = Formatters.formatMoney(amt, currencyCode),
-                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    style = MaterialTheme.typography.labelMedium.monoTabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -753,8 +811,7 @@ private fun MessagePreviewRow(
 private fun SpecRow(
     icon: ImageVector,
     label: String,
-    value: String,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface
+    value: String
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -769,7 +826,7 @@ private fun SpecRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
             Text(
                 text = label,
@@ -779,9 +836,9 @@ private fun SpecRow(
         }
         Text(
             text = value,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = valueColor
+            style = MaterialTheme.typography.labelLarge.monoTabular(),
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
