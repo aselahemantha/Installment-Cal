@@ -99,7 +99,7 @@ fun CalendarScreen(
         item(key = "calendar_header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -107,7 +107,9 @@ fun CalendarScreen(
                         text = "PAYMENT SCHEDULE",
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -116,7 +118,8 @@ fun CalendarScreen(
                         Text(
                             text = "Calendar",
                             style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                         AnimatedVisibility(visible = !isCurrentMonth) {
                             Surface(
@@ -169,9 +172,10 @@ fun CalendarScreen(
                             label = "month_label_anim"
                         ) { month ->
                             Text(
-                                text = Formatters.formatMonthYear(month),
+                                text = Formatters.formatShortMonthYear(month),
                                 style = MaterialTheme.typography.labelLarge.monoTabular(),
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
