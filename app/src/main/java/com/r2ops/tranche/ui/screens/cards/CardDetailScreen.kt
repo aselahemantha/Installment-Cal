@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalance
@@ -60,6 +62,7 @@ import com.r2ops.tranche.domain.model.ReviewStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
+import com.r2ops.tranche.ui.components.CardDetailLoadingSkeleton
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
@@ -82,7 +85,8 @@ fun CardDetailScreen(
     onToggleArchive: (Long, Boolean) -> Unit,
     onAddPlanForCard: (Long) -> Unit,
     onOpenPlanDetail: (Long) -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    isLoading: Boolean = false
 ) {
     val pulseColors = PulseTheme.colors
 
@@ -106,6 +110,17 @@ fun CardDetailScreen(
             )
         }
     ) { innerPadding ->
+        if (summary == null && isLoading) {
+            CardDetailLoadingSkeleton(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            )
+            return@Scaffold
+        }
+
         if (summary == null) {
             Box(
                 modifier = Modifier

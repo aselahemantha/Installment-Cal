@@ -56,6 +56,7 @@ import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
+import com.r2ops.tranche.ui.components.CalendarLoadingSkeleton
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
@@ -192,6 +193,13 @@ fun CalendarScreen(
         }
 
         // Card Filter Chips
+        if (state.isLoading) {
+            item(key = "calendar_loading") {
+                CalendarLoadingSkeleton()
+            }
+            return@LazyColumn
+        }
+
         if (state.cards.isNotEmpty()) {
             item(key = "card_filter_chips") {
                 Row(

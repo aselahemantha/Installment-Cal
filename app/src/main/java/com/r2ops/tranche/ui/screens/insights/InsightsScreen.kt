@@ -59,6 +59,7 @@ import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.CommitmentProjectionChart
+import com.r2ops.tranche.ui.components.InsightsLoadingSkeleton
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
@@ -133,6 +134,13 @@ fun InsightsScreen(
                     )
                 }
             }
+        }
+
+        if (state.isLoading) {
+            item(key = "insights_loading") {
+                InsightsLoadingSkeleton()
+            }
+            return@LazyColumn
         }
 
         if (state.activePlanCount == 0) {

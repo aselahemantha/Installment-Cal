@@ -38,6 +38,7 @@ import com.r2ops.tranche.domain.model.MessageType
 import com.r2ops.tranche.domain.model.ParserTemplate
 import com.r2ops.tranche.domain.parser.MessageParserEngine
 import com.r2ops.tranche.ui.components.PulseStackTopBar
+import com.r2ops.tranche.ui.components.ReviewQueueLoadingSkeleton
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.theme.PulseTheme
@@ -54,7 +55,8 @@ private enum class TeachField(val label: String) {
 fun TeachParserScreen(
     message: DetectedMessage?,
     onBack: () -> Unit,
-    onSaveTemplate: (ParserTemplate) -> Unit
+    onSaveTemplate: (ParserTemplate) -> Unit,
+    isLoading: Boolean = false
 ) {
     val pulseColors = PulseTheme.colors
     Scaffold(
@@ -63,6 +65,17 @@ fun TeachParserScreen(
             PulseStackTopBar(title = "Teach Parser", onBackClick = onBack)
         }
     ) { innerPadding ->
+        if (message == null && isLoading) {
+            ReviewQueueLoadingSkeleton(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            )
+            return@Scaffold
+        }
+
         if (message == null) {
             Box(
                 modifier = Modifier

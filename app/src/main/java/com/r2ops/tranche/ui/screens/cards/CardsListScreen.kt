@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.domain.model.CardWithSummary
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
+import com.r2ops.tranche.ui.components.CardsListLoadingSkeleton
 import com.r2ops.tranche.ui.components.CreditCardVisual
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.PulseStackTopBar
@@ -93,6 +94,13 @@ fun CardsListScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (state.isLoading) {
+                item(key = "cards_loading") {
+                    CardsListLoadingSkeleton()
+                }
+                return@LazyColumn
+            }
+
             if (state.activeCards.isEmpty() && state.archivedCards.isEmpty()) {
                 item(key = "empty_cards") {
                     PulseEmptyStateCard(

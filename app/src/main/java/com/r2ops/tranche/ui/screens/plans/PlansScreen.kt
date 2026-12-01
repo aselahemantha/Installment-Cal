@@ -1,5 +1,6 @@
 package com.r2ops.tranche.ui.screens.plans
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,6 +57,7 @@ import com.r2ops.tranche.domain.model.PlanWithDetails
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
+import com.r2ops.tranche.ui.components.PlansLoadingSkeleton
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
@@ -83,24 +86,47 @@ fun PlansScreen(
     val totalPlansCount = state.activeCount + state.completedCount + state.foreclosedCount
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(pulseColors.canvas),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Title Row
         item(key = "header") {
-            Column {
-                Text(
-                    text = "TRANCHE · EMI MANAGER",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Plans List",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "INSTALLMENT TRACKER",
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Plans",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = pulseColors.yellowSoft,
+                    border = BorderStroke(1.2.dp, pulseColors.outlineInk)
+                ) {
+                    Text(
+                        text = "${state.activeCount} Active",
+                        style = MaterialTheme.typography.labelMedium.monoTabular(),
+                        fontWeight = FontWeight.Bold,
+                        color = pulseColors.borderInk,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 
@@ -176,6 +202,13 @@ fun PlansScreen(
                     }
                 }
             }
+        }
+
+        if (state.isLoading) {
+            item(key = "plans_loading") {
+                PlansLoadingSkeleton()
+            }
+            return@LazyColumn
         }
 
         // Primary Tactile Squircle Filter Chips Row

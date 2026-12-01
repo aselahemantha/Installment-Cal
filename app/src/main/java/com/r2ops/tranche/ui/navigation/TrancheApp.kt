@@ -459,7 +459,8 @@ fun TrancheApp(
                             navController.navigate(AddEditPlanRoute(cardId = cardId))
                         },
                         onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
-                        onOpenSettings = { navController.navigate(SettingsRoute) }
+                        onOpenSettings = { navController.navigate(SettingsRoute) },
+                        isLoading = uiState.isLoading
                     )
                 }
 
@@ -492,8 +493,8 @@ fun TrancheApp(
 
                 composable<PlanDetailRoute> { entry ->
                     val route = entry.toRoute<PlanDetailRoute>()
-                    val allPlansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(emptyList())
-                    val pwd = allPlansWithDetails.firstOrNull { it.plan.id == route.planId }
+                    val allPlansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(initialValue = null)
+                    val pwd = allPlansWithDetails?.firstOrNull { it.plan.id == route.planId }
                     PlanDetailScreen(
                         planWithDetails = pwd,
                         defaultCurrency = prefs.defaultCurrency,
@@ -515,7 +516,8 @@ fun TrancheApp(
                                 container.repository.deletePlan(planId)
                                 navController.popBackStack()
                             }
-                        }
+                        },
+                        isLoading = allPlansWithDetails == null
                     )
                 }
 
@@ -543,7 +545,8 @@ fun TrancheApp(
                 }
 
                 composable<ReviewQueueRoute> {
-                    val allMessages by container.repository.detectedMessagesFlow.collectAsStateWithLifecycle(emptyList())
+                    val allMessagesOrNull by container.repository.detectedMessagesFlow.collectAsStateWithLifecycle(initialValue = null)
+                    val allMessages = allMessagesOrNull.orEmpty()
                     val allPlansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(emptyList())
                     val allCards by container.repository.cardsFlow.collectAsStateWithLifecycle(emptyList())
                     val activePlans = allPlansWithDetails.filter { it.plan.status == PlanStatus.ACTIVE }
@@ -586,14 +589,15 @@ fun TrancheApp(
                                 )
                                 snackbarHostState.showSnackbar("Parsed as ${res.type.displayName} (${res.reviewStatus.displayName})")
                             }
-                        }
+                        },
+                        isLoading = allMessagesOrNull == null
                     )
                 }
 
                 composable<TeachParserRoute> { entry ->
                     val route = entry.toRoute<TeachParserRoute>()
-                    val allMessages by container.repository.detectedMessagesFlow.collectAsStateWithLifecycle(emptyList())
-                    val message = allMessages.firstOrNull { it.id == route.messageId }
+                    val allMessages by container.repository.detectedMessagesFlow.collectAsStateWithLifecycle(initialValue = null)
+                    val message = allMessages?.firstOrNull { it.id == route.messageId }
                     TeachParserScreen(
                         message = message,
                         onBack = { navController.popBackStack() },
@@ -604,7 +608,8 @@ fun TrancheApp(
                                 snackbarHostState.showSnackbar("Custom rule saved for ${template.bank}")
                                 navController.popBackStack()
                             }
-                        }
+                        },
+                        isLoading = allMessages == null
                     )
                 }
 

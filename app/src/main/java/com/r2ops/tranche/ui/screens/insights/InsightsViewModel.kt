@@ -40,7 +40,8 @@ data class InsightsUiState(
     val categorySpending: List<CategorySpending> = emptyList(),
     val settlementOptions: List<EarlySettlementPlanOption> = emptyList(),
     val estimatedWaiverPotentialCents: Long = 0L,
-    val currencyCode: String = "USD"
+    val currencyCode: String = "USD",
+    val isLoading: Boolean = true
 )
 
 class InsightsViewModel(
@@ -142,7 +143,8 @@ class InsightsViewModel(
             categorySpending = categories,
             settlementOptions = settlementOptions,
             estimatedWaiverPotentialCents = waiverPotential,
-            currencyCode = prefs.defaultCurrency
+            currencyCode = prefs.defaultCurrency,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,

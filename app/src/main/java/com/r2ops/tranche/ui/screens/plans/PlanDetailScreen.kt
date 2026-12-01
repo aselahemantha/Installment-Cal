@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -56,6 +58,7 @@ import com.r2ops.tranche.domain.model.PlanWithDetails
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
+import com.r2ops.tranche.ui.components.PlanDetailLoadingSkeleton
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
@@ -74,7 +77,8 @@ fun PlanDetailScreen(
     onEditPlan: (Long) -> Unit,
     onToggleInstallmentPaid: (Long, Boolean) -> Unit,
     onForeclosePlan: (Long, Long) -> Unit,
-    onDeletePlan: (Long) -> Unit
+    onDeletePlan: (Long) -> Unit,
+    isLoading: Boolean = false
 ) {
     val pulseColors = PulseTheme.colors
     var showForecloseDialog by remember { mutableStateOf(false) }
@@ -107,6 +111,17 @@ fun PlanDetailScreen(
             )
         }
     ) { innerPadding ->
+        if (planWithDetails == null && isLoading) {
+            PlanDetailLoadingSkeleton(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            )
+            return@Scaffold
+        }
+
         if (planWithDetails == null) {
             Box(
                 modifier = Modifier

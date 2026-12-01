@@ -48,7 +48,8 @@ data class CalendarUiState(
     val immediateHighlights: List<ScheduledDeductionItem> = emptyList(),
     val monthDeductions: List<ScheduledDeductionItem> = emptyList(),
     val optimizationTip: String? = null,
-    val currencyCode: String = "USD"
+    val currencyCode: String = "USD",
+    val isLoading: Boolean = true
 )
 
 class CalendarViewModel(
@@ -147,7 +148,8 @@ class CalendarViewModel(
             immediateHighlights = highlights,
             monthDeductions = monthItems,
             optimizationTip = tip,
-            currencyCode = prefs.defaultCurrency
+            currencyCode = prefs.defaultCurrency,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,

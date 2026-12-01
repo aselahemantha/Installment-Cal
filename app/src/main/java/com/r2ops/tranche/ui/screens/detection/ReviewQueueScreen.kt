@@ -52,6 +52,7 @@ import com.r2ops.tranche.domain.model.ReviewStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseStackTopBar
+import com.r2ops.tranche.ui.components.ReviewQueueLoadingSkeleton
 import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
@@ -69,7 +70,8 @@ fun ReviewQueueScreen(
     onIgnoreMessage: (Long) -> Unit,
     onCreatePlanFromMessage: (DetectedMessage) -> Unit,
     onTeachParser: (Long) -> Unit,
-    onPasteSms: (sender: String, body: String) -> Unit
+    onPasteSms: (sender: String, body: String) -> Unit,
+    isLoading: Boolean = false
 ) {
     val pulseColors = PulseTheme.colors
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -144,7 +146,11 @@ fun ReviewQueueScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (displayed.isEmpty()) {
+                if (isLoading) {
+                    item(key = "review_loading") {
+                        ReviewQueueLoadingSkeleton()
+                    }
+                } else if (displayed.isEmpty()) {
                     item {
                         TactileCard(
                             modifier = Modifier.fillMaxWidth(),

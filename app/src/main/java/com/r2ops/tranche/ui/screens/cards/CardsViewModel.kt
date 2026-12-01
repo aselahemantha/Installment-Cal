@@ -24,7 +24,8 @@ data class CardsUiState(
     val totalAvailableCents: Long = 0L,
     val lockedPercent: Float = 0f,
     val recentMessagesByLast4: Map<String, List<DetectedMessage>> = emptyMap(),
-    val currencyCode: String = "USD"
+    val currencyCode: String = "USD",
+    val isLoading: Boolean = true
 )
 
 class CardsViewModel(
@@ -56,7 +57,8 @@ class CardsViewModel(
             totalAvailableCents = available,
             lockedPercent = pct,
             recentMessagesByLast4 = groupedMessages,
-            currencyCode = prefs.defaultCurrency
+            currencyCode = prefs.defaultCurrency,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,

@@ -42,7 +42,8 @@ data class PlansUiState(
     val activeCount: Int = 0,
     val completedCount: Int = 0,
     val foreclosedCount: Int = 0,
-    val currencyCode: String = "USD"
+    val currencyCode: String = "USD",
+    val isLoading: Boolean = true
 )
 
 class PlansViewModel(
@@ -99,7 +100,8 @@ class PlansViewModel(
             activeCount = activeCount,
             completedCount = completedCount,
             foreclosedCount = foreclosedCount,
-            currencyCode = prefs.defaultCurrency
+            currencyCode = prefs.defaultCurrency,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,

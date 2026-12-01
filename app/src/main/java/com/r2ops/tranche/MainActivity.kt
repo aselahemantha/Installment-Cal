@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.r2ops.tranche.domain.model.UserPreferences
+import com.r2ops.tranche.ui.components.AppStartupShimmer
 import com.r2ops.tranche.ui.components.PulseLogo
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.navigation.TrancheApp
@@ -55,43 +55,50 @@ class MainActivity : FragmentActivity() {
         val appContainer = (application as TrancheApplication).container
 
         setContent {
-            val prefs by appContainer.preferencesRepository.preferencesFlow
-                .collectAsStateWithLifecycle(initialValue = UserPreferences())
+            val prefsOrNull by appContainer.preferencesRepository.preferencesFlow
+                .collectAsStateWithLifecycle(initialValue = null)
 
-            // Toggle FLAG_SECURE dynamically
-            LaunchedEffect(prefs.flagSecureEnabled) {
-                if (prefs.flagSecureEnabled) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            val prefs = prefsOrNull
+            if (prefs == null) {
+                TrancheTheme {
+                    AppStartupShimmer()
                 }
-            }
-
-            // Trigger biometric prompt when lock is enabled and app is locked
-            LaunchedEffect(prefs.biometricLockEnabled) {
-                if (!prefs.biometricLockEnabled) {
-                    isUnlocked = true
-                } else if (!isUnlocked) {
-                    launchBiometricPrompt()
+            } else {
+                // Toggle FLAG_SECURE dynamically
+                LaunchedEffect(prefs.flagSecureEnabled) {
+                    if (prefs.flagSecureEnabled) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
                 }
-            }
 
-            TrancheTheme(
-                themeMode = prefs.themeMode,
-                dynamicColor = prefs.dynamicColorEnabled
-            ) {
-                if (prefs.biometricLockEnabled && !isUnlocked) {
-                    AppLockScreen(
-                        errorText = authErrorText,
-                        onUnlockClick = { launchBiometricPrompt() }
-                    )
-                } else {
-                    TrancheApp(
-                        container = appContainer,
-                        prefs = prefs,
-                        sharedSmsText = sharedSmsText,
-                        onConsumeSharedText = { sharedSmsText = null }
-                    )
+                // Trigger biometric prompt when lock is enabled and app is locked
+                LaunchedEffect(prefs.biometricLockEnabled) {
+                    if (!prefs.biometricLockEnabled) {
+                        isUnlocked = true
+                    } else if (!isUnlocked) {
+                        launchBiometricPrompt()
+                    }
+                }
+
+                TrancheTheme(
+                    themeMode = prefs.themeMode,
+                    dynamicColor = prefs.dynamicColorEnabled
+                ) {
+                    if (prefs.biometricLockEnabled && !isUnlocked) {
+                        AppLockScreen(
+                            errorText = authErrorText,
+                            onUnlockClick = { launchBiometricPrompt() }
+                        )
+                    } else {
+                        TrancheApp(
+                            container = appContainer,
+                            prefs = prefs,
+                            sharedSmsText = sharedSmsText,
+                            onConsumeSharedText = { sharedSmsText = null }
+                        )
+                    }
                 }
             }
         }
