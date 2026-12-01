@@ -191,7 +191,7 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsSwitchRow(
                         icon = Icons.Rounded.NotificationsActive,
                         iconBg = pulseColors.lavenderSoft,
@@ -200,7 +200,7 @@ fun SettingsScreen(
                         checked = prefs.quietHoursEnabled,
                         onCheckedChange = onToggleQuietHours
                     )
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.NotificationsActive,
                         iconBg = pulseColors.yellowSoft,
@@ -222,7 +222,7 @@ fun SettingsScreen(
                         checked = prefs.biometricLockEnabled,
                         onCheckedChange = onToggleBiometricLock
                     )
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsSwitchRow(
                         icon = Icons.Rounded.PrivacyTip,
                         iconBg = pulseColors.peachSoft,
@@ -274,7 +274,7 @@ fun SettingsScreen(
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = if (selected) pulseColors.yellow else pulseColors.puttyWell,
-                                    border = BorderStroke(1.2.dp, pulseColors.borderInk),
+                                    border = BorderStroke(1.2.dp, pulseColors.outlineInk),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable { onUpdateThemeMode(mode) }
@@ -283,7 +283,7 @@ fun SettingsScreen(
                                         text = mode.displayName,
                                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                                         fontWeight = FontWeight.Bold,
-                                        color = pulseColors.borderInk,
+                                        color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                     )
                                 }
@@ -291,7 +291,7 @@ fun SettingsScreen(
                         }
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                        HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Palette,
                             iconBg = pulseColors.lavenderSoft,
@@ -301,7 +301,7 @@ fun SettingsScreen(
                             onCheckedChange = onToggleDynamicColor
                         )
                     }
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -322,7 +322,7 @@ fun SettingsScreen(
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = if (selected) pulseColors.yellow else pulseColors.puttyWell,
-                                    border = BorderStroke(1.2.dp, pulseColors.borderInk),
+                                    border = BorderStroke(1.2.dp, pulseColors.outlineInk),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable { onUpdateCurrency(code) }
@@ -331,7 +331,7 @@ fun SettingsScreen(
                                         text = code,
                                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                                         fontWeight = FontWeight.Bold,
-                                        color = pulseColors.borderInk,
+                                        color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                                     )
                                 }
@@ -351,7 +351,7 @@ fun SettingsScreen(
                         subtitle = "Save spreadsheet summary locally",
                         onClick = onExportCsv
                     )
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.Backup,
                         iconBg = pulseColors.sageSoft,
@@ -359,7 +359,7 @@ fun SettingsScreen(
                         subtitle = "AES-256-GCM password-protected file",
                         onClick = onBackupEncrypted
                     )
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.Restore,
                         iconBg = pulseColors.lavenderSoft,
@@ -367,7 +367,7 @@ fun SettingsScreen(
                         subtitle = "Import encrypted .trbak file",
                         onClick = onRestoreBackup
                     )
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.Replay,
                         iconBg = pulseColors.puttyWell,
@@ -375,7 +375,7 @@ fun SettingsScreen(
                         subtitle = "View privacy & setup overview",
                         onClick = onReplayOnboarding
                     )
-                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.DeleteSweep,
                         iconBg = pulseColors.coralSoft,
@@ -611,7 +611,7 @@ private fun DeveloperSupportFooter() {
         iterations = LottieConstants.IterateForever
     )
 
-    val borderInkRgb = pulseColors.borderInk.toArgb()
+    val borderInkRgb = Color(0xFF2D2926).toArgb()
     val yellowRgb = pulseColors.yellow.toArgb()
     val cardSurfaceRgb = pulseColors.cardSurface.toArgb()
     val puttyRgb = pulseColors.puttyWell.toArgb()
@@ -719,7 +719,7 @@ private fun DeveloperSupportFooter() {
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = pulseColors.puttyWell,
-                border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.55f))
+                border = BorderStroke(1.dp, pulseColors.outlineInk)
             ) {
                 Text(
                     text = versionLabel,

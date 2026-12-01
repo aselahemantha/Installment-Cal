@@ -77,7 +77,7 @@ fun CardsListScreen(
                             Icon(
                                 imageVector = Icons.Rounded.AddCard,
                                 contentDescription = "Add Card",
-                                tint = pulseColors.borderInk,
+                                tint = pulseColors.inkOnAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -127,13 +127,13 @@ fun CardsListScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(pulseColors.yellow)
-                                .border(1.dp, pulseColors.borderInk, RoundedCornerShape(999.dp))
+                                .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(999.dp))
                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = "${state.activeCards.size} Connected",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = pulseColors.borderInk
+                                color = pulseColors.inkOnAccent
                             )
                         }
                     }
@@ -167,7 +167,7 @@ fun CardsListScreen(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(pulseColors.lavenderSoft)
-                                    .border(1.dp, pulseColors.borderInk, RoundedCornerShape(8.dp))
+                                    .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(8.dp))
                                     .padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -202,7 +202,7 @@ fun CardsListScreen(
 
                         HorizontalDivider(
                             thickness = 1.dp,
-                            color = pulseColors.borderInk.copy(alpha = 0.15f)
+                            color = pulseColors.outlineInk.copy(alpha = 0.35f)
                         )
 
                         AnimatedPulseProgressBar(
@@ -291,7 +291,7 @@ fun CardsListScreen(
                             .matchParentSize()
                             .offset(y = 3.dp)
                             .clip(shape)
-                            .background(pulseColors.borderInk)
+                            .background(pulseColors.shadowInk)
                     )
                     Box(
                         modifier = Modifier
@@ -304,7 +304,7 @@ fun CardsListScreen(
                     ) {
                         Canvas(modifier = Modifier.matchParentSize()) {
                             drawRoundRect(
-                                color = pulseColors.borderInk,
+                                color = pulseColors.outlineInk,
                                 cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx()),
                                 style = Stroke(
                                     width = 2.dp.toPx(),
@@ -325,7 +325,7 @@ fun CardsListScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
                                     contentDescription = null,
-                                    tint = pulseColors.borderInk,
+                                    tint = pulseColors.inkOnAccent,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -466,13 +466,13 @@ private fun CardPortfolioItem(
                                     .size(26.dp)
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(accentColor)
-                                    .border(1.dp, pulseColors.borderInk, RoundedCornerShape(7.dp)),
+                                    .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(7.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.ViewCarousel,
                                     contentDescription = null,
-                                    tint = pulseColors.borderInk,
+                                    tint = pulseColors.inkOnAccent,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -486,14 +486,14 @@ private fun CardPortfolioItem(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(accentColor.copy(alpha = 0.8f))
-                                .border(1.dp, pulseColors.borderInk, RoundedCornerShape(7.dp))
+                                .background(accentColor.copy(alpha = 0.85f))
+                                .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(7.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = "${Formatters.formatMoney(summary.monthlyCommitmentCents, card.currency, showCents = false)} / mo",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = pulseColors.borderInk
+                                color = pulseColors.inkOnAccent
                             )
                         }
                     }

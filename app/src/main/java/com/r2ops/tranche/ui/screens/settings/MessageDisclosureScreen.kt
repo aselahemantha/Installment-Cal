@@ -82,7 +82,7 @@ fun MessageDisclosureScreen(
                         Icon(
                             imageVector = Icons.Rounded.Shield,
                             contentDescription = null,
-                            tint = pulseColors.borderInk
+                            tint = pulseColors.inkOnAccent
                         )
                     }
                     Column {

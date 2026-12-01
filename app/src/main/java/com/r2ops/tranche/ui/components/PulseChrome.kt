@@ -122,7 +122,7 @@ fun PulseTabTopBar(
                             text = avatarInitial,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = pulseColors.borderInk
+                            color = pulseColors.inkOnAccent
                         )
                     }
                     Box(
@@ -131,7 +131,7 @@ fun PulseTabTopBar(
                             .align(Alignment.BottomEnd)
                             .clip(CircleShape)
                             .background(pulseColors.sage)
-                            .border(1.5.dp, pulseColors.borderInk, CircleShape)
+                            .border(1.5.dp, pulseColors.outlineInk, CircleShape)
                     )
                 }
 
@@ -179,7 +179,7 @@ fun PulseTabTopBar(
                     onClick = onCardsClick,
                     modifier = Modifier.height(36.dp),
                     containerColor = pulseColors.lavender,
-                    contentColor = pulseColors.borderInk,
+                    contentColor = pulseColors.inkOnAccent,
                     shadowOffset = 2.dp,
                     cornerRadius = 11.dp,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
@@ -208,7 +208,7 @@ fun PulseTabTopBar(
                             if (pendingReviewCount > 0) {
                                 Badge(
                                     containerColor = pulseColors.coral,
-                                    contentColor = pulseColors.borderInk
+                                    contentColor = pulseColors.inkOnAccent
                                 ) {
                                     Text(
                                         text = pendingReviewCount.toString(),
@@ -236,7 +236,7 @@ fun PulseTabTopBar(
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = "Settings",
-                        tint = pulseColors.borderInk,
+                        tint = pulseColors.inkOnAccent,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -246,7 +246,7 @@ fun PulseTabTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.5.dp)
-                .background(pulseColors.borderInk.copy(alpha = 0.25f))
+                .background(pulseColors.outlineInk.copy(alpha = 0.45f))
         )
     }
 }
@@ -297,7 +297,7 @@ fun PulseStackTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.5.dp)
-                .background(pulseColors.borderInk.copy(alpha = 0.2f))
+                .background(pulseColors.outlineInk.copy(alpha = 0.45f))
         )
     }
 }
@@ -328,13 +328,13 @@ fun PulseBottomNavBar(
                     .matchParentSize()
                     .offset(y = 4.dp)
                     .clip(dockShape)
-                    .background(pulseColors.borderInk)
+                    .background(pulseColors.shadowInk)
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = dockShape,
                 color = pulseColors.cardSurface,
-                border = BorderStroke(2.dp, pulseColors.borderInk)
+                border = BorderStroke(2.dp, pulseColors.outlineInk)
             ) {
                 Row(
                     modifier = Modifier
@@ -362,7 +362,7 @@ fun PulseBottomNavBar(
                                         .matchParentSize()
                                         .offset(y = 2.dp)
                                         .clip(tabShape)
-                                        .background(pulseColors.borderInk)
+                                        .background(pulseColors.shadowInk)
                                 )
                             }
                             Column(
@@ -372,7 +372,7 @@ fun PulseBottomNavBar(
                                     .background(itemBg)
                                     .then(
                                         if (selected) {
-                                            Modifier.border(1.5.dp, pulseColors.borderInk, tabShape)
+                                            Modifier.border(1.5.dp, pulseColors.outlineInk, tabShape)
                                         } else Modifier
                                     )
                                     .clickable { onSelectTab(tab) }
@@ -383,7 +383,7 @@ fun PulseBottomNavBar(
                                 Icon(
                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                     contentDescription = tab.label,
-                                    tint = if (selected) pulseColors.borderInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
@@ -391,7 +391,7 @@ fun PulseBottomNavBar(
                                     text = tab.label,
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) pulseColors.borderInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1
                                 )
                             }
@@ -413,7 +413,7 @@ fun PulseAddPlanFab(
         onClick = onClick,
         modifier = modifier,
         containerColor = pulseColors.yellow,
-        contentColor = pulseColors.borderInk,
+        contentColor = pulseColors.inkOnAccent,
         borderWidth = 2.dp,
         shadowOffset = 3.dp,
         cornerRadius = 16.dp,

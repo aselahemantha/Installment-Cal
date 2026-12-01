@@ -405,7 +405,7 @@ fun CardDetailScreen(
                             recentMessages.take(5).forEachIndexed { idx, msg ->
                                 MessagePreviewRow(msg = msg, currencyCode = card.currency)
                                 if (idx < recentMessages.take(5).lastIndex) {
-                                    HorizontalDivider(color = pulseColors.borderInk.copy(alpha = 0.2f))
+                                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                                 }
                             }
                         }
@@ -431,7 +431,7 @@ fun CardDetailScreen(
                             SpecRow(Icons.Rounded.AccountBalance, "Issuing Bank", card.bank)
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
-                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                                color = pulseColors.outlineInk.copy(alpha = 0.35f)
                             )
                             SpecRow(
                                 Icons.Rounded.CreditScore,
@@ -440,7 +440,7 @@ fun CardDetailScreen(
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
-                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                                color = pulseColors.outlineInk.copy(alpha = 0.35f)
                             )
                             SpecRow(
                                 Icons.AutoMirrored.Rounded.ReceiptLong,
@@ -449,7 +449,7 @@ fun CardDetailScreen(
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
-                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                                color = pulseColors.outlineInk.copy(alpha = 0.35f)
                             )
                             SpecRow(
                                 Icons.Rounded.Event,
@@ -458,7 +458,7 @@ fun CardDetailScreen(
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
-                                color = pulseColors.borderInk.copy(alpha = 0.2f)
+                                color = pulseColors.outlineInk.copy(alpha = 0.35f)
                             )
                             SpecRow(Icons.Rounded.Palette, "Card Theme", CardColorPresets.fromArgb(card.colorArgb).name)
                         }

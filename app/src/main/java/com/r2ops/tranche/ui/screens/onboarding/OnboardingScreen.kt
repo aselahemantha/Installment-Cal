@@ -153,7 +153,7 @@ fun OnboardingScreen(
                                         .fillMaxSize()
                                         .offset(y = 1.5.dp)
                                         .clip(dotShape)
-                                        .background(pulseColors.borderInk)
+                                        .background(pulseColors.shadowInk)
                                 )
                             }
                             Box(
@@ -161,7 +161,7 @@ fun OnboardingScreen(
                                     .fillMaxSize()
                                     .clip(dotShape)
                                     .background(if (isActive) pulseColors.yellow else pulseColors.cardSurface)
-                                    .border(1.5.dp, pulseColors.borderInk, dotShape)
+                                    .border(1.5.dp, pulseColors.outlineInk, dotShape)
                                     .clickable {
                                         scope.launch {
                                             pagerState.animateScrollToPage(index)
@@ -373,7 +373,7 @@ private fun IntroFeatureCard(
                     .size(52.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(pulseColors.cardSurface)
-                    .border(1.5.dp, pulseColors.borderInk, RoundedCornerShape(12.dp)),
+                    .border(1.5.dp, pulseColors.outlineInk, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(

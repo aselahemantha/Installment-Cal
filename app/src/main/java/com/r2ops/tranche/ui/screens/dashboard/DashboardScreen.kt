@@ -140,13 +140,13 @@ fun DashboardScreen(
                                         text = "Review Queue Alert",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = pulseColors.onWarningContainer
+                                        color = pulseColors.inkOnAccent
                                     )
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
                                             .background(pulseColors.cardSurface)
-                                            .border(1.dp, pulseColors.borderInk, RoundedCornerShape(999.dp))
+                                            .border(1.dp, pulseColors.inkOnAccent, RoundedCornerShape(999.dp))
                                             .padding(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
                                         Text(
@@ -164,7 +164,7 @@ fun DashboardScreen(
                                 Text(
                                     text = "$count unreviewed message${if (count > 1) "s" else ""} detected from ${firstPending.sender}$cardSuffix.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = pulseColors.warningBody,
+                                    color = pulseColors.inkOnAccent.copy(alpha = 0.85f),
                                     fontWeight = FontWeight.Medium
                                 )
 
@@ -173,8 +173,9 @@ fun DashboardScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     TactileButton(
                                         onClick = onOpenReviewQueue,
-                                        containerColor = pulseColors.borderInk,
-                                        contentColor = pulseColors.cardSurface,
+                                        containerColor = pulseColors.inkOnAccent,
+                                        contentColor = Color(0xFFFFFEFA),
+                                        borderColor = pulseColors.inkOnAccent,
                                         cornerRadius = 10.dp,
                                         shadowOffset = 2.dp,
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
@@ -186,8 +187,9 @@ fun DashboardScreen(
                                     }
                                     TactileButton(
                                         onClick = onDismissAlerts,
-                                        containerColor = pulseColors.cardSurface.copy(alpha = 0.85f),
+                                        containerColor = pulseColors.cardSurface.copy(alpha = 0.92f),
                                         contentColor = pulseColors.borderInk,
+                                        borderColor = pulseColors.inkOnAccent,
                                         cornerRadius = 10.dp,
                                         shadowOffset = 1.dp,
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
@@ -268,7 +270,7 @@ fun DashboardScreen(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(pulseColors.blueSoft)
-                                    .border(1.dp, pulseColors.borderInk, RoundedCornerShape(999.dp))
+                                    .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(999.dp))
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -318,7 +320,7 @@ fun DashboardScreen(
                                             .size(20.dp)
                                             .clip(RoundedCornerShape(6.dp))
                                             .background(pulseColors.canvas)
-                                            .border(1.dp, pulseColors.borderInk, RoundedCornerShape(6.dp)),
+                                            .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(6.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -356,7 +358,7 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.height(14.dp))
                         HorizontalDivider(
                             thickness = 1.5.dp,
-                            color = pulseColors.borderInk.copy(alpha = 0.14f)
+                            color = pulseColors.outlineInk.copy(alpha = 0.35f)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
 
@@ -375,7 +377,7 @@ fun DashboardScreen(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(pulseColors.yellowSoft)
-                                    .border(1.dp, pulseColors.borderInk.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                    .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(6.dp))
                                     .padding(horizontal = 7.dp, vertical = 2.dp)
                             ) {
                                 Text(
@@ -409,7 +411,7 @@ fun DashboardScreen(
                                         .size(10.dp)
                                         .clip(RoundedCornerShape(3.dp))
                                         .background(pulseColors.coral)
-                                        .border(1.dp, pulseColors.borderInk, RoundedCornerShape(3.dp))
+                                        .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(3.dp))
                                 )
                                 Text(
                                     text = "${Formatters.formatMoney(heroPlan.remainingAmountCents, currency)} remaining",
@@ -510,7 +512,7 @@ fun DashboardScreen(
                             TactileButton(
                                 onClick = onOpenCards,
                                 containerColor = pulseColors.peach,
-                                contentColor = pulseColors.borderInk,
+                                contentColor = pulseColors.inkOnAccent,
                                 borderWidth = 1.2.dp,
                                 shadowOffset = 2.dp,
                                 cornerRadius = 999.dp,
@@ -539,7 +541,7 @@ fun DashboardScreen(
                                         .background(pulseColors.canvas.copy(alpha = 0.7f))
                                         .border(
                                             1.dp,
-                                            pulseColors.borderInk.copy(alpha = 0.25f),
+                                            pulseColors.outlineInk.copy(alpha = 0.55f),
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable { onOpenCardDetail(item.card.id) }
@@ -557,7 +559,7 @@ fun DashboardScreen(
                                                 .size(14.dp)
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(swatchColor)
-                                                .border(1.dp, pulseColors.borderInk, RoundedCornerShape(4.dp))
+                                                .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(4.dp))
                                         )
                                         Text(
                                             text = "${item.card.nickname} (•••• ${item.card.last4})",
@@ -588,7 +590,7 @@ fun DashboardScreen(
                                                 .background(swatchColor.copy(alpha = 0.45f))
                                                 .border(
                                                     1.dp,
-                                                    pulseColors.borderInk.copy(alpha = 0.45f),
+                                                    pulseColors.outlineInk,
                                                     RoundedCornerShape(6.dp)
                                                 )
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -690,7 +692,7 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
                                 contentDescription = null,
-                                tint = pulseColors.borderInk,
+                                tint = pulseColors.inkOnAccent,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -836,13 +838,13 @@ private fun DashboardStatTile(
                         .size(24.dp)
                         .clip(RoundedCornerShape(7.dp))
                         .background(badgeColor)
-                        .border(1.dp, pulseColors.borderInk, RoundedCornerShape(7.dp)),
+                        .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(7.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = pulseColors.borderInk,
+                        tint = pulseColors.inkOnAccent,
                         modifier = Modifier.size(13.dp)
                     )
                 }

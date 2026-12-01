@@ -121,7 +121,7 @@ fun InsightsScreen(
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = pulseColors.lavenderSoft,
-                    border = BorderStroke(1.2.dp, pulseColors.borderInk)
+                    border = BorderStroke(1.2.dp, pulseColors.outlineInk)
                 ) {
                     val startYear = java.time.YearMonth.now().year
                     Text(
@@ -325,7 +325,7 @@ fun InsightsScreen(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = pulseColors.puttyWell,
-                                border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.35f))
+                                border = BorderStroke(1.dp, pulseColors.outlineInk)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -344,7 +344,7 @@ fun InsightsScreen(
                                                 .size(12.dp)
                                                 .clip(CircleShape)
                                                 .background(dotColor)
-                                                .border(1.dp, pulseColors.borderInk, CircleShape)
+                                                .border(1.dp, pulseColors.outlineInk, CircleShape)
                                         )
                                         Column {
                                             Text(
@@ -406,7 +406,7 @@ fun InsightsScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(pulseColors.puttyWell)
-                                .border(1.dp, pulseColors.borderInk, RoundedCornerShape(12.dp))
+                                .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(12.dp))
                                 .padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
@@ -448,13 +448,13 @@ fun InsightsScreen(
                                             .size(28.dp)
                                             .clip(RoundedCornerShape(8.dp))
                                             .background(barColor)
-                                            .border(1.dp, pulseColors.borderInk, RoundedCornerShape(8.dp)),
+                                            .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(8.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = categoryIconFor(cat.category),
                                             contentDescription = null,
-                                            tint = pulseColors.borderInk,
+                                            tint = pulseColors.inkOnAccent,
                                             modifier = Modifier.size(15.dp)
                                         )
                                     }
@@ -520,7 +520,7 @@ fun InsightsScreen(
                         Icon(
                             imageVector = Icons.Rounded.Calculate,
                             contentDescription = null,
-                            tint = pulseColors.borderInk,
+                            tint = pulseColors.inkOnAccent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -556,7 +556,7 @@ fun InsightsScreen(
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = pulseColors.cardSurface,
-                            border = BorderStroke(1.dp, pulseColors.borderInk),
+                            border = BorderStroke(1.dp, pulseColors.outlineInk),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -591,8 +591,8 @@ fun InsightsScreen(
                         TactileButton(
                             onClick = { showSimulatorSheet = true },
                             enabled = state.settlementOptions.isNotEmpty(),
-                            containerColor = pulseColors.borderInk,
-                            contentColor = pulseColors.cardSurface,
+                            containerColor = pulseColors.yellow,
+                            contentColor = pulseColors.inkOnAccent,
                             cornerRadius = 12.dp,
                             shadowOffset = 2.dp,
                             modifier = Modifier.fillMaxWidth()
@@ -820,7 +820,7 @@ private fun InsightsStatTile(
                         .size(28.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(iconBg)
-                        .border(1.dp, pulseColors.borderInk, RoundedCornerShape(8.dp)),
+                        .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -878,7 +878,7 @@ private fun RangeChipButton(
             .clip(RoundedCornerShape(9.dp))
             .background(if (selected) pulseColors.yellow else Color.Transparent)
             .then(
-                if (selected) Modifier.border(1.dp, pulseColors.borderInk, RoundedCornerShape(9.dp))
+                if (selected) Modifier.border(1.dp, pulseColors.outlineInk, RoundedCornerShape(9.dp))
                 else Modifier
             )
             .clickable(onClick = onClick)
@@ -888,7 +888,7 @@ private fun RangeChipButton(
             text = label,
             style = MaterialTheme.typography.labelSmall.monoTabular(),
             fontWeight = FontWeight.Bold,
-            color = if (selected) pulseColors.borderInk else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

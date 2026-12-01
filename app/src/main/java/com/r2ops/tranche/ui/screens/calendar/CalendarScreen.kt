@@ -125,7 +125,7 @@ fun CalendarScreen(
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
                                 color = pulseColors.yellow,
-                                border = BorderStroke(1.dp, pulseColors.borderInk),
+                                border = BorderStroke(1.dp, pulseColors.outlineInk),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
                                     .clickable(onClick = onJumpToToday)
@@ -134,7 +134,7 @@ fun CalendarScreen(
                                     text = "Today",
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = pulseColors.borderInk,
+                                    color = pulseColors.inkOnAccent,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
@@ -204,7 +204,7 @@ fun CalendarScreen(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (allSelected) pulseColors.yellow else pulseColors.cardSurface,
-                        border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                        border = BorderStroke(1.5.dp, pulseColors.outlineInk),
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { onSelectCard(null) }
@@ -218,7 +218,7 @@ fun CalendarScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = pulseColors.borderInk,
+                                    tint = pulseColors.inkOnAccent,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -226,7 +226,7 @@ fun CalendarScreen(
                                 text = "All Cards",
                                 style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold,
-                                color = pulseColors.borderInk
+                                color = if (allSelected) pulseColors.inkOnAccent else pulseColors.borderInk
                             )
                         }
                     }
@@ -236,7 +236,7 @@ fun CalendarScreen(
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
-                            border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                            border = BorderStroke(1.5.dp, pulseColors.outlineInk),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable { onSelectCard(card.id) }
@@ -251,13 +251,13 @@ fun CalendarScreen(
                                         .size(8.dp)
                                         .clip(CircleShape)
                                         .background(Color(card.colorArgb))
-                                        .border(1.dp, pulseColors.borderInk, CircleShape)
+                                        .border(1.dp, pulseColors.outlineInk, CircleShape)
                                 )
                                 Text(
                                     text = card.nickname,
                                     style = MaterialTheme.typography.labelMedium.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = pulseColors.borderInk
+                                    color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk
                                 )
                             }
                         }
@@ -319,7 +319,7 @@ fun CalendarScreen(
                             Icon(
                                 imageVector = Icons.Rounded.CalendarToday,
                                 contentDescription = null,
-                                tint = pulseColors.borderInk,
+                                tint = pulseColors.inkOnAccent,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -392,7 +392,7 @@ fun CalendarScreen(
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = pulseColors.lavenderSoft,
-                            border = BorderStroke(1.dp, pulseColors.borderInk)
+                            border = BorderStroke(1.dp, pulseColors.outlineInk)
                         ) {
                             Text(
                                 text = "Week $weekNum",
@@ -415,10 +415,11 @@ fun CalendarScreen(
                                 else -> pulseColors.puttyWell
                             }
                             val borderColor = if (day.isSelected || day.hasDeduction) {
-                                pulseColors.borderInk
+                                pulseColors.outlineInk
                             } else {
-                                pulseColors.borderInk.copy(alpha = 0.25f)
+                                pulseColors.outlineInk.copy(alpha = 0.45f)
                             }
+                            val dayFg = if (day.isSelected) pulseColors.inkOnAccent else pulseColors.borderInk
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -433,13 +434,13 @@ fun CalendarScreen(
                                     text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (day.isSelected) pulseColors.inkOnAccent.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = day.date.dayOfMonth.toString(),
                                     style = MaterialTheme.typography.titleMedium.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = pulseColors.borderInk
+                                    color = dayFg
                                 )
                                 Spacer(modifier = Modifier.height(3.dp))
                                 Box(
@@ -467,7 +468,7 @@ fun CalendarScreen(
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = if (firstSelected != null) pulseColors.yellowHighlight else pulseColors.puttyWell,
-                            border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.45f)),
+                            border = BorderStroke(1.dp, pulseColors.outlineInk),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -489,7 +490,7 @@ fun CalendarScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.EventAvailable,
                                             contentDescription = null,
-                                            tint = pulseColors.borderInk,
+                                            tint = if (firstSelected != null) pulseColors.inkOnAccent else pulseColors.borderInk,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -582,7 +583,7 @@ fun CalendarScreen(
                                     .size(48.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(pulseColors.puttyWell)
-                                    .border(1.dp, pulseColors.borderInk, RoundedCornerShape(12.dp)),
+                                    .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(12.dp)),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -798,7 +799,7 @@ fun CalendarScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Lightbulb,
                                 contentDescription = null,
-                                tint = pulseColors.borderInk,
+                                tint = pulseColors.inkOnAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

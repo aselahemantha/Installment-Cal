@@ -46,6 +46,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -93,13 +94,14 @@ fun Modifier.pressScale(
 fun TactileCard(
     modifier: Modifier = Modifier,
     containerColor: Color = PulseTheme.colors.cardSurface,
-    borderColor: Color = PulseTheme.colors.borderInk,
+    borderColor: Color = PulseTheme.colors.outlineInk,
     borderWidth: Dp = 1.5.dp,
     shadowOffset: Dp = 3.dp,
     cornerRadius: Dp = 18.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressOffset by animateDpAsState(
@@ -116,7 +118,7 @@ fun TactileCard(
                 .matchParentSize()
                 .offset(y = shadowOffset)
                 .clip(shape)
-                .background(borderColor)
+                .background(pulseColors.shadowInk)
         )
         Surface(
             modifier = Modifier
@@ -145,14 +147,15 @@ fun TactileButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = PulseTheme.colors.yellow,
-    contentColor: Color = PulseTheme.colors.borderInk,
-    borderColor: Color = PulseTheme.colors.borderInk,
+    contentColor: Color = Color.Unspecified,
+    borderColor: Color = PulseTheme.colors.outlineInk,
     borderWidth: Dp = 1.5.dp,
     shadowOffset: Dp = 2.dp,
     cornerRadius: Dp = 12.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     content: @Composable RowScope.() -> Unit
 ) {
+    val pulseColors = PulseTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressOffset by animateDpAsState(
@@ -161,8 +164,17 @@ fun TactileButton(
         label = "tactile_btn_offset"
     )
     val shape = RoundedCornerShape(cornerRadius)
-    val effectiveContainer = if (enabled) containerColor else PulseTheme.colors.puttyWell
-    val effectiveContent = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val effectiveContainer = if (enabled) containerColor else pulseColors.puttyWell
+    val resolvedDefaultContent = if (effectiveContainer.luminance() > 0.36f) {
+        pulseColors.inkOnAccent
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val effectiveContent = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+        contentColor == Color.Unspecified || contentColor == pulseColors.borderInk -> resolvedDefaultContent
+        else -> contentColor
+    }
 
     Box(modifier = modifier, propagateMinConstraints = true) {
         Box(
@@ -170,7 +182,7 @@ fun TactileButton(
                 .matchParentSize()
                 .offset(y = shadowOffset)
                 .clip(shape)
-                .background(if (enabled) borderColor else borderColor.copy(alpha = 0.45f))
+                .background(if (enabled) pulseColors.shadowInk else borderColor.copy(alpha = 0.45f))
         )
         Surface(
             modifier = Modifier
@@ -223,7 +235,7 @@ fun TactileIconSquare(
                 .matchParentSize()
                 .offset(y = shadowOffset)
                 .clip(shape)
-                .background(pulseColors.borderInk)
+                .background(pulseColors.shadowInk)
         )
         Box(
             modifier = Modifier
@@ -231,7 +243,7 @@ fun TactileIconSquare(
                 .offset(y = pressOffset)
                 .clip(shape)
                 .background(containerColor)
-                .border(1.5.dp, pulseColors.borderInk, shape)
+                .border(1.5.dp, pulseColors.outlineInk, shape)
                 .then(
                     if (onClick != null) {
                         Modifier.clickable(
@@ -274,7 +286,7 @@ fun AnimatedPulseProgressBar(
             .height(height)
             .clip(shape)
             .background(trackColor)
-            .border(1.2.dp, pulseColors.borderInk, shape)
+            .border(1.2.dp, pulseColors.outlineInk, shape)
             .padding(2.dp)
     ) {
         Row(
@@ -298,7 +310,7 @@ fun AnimatedPulseProgressBar(
                             if (fillFraction < 0.99f) {
                                 Modifier.border(
                                     width = 1.dp,
-                                    color = pulseColors.borderInk,
+                                    color = pulseColors.outlineInk,
                                     shape = RoundedCornerShape(topStart = 999.dp, bottomStart = 999.dp)
                                 )
                             } else Modifier
@@ -392,7 +404,7 @@ fun PulseEmptyStateCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = pulseColors.borderInk,
+                        tint = pulseColors.inkOnAccent,
                         modifier = Modifier.size(26.dp)
                     )
                 }

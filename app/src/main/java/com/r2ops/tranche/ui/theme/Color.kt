@@ -42,39 +42,39 @@ val MdOnErrorContainer = Color(0xFF73191F)
 
 val MdInverseSurface = Color(0xFF2D2926)
 val MdInverseOnSurface = Color(0xFFF7F3EB)
-val MdInversePrimary = Color(0xFFF6D55C)
+val MdInversePrimary = Color(0xFFF5C833)
 
 // Warm Tactile Indie Logic — Dark Color Scheme
-val MdDarkPrimary = Color(0xFFF6D55C)
-val MdDarkOnPrimary = Color(0xFF231F1C)
-val MdDarkPrimaryContainer = Color(0xFF584400)
+val MdDarkPrimary = Color(0xFFF5C833)
+val MdDarkOnPrimary = Color(0xFF1A1614)
+val MdDarkPrimaryContainer = Color(0xFF524317)
 val MdDarkOnPrimaryContainer = Color(0xFFFFF4D4)
 
-val MdDarkSecondary = Color(0xFFF28585)
-val MdDarkOnSecondary = Color(0xFF231F1C)
+val MdDarkSecondary = Color(0xFFF0716E)
+val MdDarkOnSecondary = Color(0xFF1A1614)
 val MdDarkSecondaryContainer = Color(0xFF3E352D)
-val MdDarkOnSecondaryContainer = Color(0xFFF5EFE6)
+val MdDarkOnSecondaryContainer = Color(0xFFF7F2EA)
 
-val MdDarkTertiary = Color(0xFF9BC4F3)
-val MdDarkOnTertiary = Color(0xFF1A2230)
-val MdDarkTertiaryContainer = Color(0xFF2A3A4E)
+val MdDarkTertiary = Color(0xFF79AAE4)
+val MdDarkOnTertiary = Color(0xFF14181F)
+val MdDarkTertiaryContainer = Color(0xFF223D5C)
 val MdDarkOnTertiaryContainer = Color(0xFFE4ECF7)
 
-val MdDarkBackground = Color(0xFF181513)
-val MdDarkOnBackground = Color(0xFFF5EFE6)
-val MdDarkSurface = Color(0xFF181513)
-val MdDarkOnSurface = Color(0xFFF5EFE6)
-val MdDarkSurfaceVariant = Color(0xFF2E2925)
-val MdDarkOnSurfaceVariant = Color(0xFFC2B9AE)
+val MdDarkBackground = Color(0xFF141210)
+val MdDarkOnBackground = Color(0xFFF7F2EA)
+val MdDarkSurface = Color(0xFF141210)
+val MdDarkOnSurface = Color(0xFFF7F2EA)
+val MdDarkSurfaceVariant = Color(0xFF312B26)
+val MdDarkOnSurfaceVariant = Color(0xFFC9BFB3)
 
-val MdDarkSurfaceContainerLowest = Color(0xFF231F1C)
-val MdDarkSurfaceContainerLow = Color(0xFF27221E)
-val MdDarkSurfaceContainer = Color(0xFF2E2925)
-val MdDarkSurfaceContainerHigh = Color(0xFF38322D)
-val MdDarkSurfaceContainerHighest = Color(0xFF443D37)
+val MdDarkSurfaceContainerLowest = Color(0xFF1C1815)
+val MdDarkSurfaceContainerLow = Color(0xFF221E1B)
+val MdDarkSurfaceContainer = Color(0xFF28231F)
+val MdDarkSurfaceContainerHigh = Color(0xFF312B26)
+val MdDarkSurfaceContainerHighest = Color(0xFF3D3630)
 
-val MdDarkOutline = Color(0xFF524942)
-val MdDarkOutlineVariant = Color(0xFF3E3731)
+val MdDarkOutline = Color(0xFF7A6F64)
+val MdDarkOutlineVariant = Color(0xFF4F463E)
 val MdDarkError = Color(0xFFFFB4AB)
 val MdDarkOnError = Color(0xFF690005)
 val MdDarkErrorContainer = Color(0xFF73191F)
@@ -83,6 +83,9 @@ val MdDarkOnErrorContainer = Color(0xFFFFDAD6)
 @Immutable
 data class PulseExtendedColors(
     val borderInk: Color,
+    val outlineInk: Color,
+    val shadowInk: Color,
+    val inkOnAccent: Color,
     val canvas: Color,
     val cardSurface: Color,
     val puttyWell: Color,
@@ -123,6 +126,9 @@ data class PulseExtendedColors(
 
 val LightPulseColors = PulseExtendedColors(
     borderInk = Color(0xFF2D2926),
+    outlineInk = Color(0xFF2D2926),
+    shadowInk = Color(0xFF2D2926),
+    inkOnAccent = Color(0xFF1A1614),
     canvas = Color(0xFFF3ECE1),
     cardSurface = Color(0xFFFFFEFA),
     puttyWell = Color(0xFFE7DEC9),
@@ -157,46 +163,49 @@ val LightPulseColors = PulseExtendedColors(
     pendingContainer = Color(0xFFFAD3B0),
     onPendingContainer = Color(0xFF2D2926),
     fabContainer = Color(0xFFF5C833),
-    onFabContainer = Color(0xFF2D2926)
+    onFabContainer = Color(0xFF1A1614)
 )
 
 val DarkPulseColors = PulseExtendedColors(
-    borderInk = Color(0xFF524942),
-    canvas = Color(0xFF181513),
-    cardSurface = Color(0xFF231F1C),
-    puttyWell = Color(0xFF2E2925),
+    borderInk = Color(0xFFF5EFE6),
+    outlineInk = Color(0xFF6E645A),
+    shadowInk = Color(0xFF080706),
+    inkOnAccent = Color(0xFF1A1614),
+    canvas = Color(0xFF141210),
+    cardSurface = Color(0xFF221E1B),
+    puttyWell = Color(0xFF312B26),
     creamCard = Color(0xFF28231F),
-    yellow = Color(0xFFF2C94C),
-    yellowSoft = Color(0xFF3E341A),
-    yellowHighlight = Color(0xFF3A3119),
-    coral = Color(0xFFEA7673),
-    coralSoft = Color(0xFF422727),
-    blue = Color(0xFF7CA8DE),
-    blueSoft = Color(0xFF243242),
-    lavender = Color(0xFFB8A3E0),
-    lavenderSoft = Color(0xFF302A3D),
-    sage = Color(0xFF83C69B),
-    sageSoft = Color(0xFF233629),
-    peach = Color(0xFFF09D58),
-    peachSoft = Color(0xFF3E2C1E),
-    primaryFixed = Color(0xFF3E341A),
-    onPrimaryFixed = Color(0xFFF5EFE6),
-    onPrimaryFixedVariant = Color(0xFFC2B9AE),
-    primaryFixedDim = Color(0xFFF2C94C),
-    secondaryFixed = Color(0xFF302A3D),
-    onSecondaryFixed = Color(0xFFF5EFE6),
-    tertiaryFixed = Color(0xFF302A3D),
-    onTertiaryFixed = Color(0xFFF5EFE6),
-    warningContainer = Color(0xFF4A3D18),
+    yellow = Color(0xFFF5C833),
+    yellowSoft = Color(0xFF524317),
+    yellowHighlight = Color(0xFF473A15),
+    coral = Color(0xFFF0716E),
+    coralSoft = Color(0xFF5C2828),
+    blue = Color(0xFF79AAE4),
+    blueSoft = Color(0xFF223D5C),
+    lavender = Color(0xFFB9A2E3),
+    lavenderSoft = Color(0xFF3E3159),
+    sage = Color(0xFF7ECB9A),
+    sageSoft = Color(0xFF1F4731),
+    peach = Color(0xFFF59D52),
+    peachSoft = Color(0xFF59381C),
+    primaryFixed = Color(0xFF524317),
+    onPrimaryFixed = Color(0xFFF7F2EA),
+    onPrimaryFixedVariant = Color(0xFFC9BFB3),
+    primaryFixedDim = Color(0xFFF5C833),
+    secondaryFixed = Color(0xFF3E3159),
+    onSecondaryFixed = Color(0xFFF7F2EA),
+    tertiaryFixed = Color(0xFF3E3159),
+    onTertiaryFixed = Color(0xFFF7F2EA),
+    warningContainer = Color(0xFF524317),
     onWarningContainer = Color(0xFFFFF4D4),
     warningAccent = Color(0xFFF5C833),
-    warningBody = Color(0xFFE6DEC8),
-    successContainer = Color(0xFF233629),
-    onSuccessContainer = Color(0xFF83C69B),
-    pendingContainer = Color(0xFF3E2C1E),
-    onPendingContainer = Color(0xFFF09D58),
-    fabContainer = Color(0xFFF2C94C),
-    onFabContainer = Color(0xFF181513)
+    warningBody = Color(0xFFEDE4CE),
+    successContainer = Color(0xFF1F4731),
+    onSuccessContainer = Color(0xFF7ECB9A),
+    pendingContainer = Color(0xFF59381C),
+    onPendingContainer = Color(0xFFF59D52),
+    fabContainer = Color(0xFFF5C833),
+    onFabContainer = Color(0xFF1A1614)
 )
 
 val LocalPulseColors = staticCompositionLocalOf { LightPulseColors }

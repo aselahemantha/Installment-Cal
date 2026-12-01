@@ -162,14 +162,14 @@ fun PlansScreen(
                                 .size(32.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(if (state.filter.zeroAprOnly) pulseColors.yellow else pulseColors.puttyWell)
-                                .border(1.5.dp, pulseColors.borderInk, RoundedCornerShape(8.dp))
+                                .border(1.5.dp, pulseColors.outlineInk, RoundedCornerShape(8.dp))
                                 .clickable(onClick = onToggleZeroApr),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Tune,
                                 contentDescription = "Toggle 0% APR filter",
-                                tint = pulseColors.borderInk,
+                                tint = if (state.filter.zeroAprOnly) pulseColors.inkOnAccent else pulseColors.borderInk,
                                 modifier = Modifier.size(17.dp)
                             )
                         }
@@ -434,7 +434,7 @@ private fun PlanListCard(
                             Icon(
                                 imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
                                 contentDescription = null,
-                                tint = pulseColors.borderInk,
+                                tint = pulseColors.inkOnAccent,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -445,13 +445,13 @@ private fun PlanListCard(
                                 .size(16.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(cornerNumberBadges[index % cornerNumberBadges.size])
-                                .border(1.dp, pulseColors.borderInk, RoundedCornerShape(4.dp)),
+                                .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(4.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = (index + 1).toString(),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                                color = pulseColors.borderInk
+                                color = pulseColors.inkOnAccent
                             )
                         }
                     }
@@ -488,7 +488,7 @@ private fun PlanListCard(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(pulseColors.canvas)
-                    .border(1.5.dp, pulseColors.borderInk, RoundedCornerShape(12.dp))
+                    .border(1.5.dp, pulseColors.outlineInk, RoundedCornerShape(12.dp))
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -506,7 +506,7 @@ private fun PlanListCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
                             .background(pulseColors.cardSurface)
-                            .border(1.dp, pulseColors.borderInk, RoundedCornerShape(5.dp))
+                            .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(5.dp))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
                         Text(
@@ -627,7 +627,7 @@ private fun TactileFilterChip(
     TactileButton(
         onClick = onClick,
         containerColor = if (selected) pulseColors.yellow else pulseColors.cardSurface,
-        contentColor = pulseColors.borderInk,
+        contentColor = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
         cornerRadius = 12.dp,
         shadowOffset = 2.dp,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
@@ -657,12 +657,12 @@ private fun TactileFilterChip(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (selected) pulseColors.borderInk else pulseColors.puttyWell)
+                    .background(if (selected) pulseColors.inkOnAccent else pulseColors.puttyWell)
                     .then(
                         if (!selected) {
                             Modifier.border(
                                 1.dp,
-                                pulseColors.borderInk.copy(alpha = 0.35f),
+                                pulseColors.outlineInk,
                                 RoundedCornerShape(6.dp)
                             )
                         } else Modifier
@@ -672,7 +672,7 @@ private fun TactileFilterChip(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = if (selected) pulseColors.cardSurface else pulseColors.borderInk
+                    color = if (selected) Color(0xFFFFFEFA) else pulseColors.borderInk
                 )
             }
         }
@@ -691,14 +691,14 @@ private fun SubFilterTag(
         modifier = Modifier
             .clip(shape)
             .background(if (selected) pulseColors.yellow else pulseColors.cardSurface)
-            .border(1.dp, pulseColors.borderInk, shape)
+            .border(1.dp, pulseColors.outlineInk, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = pulseColors.borderInk,
+            color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }

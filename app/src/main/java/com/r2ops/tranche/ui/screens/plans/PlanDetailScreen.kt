@@ -203,7 +203,7 @@ fun PlanDetailScreen(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = pulseColors.puttyWell,
-                                border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.4f)),
+                                border = BorderStroke(1.dp, pulseColors.outlineInk),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
@@ -223,7 +223,7 @@ fun PlanDetailScreen(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = pulseColors.yellowHighlight,
-                                border = BorderStroke(1.dp, pulseColors.borderInk),
+                                border = BorderStroke(1.dp, pulseColors.outlineInk),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
@@ -486,7 +486,7 @@ private fun InstallmentRow(
                         Icon(
                             imageVector = if (paid) Icons.Rounded.CheckCircle else Icons.Rounded.Schedule,
                             contentDescription = null,
-                            tint = pulseColors.borderInk,
+                            tint = if (paid) pulseColors.inkOnAccent else pulseColors.borderInk,
                             modifier = Modifier.size(18.dp)
                         )
                     }

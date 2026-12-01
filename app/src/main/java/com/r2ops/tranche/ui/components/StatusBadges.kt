@@ -39,12 +39,12 @@ fun StatusPillBadge(
 ) {
     val pulseColors = PulseTheme.colors
     val (bg, fg) = when (tone) {
-        BadgeTone.SUCCESS -> pulseColors.sage to pulseColors.borderInk
-        BadgeTone.UPCOMING -> pulseColors.lavenderSoft to pulseColors.borderInk
-        BadgeTone.PENDING -> pulseColors.peachSoft to pulseColors.borderInk
-        BadgeTone.ERROR -> pulseColors.coral to pulseColors.borderInk
-        BadgeTone.PRIMARY_SOFT -> pulseColors.yellowSoft to pulseColors.borderInk
-        BadgeTone.SECONDARY_SOFT -> pulseColors.blueSoft to pulseColors.borderInk
+        BadgeTone.SUCCESS -> pulseColors.sage to pulseColors.inkOnAccent
+        BadgeTone.UPCOMING -> pulseColors.lavenderSoft to MaterialTheme.colorScheme.onSurface
+        BadgeTone.PENDING -> pulseColors.peachSoft to MaterialTheme.colorScheme.onSurface
+        BadgeTone.ERROR -> pulseColors.coral to pulseColors.inkOnAccent
+        BadgeTone.PRIMARY_SOFT -> pulseColors.yellowSoft to MaterialTheme.colorScheme.onSurface
+        BadgeTone.SECONDARY_SOFT -> pulseColors.blueSoft to MaterialTheme.colorScheme.onSurface
         BadgeTone.NEUTRAL -> pulseColors.puttyWell to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -53,7 +53,7 @@ fun StatusPillBadge(
         modifier = modifier
             .clip(shape)
             .background(bg)
-            .border(1.dp, pulseColors.borderInk, shape)
+            .border(1.dp, pulseColors.outlineInk, shape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)

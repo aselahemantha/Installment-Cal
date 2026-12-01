@@ -90,7 +90,7 @@ fun TeachParserScreen(
             focusedContainerColor = pulseColors.cardSurface,
             unfocusedContainerColor = pulseColors.cardSurface,
             focusedBorderColor = pulseColors.borderInk,
-            unfocusedBorderColor = pulseColors.borderInk.copy(alpha = 0.55f),
+            unfocusedBorderColor = pulseColors.outlineInk,
             focusedLabelColor = pulseColors.borderInk,
             cursorColor = pulseColors.borderInk
         )
@@ -135,7 +135,7 @@ fun TeachParserScreen(
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
-                        border = BorderStroke(1.5.dp, pulseColors.borderInk),
+                        border = BorderStroke(1.5.dp, pulseColors.outlineInk),
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
                             .clickable { messageType = type }
@@ -144,7 +144,7 @@ fun TeachParserScreen(
                             text = type.displayName,
                             style = MaterialTheme.typography.labelMedium.monoTabular(),
                             fontWeight = FontWeight.Bold,
-                            color = pulseColors.borderInk,
+                            color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
@@ -201,7 +201,7 @@ fun TeachParserScreen(
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = if (isSelected) pulseColors.yellow else pulseColors.cardSurface,
-                            border = BorderStroke(1.dp, pulseColors.borderInk),
+                            border = BorderStroke(1.dp, pulseColors.outlineInk),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable {
@@ -217,7 +217,7 @@ fun TeachParserScreen(
                                 text = rawToken,
                                 style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = pulseColors.borderInk,
+                                color = if (isSelected) pulseColors.inkOnAccent else pulseColors.borderInk,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                             )
                         }

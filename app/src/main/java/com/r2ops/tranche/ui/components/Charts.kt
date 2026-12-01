@@ -56,7 +56,7 @@ fun SegmentedCardBreakdownBar(
             .height(18.dp)
             .clip(outerShape)
             .background(pulseColors.canvas)
-            .border(1.5.dp, pulseColors.borderInk, outerShape)
+            .border(1.5.dp, pulseColors.outlineInk, outerShape)
             .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -73,7 +73,7 @@ fun SegmentedCardBreakdownBar(
                     .fillMaxHeight()
                     .clip(segShape)
                     .background(color)
-                    .border(1.dp, pulseColors.borderInk, segShape)
+                    .border(1.dp, pulseColors.outlineInk, segShape)
             )
         }
     }
@@ -92,7 +92,7 @@ fun CommitmentProjectionChart(
 
     val pulseColors = PulseTheme.colors
     val maxTotal = points.maxOfOrNull { it.totalCents }?.coerceAtLeast(100L) ?: 100L
-    val borderInk = pulseColors.borderInk
+    val outlineInk = pulseColors.outlineInk
     val growth = remember(points.size) { Animatable(0f) }
 
     LaunchedEffect(points) {
@@ -146,7 +146,7 @@ fun CommitmentProjectionChart(
             listOf(0.15f, 0.50f, 0.85f).forEach { yRatio ->
                 val y = h * yRatio
                 drawLine(
-                    color = borderInk.copy(alpha = 0.25f),
+                    color = outlineInk.copy(alpha = 0.35f),
                     start = Offset(0f, y),
                     end = Offset(w, y),
                     strokeWidth = 1.5f,
@@ -177,7 +177,7 @@ fun CommitmentProjectionChart(
                             cornerRadius = CornerRadius(6f, 6f)
                         )
                         drawRoundRect(
-                            color = borderInk.copy(alpha = alpha),
+                            color = outlineInk.copy(alpha = alpha),
                             topLeft = Offset(left, top),
                             size = Size(barWidth, rectHeight),
                             cornerRadius = CornerRadius(6f, 6f),
