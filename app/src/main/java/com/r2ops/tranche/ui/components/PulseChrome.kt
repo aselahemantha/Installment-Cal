@@ -177,11 +177,12 @@ fun PulseTabTopBar(
 
                 TactileButton(
                     onClick = onCardsClick,
+                    modifier = Modifier.height(36.dp),
                     containerColor = pulseColors.lavender,
                     contentColor = pulseColors.borderInk,
                     shadowOffset = 2.dp,
                     cornerRadius = 11.dp,
-                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 7.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CreditCard,

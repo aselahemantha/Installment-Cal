@@ -1,5 +1,6 @@
 package com.r2ops.tranche.ui.screens.settings
 
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -52,9 +54,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.airbnb.lottie.LottieProperty
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.airbnb.lottie.compose.rememberLottieDynamicProperties
+import com.airbnb.lottie.compose.rememberLottieDynamicProperty
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.AppThemeMode
 import com.r2ops.tranche.domain.model.UserPreferences
 import com.r2ops.tranche.ui.components.PulseStackTopBar
@@ -358,6 +374,8 @@ fun SettingsScreen(
                 )
             }
 
+            DeveloperSupportFooter()
+
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -560,5 +578,141 @@ private fun SettingsNavRow(
             tint = pulseColors.borderInk,
             modifier = Modifier.size(20.dp)
         )
+    }
+}
+
+@Composable
+private fun DeveloperSupportFooter() {
+    val pulseColors = PulseTheme.colors
+    val context = LocalContext.current
+    val isLight = pulseColors.canvas.luminance() > 0.5f
+
+    val composition by rememberLottieComposition(
+        LottieCompositionSpec.RawRes(R.raw.developer_support)
+    )
+    val progress by animateLottieCompositionAsState(
+        composition = composition,
+        iterations = LottieConstants.IterateForever
+    )
+
+    val borderInkRgb = pulseColors.borderInk.toArgb()
+    val yellowRgb = pulseColors.yellow.toArgb()
+    val cardSurfaceRgb = pulseColors.cardSurface.toArgb()
+    val puttyRgb = pulseColors.puttyWell.toArgb()
+    val espressoSoftRgb = Color(0xFF3B342E).toArgb()
+    val warmTanRgb = Color(0xFFD6CCB8).toArgb()
+    val darkCreamRgb = Color(0xFFF5EFE6).toArgb()
+    val darkMidGrayRgb = Color(0xFF3E3731).toArgb()
+    val darkStrokeRgb = Color(0xFF524942).toArgb()
+
+    val dynamicProperties = rememberLottieDynamicProperties(
+        rememberLottieDynamicProperty(
+            property = LottieProperty.COLOR,
+            keyPath = arrayOf("**")
+        ) { frameInfo ->
+            val rgb = frameInfo.startValue and 0x00FFFFFF
+            val alpha = frameInfo.startValue and 0xFF000000.toInt()
+            val mappedRgb = if (isLight) {
+                when (rgb) {
+                    0x371A45 -> borderInkRgb
+                    0x17273A, 0x20272C -> espressoSoftRgb
+                    0xD9E0E6, 0xE8EBED -> puttyRgb
+                    0xAFB3B7, 0xCCCCCC -> warmTanRgb
+                    0xFFFFFF -> cardSurfaceRgb
+                    else -> frameInfo.startValue
+                }
+            } else {
+                when (rgb) {
+                    0x371A45 -> darkCreamRgb
+                    0x17273A, 0x20272C -> yellowRgb
+                    0xFFFFFF -> puttyRgb
+                    0xD9E0E6, 0xE8EBED -> darkMidGrayRgb
+                    0xAFB3B7, 0xCCCCCC -> darkStrokeRgb
+                    else -> frameInfo.startValue
+                }
+            }
+            if (mappedRgb == frameInfo.startValue) frameInfo.startValue
+            else alpha or (mappedRgb and 0x00FFFFFF)
+        }
+    )
+
+    val versionLabel = remember(context) {
+        val packageInfo = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+        }.getOrNull()
+        val versionName = packageInfo?.versionName ?: "1.0"
+        val versionCode = if (packageInfo != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                packageInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                packageInfo.versionCode.toLong()
+            }
+        } else 1L
+        "Tranche v$versionName ($versionCode)"
+    }
+
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 20.dp,
+        shadowOffset = 3.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LottieAnimation(
+                composition = composition,
+                progress = { progress },
+                dynamicProperties = dynamicProperties,
+                modifier = Modifier.size(144.dp)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "MADE WITH PRECISION IN SRI LANKA",
+                    style = MaterialTheme.typography.labelSmall.monoTabular().copy(
+                        letterSpacing = 1.1.sp
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Icon(
+                    imageVector = Icons.Rounded.Favorite,
+                    contentDescription = null,
+                    tint = pulseColors.coral,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = pulseColors.puttyWell,
+                border = BorderStroke(1.dp, pulseColors.borderInk.copy(alpha = 0.55f))
+            ) {
+                Text(
+                    text = versionLabel,
+                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                )
+            }
+        }
     }
 }
