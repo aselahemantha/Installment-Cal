@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -71,13 +73,20 @@ enum class MainTab(
 
 @Composable
 fun PulseTabTopBar(
+    greetingLabel: String,
+    userName: String,
     pendingReviewCount: Int,
+    onProfileClick: () -> Unit,
+    onSearchClick: () -> Unit,
     onCardsClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pulseColors = PulseTheme.colors
+    val displayName = userName.ifBlank { "Overview" }
+    val avatarInitial = userName.firstOrNull()?.uppercase() ?: "T"
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -95,57 +104,102 @@ fun PulseTabTopBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onProfileClick)
+                    .padding(vertical = 2.dp)
             ) {
-                PulseLogo(size = 36.dp)
+                Box(contentAlignment = Alignment.Center) {
+                    TactileIconSquare(
+                        containerColor = pulseColors.yellow,
+                        size = 38.dp,
+                        cornerRadius = 11.dp,
+                        shadowOffset = 2.dp
+                    ) {
+                        Text(
+                            text = avatarInitial,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = pulseColors.borderInk
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .align(Alignment.BottomEnd)
+                            .clip(CircleShape)
+                            .background(pulseColors.sage)
+                            .border(1.5.dp, pulseColors.borderInk, CircleShape)
+                    )
+                }
+
                 Column {
                     Text(
-                        text = "Tranche",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = greetingLabel.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.sp,
+                            letterSpacing = 0.8.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "EMI MANAGER",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
-                            letterSpacing = 1.2.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                TactileIconSquare(
+                    containerColor = pulseColors.blueSoft,
+                    size = 36.dp,
+                    cornerRadius = 11.dp,
+                    onClick = onSearchClick
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Quick Search",
+                        tint = pulseColors.borderInk,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
                 TactileButton(
                     onClick = onCardsClick,
-                    containerColor = pulseColors.lavenderSoft,
+                    containerColor = pulseColors.lavender,
                     contentColor = pulseColors.borderInk,
                     shadowOffset = 2.dp,
-                    cornerRadius = 12.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
+                    cornerRadius = 11.dp,
+                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 7.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CreditCard,
                         contentDescription = "Cards",
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
-                    Spacer(modifier = Modifier.width(5.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Cards",
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
                 TactileIconSquare(
                     containerColor = pulseColors.cardSurface,
-                    size = 38.dp,
-                    cornerRadius = 12.dp,
+                    size = 36.dp,
+                    cornerRadius = 11.dp,
                     onClick = onNotificationsClick
                 ) {
                     BadgedBox(
@@ -166,23 +220,23 @@ fun PulseTabTopBar(
                         Icon(
                             imageVector = Icons.Outlined.Notifications,
                             contentDescription = "Review Queue & Alerts",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp)
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
                 TactileIconSquare(
-                    containerColor = pulseColors.coralSoft,
-                    size = 38.dp,
-                    cornerRadius = 12.dp,
+                    containerColor = pulseColors.coral,
+                    size = 36.dp,
+                    cornerRadius = 11.dp,
                     onClick = onSettingsClick
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = "Settings",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
+                        tint = pulseColors.borderInk,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

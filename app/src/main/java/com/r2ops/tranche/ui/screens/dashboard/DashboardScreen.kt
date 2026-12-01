@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,9 +74,7 @@ fun DashboardScreen(
     onOpenCards: () -> Unit,
     onAddCard: () -> Unit,
     onAddPlan: () -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenPlansTab: () -> Unit,
-    onOpenSearchPlans: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pulseColors = PulseTheme.colors
@@ -100,78 +96,6 @@ fun DashboardScreen(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Greeting Bar
-        item(key = "greeting") {
-            val displayName = state.userName.ifBlank { "Overview" }
-            val avatarInitial = state.userName.firstOrNull()?.uppercase() ?: "T"
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(onClick = onOpenSettings)
-                        .padding(end = 6.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        TactileIconSquare(
-                            containerColor = pulseColors.yellow,
-                            size = 46.dp,
-                            cornerRadius = 14.dp,
-                            shadowOffset = 2.dp
-                        ) {
-                            Text(
-                                text = avatarInitial,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = pulseColors.borderInk
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .align(Alignment.BottomEnd)
-                                .clip(CircleShape)
-                                .background(pulseColors.sage)
-                                .border(1.5.dp, pulseColors.borderInk, CircleShape)
-                        )
-                    }
-
-                    Column {
-                        Text(
-                            text = state.greetingLabel.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                TactileIconSquare(
-                    containerColor = pulseColors.cardSurface,
-                    size = 40.dp,
-                    cornerRadius = 14.dp,
-                    onClick = onOpenSearchPlans
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = "Quick Search",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-
         // Animated Review Queue Alert Banner (Butter Yellow Tactile Card)
         item(key = "review_banner") {
             AnimatedVisibility(

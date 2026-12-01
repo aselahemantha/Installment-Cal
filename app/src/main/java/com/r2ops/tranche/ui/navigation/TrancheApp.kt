@@ -191,8 +191,24 @@ fun TrancheApp(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             if (currentTab != null) {
+                val hour = java.time.LocalTime.now().hour
+                val greetingLabel = when {
+                    hour < 12 -> "Good Morning"
+                    hour < 17 -> "Good Afternoon"
+                    else -> "Good Evening"
+                }
                 PulseTabTopBar(
+                    greetingLabel = greetingLabel,
+                    userName = prefs.userName,
                     pendingReviewCount = pendingReviewCount,
+                    onProfileClick = { navController.navigate(SettingsRoute) },
+                    onSearchClick = {
+                        navController.navigate(PlansRoute) {
+                            popUpTo(DashboardRoute) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                     onCardsClick = { navController.navigate(CardsRoute) },
                     onNotificationsClick = { navController.navigate(ReviewQueueRoute) },
                     onSettingsClick = { navController.navigate(SettingsRoute) }
@@ -288,15 +304,7 @@ fun TrancheApp(
                         onOpenCards = { navController.navigate(CardsRoute) },
                         onAddCard = { navController.navigate(AddEditCardRoute()) },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
-                        onOpenSettings = { navController.navigate(SettingsRoute) },
                         onOpenPlansTab = {
-                            navController.navigate(PlansRoute) {
-                                popUpTo(DashboardRoute) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        onOpenSearchPlans = {
                             navController.navigate(PlansRoute) {
                                 popUpTo(DashboardRoute) { saveState = true }
                                 launchSingleTop = true

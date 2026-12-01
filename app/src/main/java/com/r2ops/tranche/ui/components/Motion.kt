@@ -363,7 +363,7 @@ fun PulseEmptyStateCard(
     val pulseColors = PulseTheme.colors
     TactileCard(
         modifier = modifier.fillMaxWidth(),
-        containerColor = pulseColors.creamCard,
+        containerColor = pulseColors.cardSurface,
         borderWidth = 2.dp,
         shadowOffset = 3.dp,
         cornerRadius = 20.dp
@@ -423,11 +423,14 @@ fun PulseEmptyStateCard(
                     onClick = onPrimaryAction,
                     containerColor = pulseColors.yellow,
                     contentColor = pulseColors.borderInk,
+                    borderWidth = 1.8.dp,
+                    shadowOffset = 3.dp,
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                 ) {
                     Text(
                         text = primaryActionLabel,
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
