@@ -27,8 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -75,6 +77,8 @@ import com.r2ops.tranche.ui.screens.plans.PlansViewModel
 import com.r2ops.tranche.ui.screens.settings.MessageDisclosureScreen
 import com.r2ops.tranche.ui.screens.settings.SettingsScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -103,11 +107,48 @@ fun TrancheApp(
         else -> null
     }
 
-    val allMessages by container.repository.detectedMessagesFlow.collectAsStateWithLifecycle(emptyList())
-    val allCards by container.repository.cardsFlow.collectAsStateWithLifecycle(emptyList())
-    val allPlansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(emptyList())
-    val cardSummaries by container.repository.cardsWithSummaryFlow.collectAsStateWithLifecycle(emptyList())
-    val pendingReviewCount = allMessages.count { it.reviewStatus == ReviewStatus.PENDING }
+    val pendingReviewCount by remember(container) {
+        container.repository.detectedMessagesFlow
+            .map { list -> list.count { it.reviewStatus == ReviewStatus.PENDING } }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(0)
+
+    val greetingLabel = remember {
+        val hour = java.time.LocalTime.now().hour
+        when {
+            hour < 12 -> "Good Morning"
+            hour < 17 -> "Good Afternoon"
+            else -> "Good Evening"
+        }
+    }
+
+    // Hoist the 4 tab ViewModels so bottom-nav switches reuse warm state immediately
+    val dashboardVm: DashboardViewModel = viewModel(
+        factory = DashboardViewModel.factory(
+            container.repository,
+            container.preferencesRepository
+        )
+    )
+    val plansVm: PlansViewModel = viewModel(
+        factory = PlansViewModel.factory(
+            container.repository,
+            container.preferencesRepository
+        )
+    )
+    val calendarVm: CalendarViewModel = viewModel(
+        factory = CalendarViewModel.factory(
+            container.repository,
+            container.preferencesRepository
+        )
+    )
+    val insightsVm: InsightsViewModel = viewModel(
+        factory = InsightsViewModel.factory(
+            container.repository,
+            container.preferencesRepository
+        )
+    )
+
+    var lastTabTopPadding by remember { mutableStateOf(0.dp) }
 
     // Backup / Export state
     var pendingBackupPassword by remember { mutableStateOf<String?>(null) }
@@ -191,12 +232,6 @@ fun TrancheApp(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             if (currentTab != null) {
-                val hour = java.time.LocalTime.now().hour
-                val greetingLabel = when {
-                    hour < 12 -> "Good Morning"
-                    hour < 17 -> "Good Afternoon"
-                    else -> "Good Evening"
-                }
                 PulseTabTopBar(
                     greetingLabel = greetingLabel,
                     userName = prefs.userName,
@@ -238,8 +273,8 @@ fun TrancheApp(
         floatingActionButton = {
             AnimatedVisibility(
                 visible = currentTab == MainTab.DASHBOARD || currentTab == MainTab.PLANS || currentTab == MainTab.CALENDAR,
-                enter = scaleIn(tween(200)) + fadeIn(tween(200)),
-                exit = scaleOut(tween(150)) + fadeOut(tween(150))
+                enter = scaleIn(tween(140)) + fadeIn(tween(140)),
+                exit = scaleOut(tween(100)) + fadeOut(tween(100))
             ) {
                 PulseAddPlanFab(
                     onClick = { navController.navigate(AddEditPlanRoute()) }
@@ -247,25 +282,31 @@ fun TrancheApp(
             }
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(if (currentTab != null) innerPadding else androidx.compose.foundation.layout.PaddingValues(0.dp))
-        ) {
+        val tabTopPadding = if (currentTab != null) {
+            val topPad = innerPadding.calculateTopPadding()
+            if (topPad > 0.dp && topPad != lastTabTopPadding) {
+                SideEffect { lastTabTopPadding = topPad }
+            }
+            topPad
+        } else {
+            lastTabTopPadding
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
                 enterTransition = {
-                    fadeIn(tween(220)) + slideInHorizontally(tween(240)) { it / 12 }
+                    fadeIn(tween(140)) + slideInHorizontally(tween(160)) { it / 16 }
                 },
                 exitTransition = {
-                    fadeOut(tween(180))
+                    fadeOut(tween(100))
                 },
                 popEnterTransition = {
-                    fadeIn(tween(220)) + slideInHorizontally(tween(240)) { -it / 12 }
+                    fadeIn(tween(130))
                 },
                 popExitTransition = {
-                    fadeOut(tween(180)) + slideOutHorizontally(tween(220)) { it / 10 }
+                    fadeOut(tween(110)) + slideOutHorizontally(tween(140)) { it / 14 }
                 }
             ) {
                 composable<OnboardingRoute> {
@@ -285,20 +326,14 @@ fun TrancheApp(
                 }
 
                 composable<DashboardRoute>(
-                    enterTransition = { fadeIn(tween(200)) },
-                    exitTransition = { fadeOut(tween(160)) }
+                    enterTransition = { fadeIn(tween(90)) },
+                    exitTransition = { fadeOut(tween(70)) }
                 ) {
-                    val vm: DashboardViewModel = viewModel(
-                        factory = DashboardViewModel.factory(
-                            container.repository,
-                            container.preferencesRepository
-                        )
-                    )
-                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    val uiState by dashboardVm.uiState.collectAsStateWithLifecycle()
                     DashboardScreen(
                         state = uiState,
                         onOpenReviewQueue = { navController.navigate(ReviewQueueRoute) },
-                        onDismissAlerts = { vm.dismissPendingAlerts() },
+                        onDismissAlerts = { dashboardVm.dismissPendingAlerts() },
                         onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
                         onOpenCardDetail = { cardId -> navController.navigate(CardDetailRoute(cardId)) },
                         onOpenCards = { navController.navigate(CardsRoute) },
@@ -310,83 +345,69 @@ fun TrancheApp(
                                 launchSingleTop = true
                                 restoreState = true
                             }
-                        }
+                        },
+                        modifier = Modifier.padding(top = tabTopPadding)
                     )
                 }
 
                 composable<PlansRoute>(
-                    enterTransition = { fadeIn(tween(200)) },
-                    exitTransition = { fadeOut(tween(160)) }
+                    enterTransition = { fadeIn(tween(90)) },
+                    exitTransition = { fadeOut(tween(70)) }
                 ) {
-                    val vm: PlansViewModel = viewModel(
-                        factory = PlansViewModel.factory(
-                            container.repository,
-                            container.preferencesRepository
-                        )
-                    )
-                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    val uiState by plansVm.uiState.collectAsStateWithLifecycle()
                     PlansScreen(
                         state = uiState,
-                        onSearchChange = vm::updateSearch,
-                        onSelectPrimaryFilter = vm::selectPrimaryFilter,
-                        onSelectCard = vm::selectCard,
-                        onSelectCategory = vm::selectCategory,
-                        onToggleZeroApr = vm::toggleZeroAprOnly,
-                        onCycleSort = vm::cycleSortMode,
-                        onClearFilters = vm::clearAllFilters,
+                        onSearchChange = plansVm::updateSearch,
+                        onSelectPrimaryFilter = plansVm::selectPrimaryFilter,
+                        onSelectCard = plansVm::selectCard,
+                        onSelectCategory = plansVm::selectCategory,
+                        onToggleZeroApr = plansVm::toggleZeroAprOnly,
+                        onCycleSort = plansVm::cycleSortMode,
+                        onClearFilters = plansVm::clearAllFilters,
                         onExportCsv = { csvExportLauncher.launch("tranche_plans.csv") },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
-                        onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) }
+                        onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
+                        modifier = Modifier.padding(top = tabTopPadding)
                     )
                 }
 
                 composable<CalendarRoute>(
-                    enterTransition = { fadeIn(tween(200)) },
-                    exitTransition = { fadeOut(tween(160)) }
+                    enterTransition = { fadeIn(tween(90)) },
+                    exitTransition = { fadeOut(tween(70)) }
                 ) {
-                    val vm: CalendarViewModel = viewModel(
-                        factory = CalendarViewModel.factory(
-                            container.repository,
-                            container.preferencesRepository
-                        )
-                    )
-                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    val uiState by calendarVm.uiState.collectAsStateWithLifecycle()
                     CalendarScreen(
                         state = uiState,
-                        onPreviousMonth = vm::previousMonth,
-                        onNextMonth = vm::nextMonth,
-                        onJumpToToday = vm::jumpToToday,
-                        onSelectCard = vm::selectCard,
-                        onSelectDate = vm::selectDate,
+                        onPreviousMonth = calendarVm::previousMonth,
+                        onNextMonth = calendarVm::nextMonth,
+                        onJumpToToday = calendarVm::jumpToToday,
+                        onSelectCard = calendarVm::selectCard,
+                        onSelectDate = calendarVm::selectDate,
                         onExportCsv = { csvExportLauncher.launch("tranche_schedule.csv") },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
-                        onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) }
+                        onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
+                        modifier = Modifier.padding(top = tabTopPadding)
                     )
                 }
 
                 composable<InsightsRoute>(
-                    enterTransition = { fadeIn(tween(200)) },
-                    exitTransition = { fadeOut(tween(160)) }
+                    enterTransition = { fadeIn(tween(90)) },
+                    exitTransition = { fadeOut(tween(70)) }
                 ) {
-                    val vm: InsightsViewModel = viewModel(
-                        factory = InsightsViewModel.factory(
-                            container.repository,
-                            container.preferencesRepository
-                        )
-                    )
-                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    val uiState by insightsVm.uiState.collectAsStateWithLifecycle()
                     InsightsScreen(
                         state = uiState,
-                        onSelectCategoryRange = vm::setCategoryRangeMode,
+                        onSelectCategoryRange = insightsVm::setCategoryRangeMode,
                         onOpenCards = { navController.navigate(CardsRoute) },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
                         onExecuteForeclosure = { selected ->
-                            vm.executeForeclosure(selected) {
+                            insightsVm.executeForeclosure(selected) {
                                 scope.launch {
                                     snackbarHostState.showSnackbar("Selected plans settled early")
                                 }
                             }
-                        }
+                        },
+                        modifier = Modifier.padding(top = tabTopPadding)
                     )
                 }
 
@@ -450,6 +471,7 @@ fun TrancheApp(
                             container.preferencesRepository
                         )
                     )
+                    val allCards by container.repository.cardsFlow.collectAsStateWithLifecycle(emptyList())
                     val existing = allCards.firstOrNull { it.id == route.cardId }
                     AddEditCardScreen(
                         existingCard = existing,
@@ -470,6 +492,7 @@ fun TrancheApp(
 
                 composable<PlanDetailRoute> { entry ->
                     val route = entry.toRoute<PlanDetailRoute>()
+                    val allPlansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(emptyList())
                     val pwd = allPlansWithDetails.firstOrNull { it.plan.id == route.planId }
                     PlanDetailScreen(
                         planWithDetails = pwd,
@@ -498,6 +521,8 @@ fun TrancheApp(
 
                 composable<AddEditPlanRoute> { entry ->
                     val route = entry.toRoute<AddEditPlanRoute>()
+                    val allPlansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(emptyList())
+                    val allCards by container.repository.cardsFlow.collectAsStateWithLifecycle(emptyList())
                     val existing = allPlansWithDetails.firstOrNull { it.plan.id == route.planId }?.plan
                     AddEditPlanScreen(
                         existingPlan = existing,
@@ -518,6 +543,9 @@ fun TrancheApp(
                 }
 
                 composable<ReviewQueueRoute> {
+                    val allMessages by container.repository.detectedMessagesFlow.collectAsStateWithLifecycle(emptyList())
+                    val allPlansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(emptyList())
+                    val allCards by container.repository.cardsFlow.collectAsStateWithLifecycle(emptyList())
                     val activePlans = allPlansWithDetails.filter { it.plan.status == PlanStatus.ACTIVE }
                     ReviewQueueScreen(
                         messages = allMessages,
@@ -564,6 +592,7 @@ fun TrancheApp(
 
                 composable<TeachParserRoute> { entry ->
                     val route = entry.toRoute<TeachParserRoute>()
+                    val allMessages by container.repository.detectedMessagesFlow.collectAsStateWithLifecycle(emptyList())
                     val message = allMessages.firstOrNull { it.id == route.messageId }
                     TeachParserScreen(
                         message = message,
@@ -580,7 +609,9 @@ fun TrancheApp(
                 }
 
                 composable<SettingsRoute> {
-                    val listenerGranted = BankNotificationListenerService.isEnabled(context)
+                    val listenerGranted by produceState(initialValue = false, context) {
+                        value = withContext(Dispatchers.IO) { BankNotificationListenerService.isEnabled(context) }
+                    }
                     SettingsScreen(
                         prefs = prefs,
                         listenerPermissionGranted = listenerGranted,
@@ -638,7 +669,9 @@ fun TrancheApp(
                 }
 
                 composable<MessageDisclosureRoute> {
-                    val listenerGranted = BankNotificationListenerService.isEnabled(context)
+                    val listenerGranted by produceState(initialValue = false, context) {
+                        value = withContext(Dispatchers.IO) { BankNotificationListenerService.isEnabled(context) }
+                    }
                     MessageDisclosureScreen(
                         autoDetectionEnabled = prefs.autoDetectionEnabled,
                         listenerPermissionGranted = listenerGranted,

@@ -347,7 +347,7 @@ fun PulseBottomNavBar(
                         val selected = tab == currentTab
                         val itemBg by animateColorAsState(
                             targetValue = if (selected) pulseColors.yellow else Color.Transparent,
-                            animationSpec = tween(220),
+                            animationSpec = tween(110),
                             label = "dock_tab_bg"
                         )
                         val tabShape = RoundedCornerShape(16.dp)
