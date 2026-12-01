@@ -4,10 +4,8 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,16 +43,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.r2ops.tranche.R
 import com.r2ops.tranche.ui.components.AnimatedEntrance
+import com.r2ops.tranche.ui.components.IntroFeatureThumbnail
+import com.r2ops.tranche.ui.components.IntroIllustration
+import com.r2ops.tranche.ui.components.IntroIllustrationView
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.theme.PulseTheme
@@ -63,7 +61,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
 private data class IntroFeatureSpec(
-    @param:DrawableRes val imageRes: Int,
+    val illustration: IntroIllustration,
     val title: String,
     val description: String
 )
@@ -83,32 +81,32 @@ fun OnboardingScreen(
     val features = remember {
         listOf(
             IntroFeatureSpec(
-                imageRes = R.drawable.intro_sms_detection,
+                illustration = IntroIllustration.SMS_DETECTION,
                 title = "Automatic SMS Detection",
                 description = "Extract plans instantly without bank credentials"
             ),
             IntroFeatureSpec(
-                imageRes = R.drawable.intro_payoff_timeline,
+                illustration = IntroIllustration.PAYOFF_TIMELINE,
                 title = "Visual Payoff Timelines",
                 description = "Modular pulse progress for each billing cycle"
             ),
             IntroFeatureSpec(
-                imageRes = R.drawable.intro_privacy,
+                illustration = IntroIllustration.PRIVACY,
                 title = "100% On-Device Privacy",
                 description = "Offline storage, zero remote analytics tracking"
             )
         )
     }
 
-    val carouselDrawables = remember {
+    val carouselSlides = remember {
         listOf(
-            R.drawable.intro_hero,
-            R.drawable.intro_payoff_timeline,
-            R.drawable.intro_privacy
+            IntroIllustration.HERO,
+            IntroIllustration.PAYOFF_TIMELINE,
+            IntroIllustration.PRIVACY
         )
     }
 
-    val pagerState = rememberPagerState(pageCount = { carouselDrawables.size })
+    val pagerState = rememberPagerState(pageCount = { carouselSlides.size })
     val scope = rememberCoroutineScope()
 
     Surface(
@@ -134,7 +132,7 @@ fun OnboardingScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    repeat(carouselDrawables.size) { index ->
+                    repeat(carouselSlides.size) { index ->
                         val isActive = index == pagerState.currentPage
                         val dotWidth by animateDpAsState(
                             targetValue = if (isActive) 30.dp else 10.dp,
@@ -215,10 +213,8 @@ fun OnboardingScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = carouselDrawables[page]),
-                            contentDescription = features[page].title,
-                            contentScale = ContentScale.Fit,
+                        IntroIllustrationView(
+                            type = carouselSlides[page],
                             modifier = Modifier.size(228.dp)
                         )
                     }
@@ -270,7 +266,7 @@ fun OnboardingScreen(
                 features.forEachIndexed { idx, spec ->
                     AnimatedEntrance(index = idx + 2) {
                         IntroFeatureCard(
-                            imageRes = spec.imageRes,
+                            illustration = spec.illustration,
                             title = spec.title,
                             description = spec.description,
                             isSelected = pagerState.currentPage == idx,
@@ -346,7 +342,7 @@ fun OnboardingScreen(
 
 @Composable
 private fun IntroFeatureCard(
-    @DrawableRes imageRes: Int,
+    illustration: IntroIllustration,
     title: String,
     description: String,
     isSelected: Boolean,
@@ -376,13 +372,11 @@ private fun IntroFeatureCard(
                     .border(1.5.dp, pulseColors.outlineInk, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = imageRes),
-                    contentDescription = title,
-                    contentScale = ContentScale.Fit,
+                IntroFeatureThumbnail(
+                    type = illustration,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(3.dp)
+                        .padding(5.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {

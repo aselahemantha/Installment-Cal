@@ -49,11 +49,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
+import com.r2ops.tranche.ui.components.DashboardLoadingSkeleton
+import com.r2ops.tranche.ui.components.IntroHeroIllustration
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.SegmentedCardBreakdownBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
@@ -96,6 +97,13 @@ fun DashboardScreen(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (state.isLoading) {
+            item(key = "dashboard_loading") {
+                DashboardLoadingSkeleton()
+            }
+            return@LazyColumn
+        }
+
         // Animated Review Queue Alert Banner (Butter Yellow Tactile Card)
         item(key = "review_banner") {
             AnimatedVisibility(
@@ -218,7 +226,7 @@ fun DashboardScreen(
                     onPrimaryAction = onAddCard,
                     secondaryActionLabel = "Paste Bank SMS",
                     onSecondaryAction = onOpenReviewQueue,
-                    illustrationRes = R.drawable.intro_hero
+                    illustration = { IntroHeroIllustration(modifier = Modifier.size(172.dp)) }
                 )
             }
         } else if (!state.isLoading && state.heroPlan == null) {
@@ -231,7 +239,7 @@ fun DashboardScreen(
                     onPrimaryAction = onAddPlan,
                     secondaryActionLabel = "Manage Cards",
                     onSecondaryAction = onOpenCards,
-                    illustrationRes = R.drawable.intro_hero
+                    illustration = { IntroHeroIllustration(modifier = Modifier.size(172.dp)) }
                 )
             }
         }

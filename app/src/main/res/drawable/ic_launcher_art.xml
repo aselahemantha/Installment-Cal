@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <!-- Outer cream rounded square -->
+    <path
+        android:fillColor="#F4EFE6"
+        android:pathData="M 44,0 L 156,0 Q 200,0 200,44 L 200,156 Q 200,200 156,200 L 44,200 Q 0,200 0,156 L 0,44 Q 0,0 44,0 Z" />
+
+    <!-- Outer dark ink frame -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 44,8 L 156,8 Q 192,8 192,44 L 192,156 Q 192,192 156,192 L 44,192 Q 8,192 8,156 L 8,44 Q 8,8 44,8 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="6" />
+
+    <!-- Card bottom shadow -->
+    <path
+        android:fillColor="#1F1C1A"
+        android:pathData="M 36,28 L 164,28 Q 180,28 180,44 L 180,104 Q 180,120 164,120 L 36,120 Q 20,120 20,104 L 20,44 Q 20,28 36,28 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="5.5" />
+
+    <!-- Card white body -->
+    <path
+        android:fillColor="#FFFDF9"
+        android:pathData="M 36,22 L 164,22 Q 180,22 180,38 L 180,98 Q 180,114 164,114 L 36,114 Q 20,114 20,98 L 20,38 Q 20,22 36,22 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="5.5" />
+
+    <!-- Yellow EMV chip -->
+    <path
+        android:fillColor="#F5C833"
+        android:pathData="M 42,36 L 62,36 Q 68,36 68,42 L 68,54 Q 68,60 62,60 L 42,60 Q 36,60 36,54 L 36,42 Q 36,36 42,36 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4" />
+
+    <!-- EMV chip grid dividers -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 47,36 L 47,60 M 57,36 L 57,60 M 36,48 L 68,48"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="3" />
+
+    <!-- Contactless symbol dot -->
+    <path
+        android:fillColor="#1F1C1A"
+        android:pathData="M 79.5,48 a 2.5,2.5 0 1,0 5,0 a 2.5,2.5 0 1,0 -5,0" />
+
+    <!-- Contactless symbol arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 88,42 Q 92.5,48 88,54 M 94,38 Q 100.5,48 94,58"
+        android:strokeColor="#1F1C1A"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.5" />
+
+    <!-- Brand circles: left coral, right blue -->
+    <path
+        android:fillColor="#E6635E"
+        android:pathData="M 123,48 a 13,13 0 1,0 26,0 a 13,13 0 1,0 -26,0"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <path
+        android:fillColor="#688EC4"
+        android:pathData="M 139,48 a 13,13 0 1,0 26,0 a 13,13 0 1,0 -26,0"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <!-- Magnetic stripe -->
+    <path
+        android:fillColor="#1F1C1A"
+        android:pathData="M 20,72 L 180,72 L 180,86 L 20,86 Z" />
+
+    <!-- Green pill badge -->
+    <path
+        android:fillColor="#7EC899"
+        android:pathData="M 138,93 L 156,93 Q 162,93 162,99 Q 162,105 156,105 L 138,105 Q 132,105 132,99 Q 132,93 138,93 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="3.5" />
+
+    <!-- Green pill center dot -->
+    <path
+        android:fillColor="#1F1C1A"
+        android:pathData="M 144.5,99 a 2.5,2.5 0 1,0 5,0 a 2.5,2.5 0 1,0 -5,0" />
+
+    <!-- Left button shadow -->
+    <path
+        android:fillColor="#1F1C1A"
+        android:pathData="M 32,139 L 55,139 Q 67,139 67,151 L 67,165 Q 67,177 55,177 L 32,177 Q 20,177 20,165 L 20,151 Q 20,139 32,139 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <!-- Left button coral body -->
+    <path
+        android:fillColor="#E6635E"
+        android:pathData="M 32,134 L 55,134 Q 67,134 67,146 L 67,160 Q 67,172 55,172 L 32,172 Q 20,172 20,160 L 20,146 Q 20,134 32,134 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <!-- Left button white checkmark -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 34,154 L 40.5,160.5 L 53,146.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="5" />
+
+    <!-- Center button shadow -->
+    <path
+        android:fillColor="#1F1C1A"
+        android:pathData="M 88,137 L 112,137 Q 124,137 124,149 L 124,165 Q 124,177 112,177 L 88,177 Q 76,177 76,165 L 76,149 Q 76,137 88,137 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <!-- Center button yellow body -->
+    <path
+        android:fillColor="#F5C833"
+        android:pathData="M 88,132 L 112,132 Q 124,132 124,144 L 124,160 Q 124,172 112,172 L 88,172 Q 76,172 76,160 L 76,144 Q 76,132 88,132 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <!-- Center button dark lightning bolt -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 103,140 L 94,152 L 106,152 L 97,164"
+        android:strokeColor="#1F1C1A"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.5" />
+
+    <!-- Right button shadow -->
+    <path
+        android:fillColor="#1F1C1A"
+        android:pathData="M 145,139 L 168,139 Q 180,139 180,151 L 180,165 Q 180,177 168,177 L 145,177 Q 133,177 133,165 L 133,151 Q 133,139 145,139 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <!-- Right button blue body -->
+    <path
+        android:fillColor="#688EC4"
+        android:pathData="M 145,134 L 168,134 Q 180,134 180,146 L 180,160 Q 180,172 168,172 L 145,172 Q 133,172 133,160 L 133,146 Q 133,134 145,134 Z"
+        android:strokeColor="#1F1C1A"
+        android:strokeWidth="4.5" />
+
+    <!-- Right button three white dots -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 143.5,153 a 3.5,3.5 0 1,0 7,0 a 3.5,3.5 0 1,0 -7,0 M 153,153 a 3.5,3.5 0 1,0 7,0 a 3.5,3.5 0 1,0 -7,0 M 162.5,153 a 3.5,3.5 0 1,0 7,0 a 3.5,3.5 0 1,0 -7,0" />
+</vector>
