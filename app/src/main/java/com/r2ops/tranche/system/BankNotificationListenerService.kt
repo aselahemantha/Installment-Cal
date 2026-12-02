@@ -38,6 +38,7 @@ class BankNotificationListenerService : NotificationListenerService() {
         val financialHints = listOf(
             "installment", "emi", "epp", "plan it", "my chase plan",
             "card", "ending", "deduct", "statement", "payment",
+            "converted", "split", "lkr", "rs.",
             "chase", "citi", "amex", "visa", "mastercard"
         )
         val lower = combined.lowercase()
@@ -45,33 +46,35 @@ class BankNotificationListenerService : NotificationListenerService() {
 
         val app = applicationContext as? TrancheApplication ?: return
         scope.launch {
-            val prefs = app.container.preferencesRepository.preferencesFlow.first()
-            if (!prefs.autoDetectionEnabled) return@launch
+            runCatching {
+                val prefs = app.container.preferencesRepository.preferencesFlow.first()
+                if (!prefs.autoDetectionEnabled) return@launch
 
-            val sender = title.ifBlank { pkg.substringAfterLast('.') }
-            val result = app.container.repository.ingestMessage(
-                source = MessageSource.NOTIFICATION,
-                sender = sender,
-                body = text.ifBlank { combined },
-                receivedAt = Instant.ofEpochMilli(sbn.postTime)
-            )
+                val sender = title.ifBlank { pkg.substringAfterLast('.') }
+                val result = app.container.repository.ingestMessage(
+                    source = MessageSource.NOTIFICATION,
+                    sender = sender,
+                    body = text.ifBlank { combined },
+                    receivedAt = Instant.ofEpochMilli(sbn.postTime)
+                )
 
-            if (result.reviewStatus == ReviewStatus.PENDING) {
-                NotificationHelper.postNotification(
-                    context = applicationContext,
-                    channelId = NotificationHelper.CHANNEL_ALERTS,
-                    notificationId = 4000 + result.id.toInt(),
-                    title = "Review detected bank message",
-                    body = "Tap to confirm ${result.sender} message for card ${result.extractedLast4 ?: "----"}."
-                )
-            } else if (result.reviewStatus == ReviewStatus.AUTO_MATCHED) {
-                NotificationHelper.postNotification(
-                    context = applicationContext,
-                    channelId = NotificationHelper.CHANNEL_DETECTED,
-                    notificationId = 5000 + result.id.toInt(),
-                    title = "Installment deduction matched",
-                    body = "Matched ${result.sender} alert automatically."
-                )
+                if (result.reviewStatus == ReviewStatus.PENDING) {
+                    NotificationHelper.postNotification(
+                        context = applicationContext,
+                        channelId = NotificationHelper.CHANNEL_ALERTS,
+                        notificationId = 4000 + result.id.toInt(),
+                        title = "Review detected bank message",
+                        body = "Tap to confirm ${result.sender} message for card ${result.extractedLast4 ?: "----"}."
+                    )
+                } else if (result.reviewStatus == ReviewStatus.AUTO_MATCHED) {
+                    NotificationHelper.postNotification(
+                        context = applicationContext,
+                        channelId = NotificationHelper.CHANNEL_DETECTED,
+                        notificationId = 5000 + result.id.toInt(),
+                        title = "Installment deduction matched",
+                        body = "Matched ${result.sender} alert automatically."
+                    )
+                }
             }
         }
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import java.nio.ByteBuffer
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -19,20 +20,118 @@ class KeystorePassphraseProvider(private val context: Context) {
     companion object {
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "tranche_db_key"
+        private const val DB_NAME = "tranche_encrypted.db"
         private const val PREFS_NAME = "tranche_keystore_prefs"
         private const val PREF_ENC_PASSPHRASE = "enc_db_passphrase"
         private const val PREF_PASSPHRASE_IV = "enc_db_passphrase_iv"
         private const val GCM_TAG_LENGTH_BITS = 128
-        private const val PBKDF2_ITERATIONS = 65_536
+        private const val GCM_TAG_BYTES = 16
+        private const val SALT_BYTES = 16
+        private const val IV_BYTES = 12
+        private const val BACKUP_MAGIC = "TRB2"
+        private const val LEGACY_PBKDF2_ITERATIONS = 65_536
+        private const val BACKUP_PBKDF2_ITERATIONS = 210_000
+        private const val MIN_PBKDF2_ITERATIONS = 10_000
+        private const val MAX_PBKDF2_ITERATIONS = 1_000_000
+
+        /**
+         * Encrypts backup JSON using PBKDF2WithHmacSHA256 + AES-256-GCM.
+         * Output layout (TRB2):
+         * [4B magic "TRB2"][4B big-endian iterations][16B salt][12B IV][ciphertext + 16B GCM tag]
+         */
+        fun encryptBackupPayload(plainJson: String, password: String): ByteArray {
+            require(password.isNotEmpty()) { "Backup password must not be empty" }
+            val random = SecureRandom()
+            val salt = ByteArray(SALT_BYTES).also { random.nextBytes(it) }
+            val iv = ByteArray(IV_BYTES).also { random.nextBytes(it) }
+            val secretKey = deriveBackupKey(password, salt, BACKUP_PBKDF2_ITERATIONS)
+
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+            val ciphertext = cipher.doFinal(plainJson.toByteArray(Charsets.UTF_8))
+
+            return ByteBuffer.allocate(4 + 4 + SALT_BYTES + IV_BYTES + ciphertext.size)
+                .put(BACKUP_MAGIC.toByteArray(Charsets.US_ASCII))
+                .putInt(BACKUP_PBKDF2_ITERATIONS)
+                .put(salt)
+                .put(iv)
+                .put(ciphertext)
+                .array()
+        }
+
+        /**
+         * Decrypts a TRB2 backup payload or transparently falls back to legacy v1 backups
+         * ([16B salt][12B IV][ciphertext + 16B GCM tag] with 65,536 PBKDF2 iterations).
+         */
+        fun decryptBackupPayload(payload: ByteArray, password: String): String {
+            require(password.isNotEmpty()) { "Backup password must not be empty" }
+
+            val isTrb2 = payload.size >= 4 &&
+                payload[0] == 'T'.code.toByte() &&
+                payload[1] == 'R'.code.toByte() &&
+                payload[2] == 'B'.code.toByte() &&
+                payload[3] == '2'.code.toByte()
+
+            val iterations: Int
+            val salt: ByteArray
+            val iv: ByteArray
+            val ciphertext: ByteArray
+
+            if (isTrb2) {
+                require(payload.size >= 4 + 4 + SALT_BYTES + IV_BYTES + GCM_TAG_BYTES) {
+                    "Invalid backup file"
+                }
+                iterations = ByteBuffer.wrap(payload, 4, 4).int
+                require(iterations in MIN_PBKDF2_ITERATIONS..MAX_PBKDF2_ITERATIONS) {
+                    "Unsupported backup parameters"
+                }
+                val saltOffset = 8
+                val ivOffset = saltOffset + SALT_BYTES
+                val cipherOffset = ivOffset + IV_BYTES
+                salt = payload.copyOfRange(saltOffset, ivOffset)
+                iv = payload.copyOfRange(ivOffset, cipherOffset)
+                ciphertext = payload.copyOfRange(cipherOffset, payload.size)
+            } else {
+                require(payload.size >= SALT_BYTES + IV_BYTES + GCM_TAG_BYTES) {
+                    "Invalid backup file"
+                }
+                iterations = LEGACY_PBKDF2_ITERATIONS
+                salt = payload.copyOfRange(0, SALT_BYTES)
+                iv = payload.copyOfRange(SALT_BYTES, SALT_BYTES + IV_BYTES)
+                ciphertext = payload.copyOfRange(SALT_BYTES + IV_BYTES, payload.size)
+            }
+
+            val secretKey = deriveBackupKey(password, salt, iterations)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+            val plainBytes = cipher.doFinal(ciphertext)
+            return String(plainBytes, Charsets.UTF_8)
+        }
+
+        private fun deriveBackupKey(password: String, salt: ByteArray, iterations: Int): SecretKeySpec {
+            val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
+            return try {
+                val bytes = factory.generateSecret(spec).encoded
+                try {
+                    SecretKeySpec(bytes, "AES")
+                } finally {
+                    bytes.fill(0)
+                }
+            } finally {
+                spec.clearPassword()
+            }
+        }
     }
 
+    @Synchronized
     fun getOrCreateDatabasePassphrase(): ByteArray {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val existingEnc = prefs.getString(PREF_ENC_PASSPHRASE, null)
         val existingIv = prefs.getString(PREF_PASSPHRASE_IV, null)
 
         if (existingEnc != null && existingIv != null) {
-            return runCatching {
+            return try {
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 val iv = Base64.decode(existingIv, Base64.NO_WRAP)
                 cipher.init(
@@ -41,7 +140,10 @@ class KeystorePassphraseProvider(private val context: Context) {
                     GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
                 )
                 cipher.doFinal(Base64.decode(existingEnc, Base64.NO_WRAP))
-            }.getOrElse {
+            } catch (err: Throwable) {
+                if (context.getDatabasePath(DB_NAME).exists()) {
+                    throw IllegalStateException("Unable to decrypt database passphrase from Android Keystore", err)
+                }
                 generateAndStorePassphrase(prefs)
             }
         }
@@ -59,7 +161,7 @@ class KeystorePassphraseProvider(private val context: Context) {
         prefs.edit()
             .putString(PREF_ENC_PASSPHRASE, Base64.encodeToString(encrypted, Base64.NO_WRAP))
             .putString(PREF_PASSPHRASE_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
-            .apply()
+            .commit()
 
         return rawPassphrase
     }
@@ -83,44 +185,9 @@ class KeystorePassphraseProvider(private val context: Context) {
         return keyGenerator.generateKey()
     }
 
-    /**
-     * Encrypts backup JSON using a user-supplied password (PBKDF2 + AES-256-GCM).
-     * Output layout: [16-byte salt][12-byte IV][ciphertext+tag]
-     */
-    fun encryptBackup(plainJson: String, password: String): ByteArray {
-        val random = SecureRandom()
-        val salt = ByteArray(16).also { random.nextBytes(it) }
-        val iv = ByteArray(12).also { random.nextBytes(it) }
-        val secretKey = deriveBackupKey(password, salt)
+    fun encryptBackup(plainJson: String, password: String): ByteArray =
+        encryptBackupPayload(plainJson, password)
 
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-        val ciphertext = cipher.doFinal(plainJson.toByteArray(Charsets.UTF_8))
-
-        return ByteArray(salt.size + iv.size + ciphertext.size).apply {
-            System.arraycopy(salt, 0, this, 0, salt.size)
-            System.arraycopy(iv, 0, this, salt.size, iv.size)
-            System.arraycopy(ciphertext, 0, this, salt.size + iv.size, ciphertext.size)
-        }
-    }
-
-    fun decryptBackup(payload: ByteArray, password: String): String {
-        require(payload.size > 28) { "Invalid backup file" }
-        val salt = payload.copyOfRange(0, 16)
-        val iv = payload.copyOfRange(16, 28)
-        val ciphertext = payload.copyOfRange(28, payload.size)
-        val secretKey = deriveBackupKey(password, salt)
-
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-        val plainBytes = cipher.doFinal(ciphertext)
-        return String(plainBytes, Charsets.UTF_8)
-    }
-
-    private fun deriveBackupKey(password: String, salt: ByteArray): SecretKeySpec {
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, 256)
-        val bytes = factory.generateSecret(spec).encoded
-        return SecretKeySpec(bytes, "AES")
-    }
+    fun decryptBackup(payload: ByteArray, password: String): String =
+        decryptBackupPayload(payload, password)
 }

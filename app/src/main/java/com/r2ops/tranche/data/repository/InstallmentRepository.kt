@@ -29,6 +29,7 @@ import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 @Serializable
 data class BackupSnapshot(
@@ -203,25 +204,46 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                 plan.id
             }
 
+            val freshSchedule = AmortizationCalculator.generateSchedule(plan.copy(id = planId))
             if (isNew) {
-                val schedule = AmortizationCalculator.generateSchedule(plan.copy(id = planId))
-                installmentDao.insertAll(schedule.map { it.toEntity() })
+                installmentDao.insertAll(freshSchedule.map { it.toEntity() })
             } else {
                 val existing = installmentDao.getByPlanId(planId).map { it.toDomain() }
-                if (existing.isEmpty() || existing.size != plan.tenureMonths) {
-                    val paidNumbers = existing.filter { it.status == InstallmentStatus.PAID }
+                val existingByNumber = existing.associateBy { it.number }
+                val scheduleChanged = existing.size != freshSchedule.size ||
+                    freshSchedule.any { fresh ->
+                        val old = existingByNumber[fresh.number]
+                        old == null || (
+                            old.status != InstallmentStatus.PAID &&
+                                (old.amount != fresh.amount || old.dueDate != fresh.dueDate)
+                            )
+                    }
+
+                if (scheduleChanged) {
+                    val paidByNumber = existing.filter { it.status == InstallmentStatus.PAID }
                         .associateBy { it.number }
                     installmentDao.deleteByPlanId(planId)
-                    val regenerated = AmortizationCalculator.generateSchedule(plan.copy(id = planId))
-                        .map { inst ->
-                            val oldPaid = paidNumbers[inst.number]
-                            if (oldPaid != null) {
-                                inst.copy(status = InstallmentStatus.PAID, paidDate = oldPaid.paidDate)
-                            } else {
-                                inst
-                            }
+                    val regenerated = freshSchedule.map { inst ->
+                        val oldPaid = paidByNumber[inst.number]
+                        if (oldPaid != null) {
+                            inst.copy(
+                                amount = oldPaid.amount,
+                                status = InstallmentStatus.PAID,
+                                paidDate = oldPaid.paidDate,
+                                matchedMessageId = oldPaid.matchedMessageId
+                            )
+                        } else {
+                            inst
                         }
+                    }
                     installmentDao.insertAll(regenerated.map { it.toEntity() })
+                    if (plan.status != PlanStatus.FORECLOSED) {
+                        val allPaid = regenerated.isNotEmpty() && regenerated.all { it.status == InstallmentStatus.PAID }
+                        val recomputedStatus = if (allPaid) PlanStatus.COMPLETED else PlanStatus.ACTIVE
+                        if (plan.status != recomputedStatus) {
+                            planDao.updateStatus(planId, recomputedStatus)
+                        }
+                    }
                 }
             }
             planId
@@ -252,7 +274,8 @@ class InstallmentRepository(private val db: TrancheDatabase) {
     suspend fun foreclosePlan(planId: Long, settlementAmountCents: Long) {
         db.withTransaction {
             val plan = planDao.getById(planId) ?: return@withTransaction
-            val noteSuffix = "Settled early for ${Formatters.formatMoney(settlementAmountCents)}"
+            val currency = cardDao.getById(plan.cardId)?.currency ?: "USD"
+            val noteSuffix = "Settled early for ${Formatters.formatMoney(settlementAmountCents, currency)}"
             val updatedNotes = listOfNotNull(plan.notes?.takeIf { it.isNotBlank() }, noteSuffix)
                 .joinToString(" · ")
             planDao.update(
@@ -429,9 +452,9 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                         plan.status.name,
                         paidCount.toString(),
                         plan.tenureMonths.toString(),
-                        String.format("%.2f", plan.monthlyAmount / 100.0),
-                        String.format("%.2f", remaining / 100.0),
-                        String.format("%.2f", totalCost / 100.0),
+                        String.format(Locale.US, "%.2f", plan.monthlyAmount / 100.0),
+                        String.format(Locale.US, "%.2f", remaining / 100.0),
+                        String.format(Locale.US, "%.2f", totalCost / 100.0),
                         plan.startDate.toString()
                     ).joinToString(",")
                 )
@@ -499,6 +522,58 @@ class InstallmentRepository(private val db: TrancheDatabase) {
 
     suspend fun importBackupJson(rawJson: String) {
         val snapshot = json.decodeFromString<BackupSnapshot>(rawJson)
+        val customTemplateEntities = snapshot.customTemplates.map {
+            ParserTemplate(
+                bank = it.bank,
+                senderPattern = it.senderPattern,
+                type = MessageType.valueOf(it.type),
+                regex = it.regex,
+                isBuiltIn = false
+            ).toEntity()
+        }
+        val preparedCards = snapshot.cards.map { old ->
+            val sanitizedLast4 = Formatters.sanitizeLast4Input(old.last4)
+            require(sanitizedLast4.length == 4) { "Invalid card last4 in backup" }
+            old.id to CreditCard(
+                nickname = old.nickname,
+                bank = old.bank,
+                network = CardNetwork.valueOf(old.network),
+                last4 = sanitizedLast4,
+                creditLimit = old.creditLimit,
+                currency = old.currency,
+                statementDay = old.statementDay.coerceIn(1, 31),
+                dueDay = old.dueDay.coerceIn(1, 31),
+                colorArgb = old.colorArgb,
+                archived = old.archived
+            ).toEntity()
+        }
+        val preparedPlans = snapshot.plans.map { old ->
+            old.id to InstallmentPlan(
+                cardId = old.cardId,
+                title = old.title,
+                merchant = old.merchant,
+                category = old.category,
+                principal = old.principal,
+                monthlyAmount = old.monthlyAmount,
+                tenureMonths = old.tenureMonths,
+                interestRate = old.interestRate,
+                processingFee = old.processingFee,
+                startDate = LocalDate.ofEpochDay(old.startDateEpochDay),
+                status = PlanStatus.valueOf(old.status),
+                notes = old.notes
+            )
+        }
+        val preparedInstallments = snapshot.installments.map { old ->
+            Installment(
+                planId = old.planId,
+                number = old.number,
+                dueDate = LocalDate.ofEpochDay(old.dueDateEpochDay),
+                amount = old.amount,
+                status = InstallmentStatus.valueOf(old.status),
+                paidDate = old.paidDateEpochDay?.let { LocalDate.ofEpochDay(it) }
+            )
+        }
+
         db.withTransaction {
             installmentDao.deleteAll()
             planDao.deleteAll()
@@ -507,71 +582,26 @@ class InstallmentRepository(private val db: TrancheDatabase) {
             templateDao.deleteAll()
 
             templateDao.insertAll(MessageParserEngine.builtInTemplates().map { it.toEntity() })
-            if (snapshot.customTemplates.isNotEmpty()) {
-                templateDao.insertAll(
-                    snapshot.customTemplates.map {
-                        ParserTemplate(
-                            bank = it.bank,
-                            senderPattern = it.senderPattern,
-                            type = MessageType.valueOf(it.type),
-                            regex = it.regex,
-                            isBuiltIn = false
-                        ).toEntity()
-                    }
-                )
+            if (customTemplateEntities.isNotEmpty()) {
+                templateDao.insertAll(customTemplateEntities)
             }
 
             val cardIdMap = mutableMapOf<Long, Long>()
-            snapshot.cards.forEach { old ->
-                val newId = cardDao.insert(
-                    CreditCard(
-                        nickname = old.nickname,
-                        bank = old.bank,
-                        network = CardNetwork.valueOf(old.network),
-                        last4 = old.last4,
-                        creditLimit = old.creditLimit,
-                        currency = old.currency,
-                        statementDay = old.statementDay,
-                        dueDay = old.dueDay,
-                        colorArgb = old.colorArgb,
-                        archived = old.archived
-                    ).toEntity()
-                )
-                cardIdMap[old.id] = newId
+            preparedCards.forEach { (oldCardId, cardEntity) ->
+                val newId = cardDao.insert(cardEntity)
+                cardIdMap[oldCardId] = newId
             }
 
             val planIdMap = mutableMapOf<Long, Long>()
-            snapshot.plans.forEach { old ->
-                val mappedCardId = cardIdMap[old.cardId] ?: return@forEach
-                val newId = planDao.insert(
-                    InstallmentPlan(
-                        cardId = mappedCardId,
-                        title = old.title,
-                        merchant = old.merchant,
-                        category = old.category,
-                        principal = old.principal,
-                        monthlyAmount = old.monthlyAmount,
-                        tenureMonths = old.tenureMonths,
-                        interestRate = old.interestRate,
-                        processingFee = old.processingFee,
-                        startDate = LocalDate.ofEpochDay(old.startDateEpochDay),
-                        status = PlanStatus.valueOf(old.status),
-                        notes = old.notes
-                    ).toEntity()
-                )
-                planIdMap[old.id] = newId
+            preparedPlans.forEach { (oldPlanId, plan) ->
+                val mappedCardId = cardIdMap[plan.cardId] ?: return@forEach
+                val newId = planDao.insert(plan.copy(cardId = mappedCardId).toEntity())
+                planIdMap[oldPlanId] = newId
             }
 
-            val restoredInsts = snapshot.installments.mapNotNull { old ->
-                val mappedPlanId = planIdMap[old.planId] ?: return@mapNotNull null
-                Installment(
-                    planId = mappedPlanId,
-                    number = old.number,
-                    dueDate = LocalDate.ofEpochDay(old.dueDateEpochDay),
-                    amount = old.amount,
-                    status = InstallmentStatus.valueOf(old.status),
-                    paidDate = old.paidDateEpochDay?.let { LocalDate.ofEpochDay(it) }
-                ).toEntity()
+            val restoredInsts = preparedInstallments.mapNotNull { inst ->
+                val mappedPlanId = planIdMap[inst.planId] ?: return@mapNotNull null
+                inst.copy(planId = mappedPlanId).toEntity()
             }
             if (restoredInsts.isNotEmpty()) {
                 installmentDao.insertAll(restoredInsts)

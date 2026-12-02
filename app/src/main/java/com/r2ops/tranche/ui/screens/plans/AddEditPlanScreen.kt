@@ -60,6 +60,7 @@ import com.r2ops.tranche.ui.theme.monoTabular
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Locale
 import kotlin.math.roundToLong
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +99,7 @@ fun AddEditPlanScreen(
         val initialCents = existingPlan?.principal ?: prefillAmountCents
         mutableStateOf(
             if (initialCents != null && initialCents > 0L) {
-                String.format("%.2f", initialCents / 100.0)
+                String.format(Locale.US, "%.2f", initialCents / 100.0)
             } else {
                 ""
             }
@@ -113,7 +114,7 @@ fun AddEditPlanScreen(
     var processingFeeText by remember(existingPlan) {
         mutableStateOf(
             if (existingPlan != null && existingPlan.processingFee > 0L) {
-                String.format("%.2f", existingPlan.processingFee / 100.0)
+                String.format(Locale.US, "%.2f", existingPlan.processingFee / 100.0)
             } else {
                 "0.00"
             }
@@ -122,7 +123,7 @@ fun AddEditPlanScreen(
     var customMonthlyText by remember(existingPlan) {
         mutableStateOf(
             if (existingPlan != null) {
-                String.format("%.2f", existingPlan.monthlyAmount / 100.0)
+                String.format(Locale.US, "%.2f", existingPlan.monthlyAmount / 100.0)
             } else {
                 ""
             }
@@ -155,7 +156,7 @@ fun AddEditPlanScreen(
 
     LaunchedEffect(principalCents, tenureMonths, interestRate) {
         if (existingPlan == null && principalCents > 0L) {
-            customMonthlyText = String.format("%.2f", calculatedMonthlyCents / 100.0)
+            customMonthlyText = String.format(Locale.US, "%.2f", calculatedMonthlyCents / 100.0)
         }
     }
 

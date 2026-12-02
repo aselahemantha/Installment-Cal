@@ -59,6 +59,7 @@ import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.theme.CardColorPresets
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import java.util.Locale
 import kotlin.math.roundToLong
 
 @Composable
@@ -77,7 +78,7 @@ fun AddEditCardScreen(
     var last4PrivacyWarning by remember { mutableStateOf(false) }
     var limitText by remember(existingCard) {
         mutableStateOf(
-            existingCard?.creditLimit?.let { String.format("%.0f", it / 100.0) }.orEmpty()
+            existingCard?.creditLimit?.let { String.format(Locale.US, "%.0f", it / 100.0) }.orEmpty()
         )
     }
     var statementDayText by remember(existingCard) {

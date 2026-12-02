@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -26,11 +27,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -38,6 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -185,7 +189,9 @@ fun TrancheApp(
             scope.launch {
                 runCatching {
                     val json = container.repository.exportBackupJson()
-                    val encrypted = container.passphraseProvider.encryptBackup(json, password)
+                    val encrypted = withContext(Dispatchers.Default) {
+                        container.passphraseProvider.encryptBackup(json, password)
+                    }
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { out ->
                             out.write(encrypted)
@@ -614,9 +620,7 @@ fun TrancheApp(
                 }
 
                 composable<SettingsRoute> {
-                    val listenerGranted by produceState(initialValue = false, context) {
-                        value = withContext(Dispatchers.IO) { BankNotificationListenerService.isEnabled(context) }
-                    }
+                    val listenerGranted = rememberNotificationListenerEnabled(context)
                     SettingsScreen(
                         prefs = prefs,
                         listenerPermissionGranted = listenerGranted,
@@ -674,9 +678,7 @@ fun TrancheApp(
                 }
 
                 composable<MessageDisclosureRoute> {
-                    val listenerGranted by produceState(initialValue = false, context) {
-                        value = withContext(Dispatchers.IO) { BankNotificationListenerService.isEnabled(context) }
-                    }
+                    val listenerGranted = rememberNotificationListenerEnabled(context)
                     MessageDisclosureScreen(
                         autoDetectionEnabled = prefs.autoDetectionEnabled,
                         listenerPermissionGranted = listenerGranted,
@@ -693,7 +695,17 @@ fun TrancheApp(
     // Password Dialog for Encrypted Backup / Restore
     val activePasswordMode = passwordPromptMode
     if (activePasswordMode != null) {
-        var passwordInput by remember { mutableStateOf("") }
+        var passwordInput by remember(activePasswordMode) { mutableStateOf("") }
+        var confirmPasswordInput by remember(activePasswordMode) { mutableStateOf("") }
+        val passwordsMismatch = activePasswordMode == BackupPasswordMode.EXPORT &&
+            confirmPasswordInput.isNotEmpty() &&
+            passwordInput != confirmPasswordInput
+        val isPasswordValid = if (activePasswordMode == BackupPasswordMode.EXPORT) {
+            passwordInput.length >= 6 && passwordInput == confirmPasswordInput
+        } else {
+            passwordInput.length >= 4
+        }
+
         AlertDialog(
             onDismissRequest = {
                 passwordPromptMode = null
@@ -712,7 +724,7 @@ fun TrancheApp(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = if (activePasswordMode == BackupPasswordMode.EXPORT) {
-                            "Your backup is encrypted with AES-256-GCM before saving."
+                            "Your backup is encrypted with AES-256-GCM (PBKDF2-HMAC-SHA256) before saving."
                         } else {
                             "Enter the password used when this backup was created."
                         }
@@ -720,16 +732,42 @@ fun TrancheApp(
                     OutlinedTextField(
                         value = passwordInput,
                         onValueChange = { passwordInput = it },
-                        label = { Text("Password") },
+                        label = {
+                            Text(
+                                if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                                    "Password (min 6 characters)"
+                                } else {
+                                    "Password"
+                                }
+                            )
+                        },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                        OutlinedTextField(
+                            value = confirmPasswordInput,
+                            onValueChange = { confirmPasswordInput = it },
+                            label = { Text("Confirm Password") },
+                            isError = passwordsMismatch,
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (passwordsMismatch) {
+                            Text(
+                                text = "Passwords do not match",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
                 Button(
-                    enabled = passwordInput.length >= 4,
+                    enabled = isPasswordValid,
                     onClick = {
                         val pwd = passwordInput
                         passwordPromptMode = null
@@ -746,7 +784,9 @@ fun TrancheApp(
                                             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                                 ?: error("Could not read file")
                                         }
-                                        val json = container.passphraseProvider.decryptBackup(bytes, pwd)
+                                        val json = withContext(Dispatchers.Default) {
+                                            container.passphraseProvider.decryptBackup(bytes, pwd)
+                                        }
                                         container.repository.importBackupJson(json)
                                         container.preferencesRepository.setOnboardingCompleted(true)
                                     }.onSuccess {
@@ -779,4 +819,29 @@ fun TrancheApp(
             }
         )
     }
+}
+
+@Composable
+private fun rememberNotificationListenerEnabled(context: android.content.Context): Boolean {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    var enabled by remember { mutableStateOf(false) }
+
+    LaunchedEffect(context) {
+        enabled = withContext(Dispatchers.IO) { BankNotificationListenerService.isEnabled(context) }
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch(Dispatchers.IO) {
+                    enabled = BankNotificationListenerService.isEnabled(context)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    return enabled
 }

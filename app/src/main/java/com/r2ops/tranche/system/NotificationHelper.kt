@@ -86,8 +86,10 @@ object NotificationHelper {
             .setContentIntent(pendingIntent)
             .build()
 
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).notify(notificationId, notification)
+        } catch (_: SecurityException) {
+            // Permission may be revoked concurrently on Android 13+
         }
     }
 }

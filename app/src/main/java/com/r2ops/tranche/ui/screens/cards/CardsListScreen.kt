@@ -51,6 +51,7 @@ import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import java.util.Locale
 
 @Composable
 fun CardsListScreen(
@@ -187,7 +188,7 @@ fun CardsListScreen(
                                         .background(pulseColors.borderInk)
                                 )
                                 Text(
-                                    text = "${String.format("%.1f", state.lockedPercent * 100f)}% locked",
+                                    text = "${String.format(Locale.US, "%.1f", state.lockedPercent * 100f)}% locked",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = pulseColors.borderInk
                                 )

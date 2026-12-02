@@ -26,7 +26,7 @@ class DeductionReminderWorker(
         val container = app.container
         val prefs = container.preferencesRepository.preferencesFlow.first()
 
-        if (prefs.quietHoursEnabled && isInQuietHours(prefs.quietStartHour, prefs.quietEndHour)) {
+        if (prefs.quietHoursEnabled && isInQuietHours(LocalTime.now().hour, prefs.quietStartHour, prefs.quietEndHour)) {
             return Result.success()
         }
 
@@ -93,17 +93,16 @@ class DeductionReminderWorker(
         return Result.success()
     }
 
-    private fun isInQuietHours(startHour: Int, endHour: Int): Boolean {
-        val currentHour = LocalTime.now().hour
-        return if (startHour <= endHour) {
-            currentHour in startHour until endHour
-        } else {
-            currentHour >= startHour || currentHour < endHour
-        }
-    }
-
     companion object {
         private const val WORK_NAME = "tranche_deduction_reminders"
+
+        internal fun isInQuietHours(currentHour: Int, startHour: Int, endHour: Int): Boolean {
+            return if (startHour <= endHour) {
+                currentHour in startHour until endHour
+            } else {
+                currentHour >= startHour || currentHour < endHour
+            }
+        }
 
         fun schedulePeriodic(context: Context) {
             val request = PeriodicWorkRequestBuilder<DeductionReminderWorker>(12, TimeUnit.HOURS)

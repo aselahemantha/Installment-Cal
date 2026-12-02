@@ -11,6 +11,7 @@ import com.r2ops.tranche.domain.parser.MessageParserEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -130,5 +131,116 @@ class MessageParserEngineTest {
         )
         assertNotNull(mismatch)
         assertTrue(mismatch!!.isAmountMismatch)
+    }
+
+    @Test
+    fun genericBankDoesNotConfuseInstallmentCounterWithCurrencyAmount() {
+        val parsed = MessageParserEngine.parseMessage(
+            sender = "SAMPATH",
+            body = "Installment 1 of 12 deducted LKR 24,500.00 on card ending 4892 at Singer."
+        )
+
+        assertEquals(MessageType.DEDUCTION, parsed.type)
+        assertEquals(2_450_000L, parsed.amountCents)
+        assertEquals("4892", parsed.last4)
+    }
+
+    @Test
+    fun parsesRupeeAndEuroFallbackAmountsCleanly() {
+        val rsParsed = MessageParserEngine.parseMessage(
+            sender = "HNB",
+            body = "EPP charge Rs. 12,750.50 on card 9012"
+        )
+        assertEquals(MessageType.DEDUCTION, rsParsed.type)
+        assertEquals(1_275_050L, rsParsed.amountCents)
+        assertEquals("9012", rsParsed.last4)
+
+        val eurParsed = MessageParserEngine.parseMessage(
+            sender = "EuroBank",
+            body = "Your split into 6 payments of €85.25 on card 3344 is confirmed."
+        )
+        assertEquals(MessageType.CONVERSION, eurParsed.type)
+        assertEquals(8_525L, eurParsed.amountCents)
+        assertEquals("3344", eurParsed.last4)
+    }
+
+    @Test
+    fun archivedCardsOutOfWindowAndNonDeductionsDoNotMatch() {
+        val archivedCard = CreditCard(
+            id = 1L,
+            nickname = "Old Card",
+            bank = "Chase",
+            network = CardNetwork.VISA,
+            last4 = "4892",
+            creditLimit = 500_000L,
+            statementDay = 5,
+            dueDay = 12,
+            colorArgb = 0xFF000000.toInt(),
+            archived = true
+        )
+        val activeCard = archivedCard.copy(id = 2L, archived = false)
+        val planOnArchived = InstallmentPlan(
+            id = 5L,
+            cardId = 1L,
+            title = "Archived Plan",
+            merchant = "Apple",
+            category = "Electronics",
+            principal = 60_000L,
+            monthlyAmount = 20_000L,
+            tenureMonths = 3,
+            interestRate = 0.0,
+            processingFee = 0L,
+            startDate = LocalDate.of(2026, 11, 20),
+            status = PlanStatus.ACTIVE
+        )
+        val planOnActive = planOnArchived.copy(id = 6L, cardId = 2L)
+        val instArchived = Installment(
+            id = 10L,
+            planId = 5L,
+            number = 1,
+            dueDate = LocalDate.of(2026, 11, 20),
+            amount = 20_000L,
+            status = InstallmentStatus.UPCOMING
+        )
+        val instActive = instArchived.copy(id = 11L, planId = 6L)
+
+        val deduction = MessageParserEngine.parseMessage(
+            sender = "CHASE",
+            body = "Installment deduction of \$200.00 on card 4892"
+        )
+        // Archived card must never match
+        assertNull(
+            MessageParserEngine.findBestMatch(
+                parsed = deduction,
+                receivedDate = LocalDate.of(2026, 11, 20),
+                cards = listOf(archivedCard),
+                plans = listOf(planOnArchived),
+                installments = listOf(instArchived)
+            )
+        )
+        // Out of 18-day tolerance window must not match
+        assertNull(
+            MessageParserEngine.findBestMatch(
+                parsed = deduction,
+                receivedDate = LocalDate.of(2026, 12, 15),
+                cards = listOf(activeCard),
+                plans = listOf(planOnActive),
+                installments = listOf(instActive)
+            )
+        )
+        // Conversion alerts must not auto-match installments
+        val conversion = MessageParserEngine.parseMessage(
+            sender = "Citi",
+            body = "Your purchase has been converted to a new installment plan of \$200.00 on card 4892."
+        )
+        assertNull(
+            MessageParserEngine.findBestMatch(
+                parsed = conversion,
+                receivedDate = LocalDate.of(2026, 11, 20),
+                cards = listOf(activeCard),
+                plans = listOf(planOnActive),
+                installments = listOf(instActive)
+            )
+        )
     }
 }

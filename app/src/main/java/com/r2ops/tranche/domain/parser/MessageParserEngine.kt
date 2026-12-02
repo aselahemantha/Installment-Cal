@@ -85,14 +85,14 @@ object MessageParserEngine {
             bank = "Generic Bank",
             senderPattern = ".*",
             type = MessageType.CONVERSION,
-            regex = "(?i)(?:converted|new installment|split into).*?(?:\\$|USD|LKR|EUR|GBP)?\\s?([0-9,]+(?:\\.[0-9]{1,2})?).*?(?:card|ending|••••|x+)\\s?(\\d{4})",
+            regex = "(?i)(?:converted|new installment|split into).*?(?:\\$|€|£|(?:USD|LKR|EUR|GBP|INR|Rs\\.?)\\s?)([0-9,]+(?:\\.[0-9]{1,2})?).*?(?:card|ending|••••|x+)\\s?(\\d{4})",
             isBuiltIn = true
         ),
         ParserTemplate(
             bank = "Generic Bank",
             senderPattern = ".*",
             type = MessageType.DEDUCTION,
-            regex = "(?i)(?:installment|emi|epp|deducted|auto-?debit).*?(?:\\$|USD|LKR|EUR|GBP)?\\s?([0-9,]+(?:\\.[0-9]{1,2})?).*?(?:card|ending|••••|x+)\\s?(\\d{4})",
+            regex = "(?i)(?:installment|emi|epp|deducted|deduction|auto-?debit).*?(?:\\$|€|£|(?:USD|LKR|EUR|GBP|INR|Rs\\.?)\\s?)([0-9,]+(?:\\.[0-9]{1,2})?).*?(?:card|ending|••••|x+)\\s?(\\d{4})",
             isBuiltIn = true
         )
     )
@@ -252,15 +252,38 @@ object MessageParserEngine {
         last4Token: String,
         merchantToken: String?
     ): ParserTemplate {
-        val cleanAmount = Regex.escape(amountToken.trim().trimStart('$', '€', '£'))
-        val cleanLast4 = Regex.escape(last4Token.trim().takeLast(4))
+        val cleanAmount = amountToken.trim().trimStart('$', '€', '£')
+        val cleanLast4 = last4Token.trim().takeLast(4)
+        val currencyPrefixRegex = "(?:\\$|€|£|(?:USD|LKR|EUR|GBP|INR|Rs\\.?)\\s?)"
+        val anchorToken = if (cleanAmount.isNotBlank() && sampleText.contains(cleanAmount)) {
+            cleanAmount
+        } else {
+            amountToken.trim()
+        }
+        val beforeAmount = if (anchorToken.isNotBlank()) {
+            sampleText.substringBefore(anchorToken).trimEnd()
+        } else {
+            ""
+        }
+        val tokenBeforeAmount = beforeAmount.split(Regex("\\s+")).lastOrNull().orEmpty()
+        val hasCurrencyBefore = amountToken.trim().firstOrNull() in setOf('$', '€', '£') ||
+            Regex("(?i)(?:\\$|€|£|USD|LKR|EUR|GBP|INR|Rs\\.?)$").containsMatchIn(beforeAmount)
+
+        val amountCapture = when {
+            hasCurrencyBefore -> "$currencyPrefixRegex([0-9,]+(?:\\.[0-9]{1,2})?)"
+            tokenBeforeAmount.isNotBlank() ->
+                "${Regex.escape(tokenBeforeAmount)}\\s+$currencyPrefixRegex?([0-9,]+(?:\\.[0-9]{1,2})?)"
+            else -> "$currencyPrefixRegex([0-9,]+(?:\\.[0-9]{1,2})?)"
+        }
+
         val regex = buildString {
             append("(?i)")
-            append("(?:\\$|USD|LKR|EUR|GBP)?\\s?(")
-            append("[0-9,]+(?:\\.[0-9]{1,2})?")
-            append(")")
-            append(".*?")
-            append("(?:card|ending|••••|x+)?\\s?(\\d{4})")
+            append(amountCapture)
+            if (cleanLast4.length == 4) {
+                append(".*?(?:card|ending|••••|x+)?\\s?(\\d{4})")
+            } else {
+                append(".*?(?:card|ending|••••|x+)\\s?(\\d{4})")
+            }
             if (!merchantToken.isNullOrBlank()) {
                 val prefix = sampleText.substringBefore(merchantToken).trimEnd().split(" ").lastOrNull().orEmpty()
                 if (prefix.isNotBlank()) {
@@ -268,10 +291,6 @@ object MessageParserEngine {
                     append(Regex.escape(prefix))
                     append("\\s+([A-Za-z0-9 &\\-']+)")
                 }
-            }
-            // Keep reference to tokens so custom templates are traceable
-            if (cleanAmount.isBlank() || cleanLast4.isBlank()) {
-                // fallback handled by regex above
             }
         }
         return ParserTemplate(
@@ -291,7 +310,7 @@ object MessageParserEngine {
     }
 
     private fun extractFallbackAmount(text: String): Long? {
-        val regex = Regex("(?:\\$|USD\\s?|LKR\\s?|EUR\\s?|GBP\\s?)([0-9]{1,3}(?:,[0-9]{3})*(?:\\.[0-9]{1,2})?|[0-9]+(?:\\.[0-9]{1,2})?)")
+        val regex = Regex("(?i)(?:\\$|€|£|(?:USD|LKR|EUR|GBP|INR|Rs\\.?)\\s?)([0-9]{1,3}(?:,[0-9]{3})*(?:\\.[0-9]{1,2})?|[0-9]+(?:\\.[0-9]{1,2})?)")
         val match = regex.find(text) ?: return null
         return parseAmountToCents(match.groupValues[1])
     }

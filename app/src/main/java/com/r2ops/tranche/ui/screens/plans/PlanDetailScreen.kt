@@ -67,6 +67,7 @@ import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import java.util.Locale
 import kotlin.math.roundToLong
 
 @Composable
@@ -306,7 +307,7 @@ fun PlanDetailScreen(
                         ) {
                             TrueCostStat("PRINCIPAL", Formatters.formatMoney(plan.principal, currency))
                             TrueCostStat("FEES + INTEREST", Formatters.formatMoney((planWithDetails.totalCostCents - plan.principal).coerceAtLeast(0L), currency))
-                            TrueCostStat("EFFECTIVE APR", "${String.format("%.1f", effectiveApr)}%")
+                            TrueCostStat("EFFECTIVE APR", "${String.format(Locale.US, "%.1f", effectiveApr)}%")
                         }
                         if (!plan.notes.isNullOrBlank()) {
                             Text(
@@ -365,7 +366,7 @@ fun PlanDetailScreen(
 
         if (showForecloseDialog) {
             var settlementInput by remember(settlementPreview.netSettlementCents) {
-                mutableStateOf(String.format("%.2f", settlementPreview.netSettlementCents / 100.0))
+                mutableStateOf(String.format(Locale.US, "%.2f", settlementPreview.netSettlementCents / 100.0))
             }
             AlertDialog(
                 onDismissRequest = { showForecloseDialog = false },

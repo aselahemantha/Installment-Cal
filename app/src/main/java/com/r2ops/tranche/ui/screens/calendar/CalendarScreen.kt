@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,6 +88,7 @@ fun CalendarScreen(
     modifier: Modifier = Modifier
 ) {
     val pulseColors = PulseTheme.colors
+    val platformLocale = LocalConfiguration.current.locales.get(0) ?: Locale.US
     val isCurrentMonth = state.currentMonth == YearMonth.now()
 
     LazyColumn(
@@ -439,7 +441,7 @@ fun CalendarScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                    text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, platformLocale),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
                                     color = if (day.isSelected) pulseColors.inkOnAccent.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -596,7 +598,7 @@ fun CalendarScreen(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = inst.dueDate.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(),
+                                    text = inst.dueDate.month.getDisplayName(TextStyle.SHORT, platformLocale).uppercase(),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant

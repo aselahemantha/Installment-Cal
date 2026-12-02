@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.domain.model.MonthlyProjectionPoint
@@ -91,6 +92,7 @@ fun CommitmentProjectionChart(
     if (points.isEmpty()) return
 
     val pulseColors = PulseTheme.colors
+    val platformLocale = LocalConfiguration.current.locales.get(0) ?: Locale.US
     val maxTotal = points.maxOfOrNull { it.totalCents }?.coerceAtLeast(100L) ?: 100L
     val outlineInk = pulseColors.outlineInk
     val growth = remember(points.size) { Animatable(0f) }
@@ -200,9 +202,9 @@ fun CommitmentProjectionChart(
                 val point = points.getOrNull(idx)
                 if (point != null) {
                     val label = if (idx == points.lastIndex) {
-                        "${point.month.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} '${point.month.year % 100}"
+                        "${point.month.month.getDisplayName(TextStyle.SHORT, platformLocale)} '${point.month.year % 100}"
                     } else {
-                        point.month.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                        point.month.month.getDisplayName(TextStyle.SHORT, platformLocale)
                     }
                     Text(
                         text = label,
