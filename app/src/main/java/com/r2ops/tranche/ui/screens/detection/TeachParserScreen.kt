@@ -1,5 +1,6 @@
 package com.r2ops.tranche.ui.screens.detection
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,8 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.DetectedMessage
 import com.r2ops.tranche.domain.model.MessageType
 import com.r2ops.tranche.domain.model.ParserTemplate
@@ -43,11 +46,12 @@ import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import com.r2ops.tranche.ui.util.labelRes
 
-private enum class TeachField(val label: String) {
-    AMOUNT("Amount"),
-    LAST4("Card Last 4"),
-    MERCHANT("Merchant")
+private enum class TeachField(@StringRes val labelRes: Int) {
+    AMOUNT(R.string.teach_parser_field_amount),
+    LAST4(R.string.teach_parser_field_last4),
+    MERCHANT(R.string.teach_parser_field_merchant)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -62,7 +66,7 @@ fun TeachParserScreen(
     Scaffold(
         containerColor = pulseColors.canvas,
         topBar = {
-            PulseStackTopBar(title = "Teach Parser", onBackClick = onBack)
+            PulseStackTopBar(title = stringResource(R.string.teach_parser_title), onBackClick = onBack)
         }
     ) { innerPadding ->
         if (message == null && isLoading) {
@@ -83,7 +87,7 @@ fun TeachParserScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Message not found")
+                Text(stringResource(R.string.teach_parser_not_found))
             }
             return@Scaffold
         }
@@ -97,7 +101,7 @@ fun TeachParserScreen(
         var merchantToken by remember { mutableStateOf("") }
         var bankName by remember { mutableStateOf(message.sender) }
         var messageType by remember { mutableStateOf(MessageType.DEDUCTION) }
-        var errorText by remember { mutableStateOf<String?>(null) }
+        var errorRes by remember { mutableStateOf<Int?>(null) }
 
         val fieldColors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = pulseColors.cardSurface,
@@ -117,7 +121,7 @@ fun TeachParserScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Tap a field below, then tap the matching word in the bank message to build an on-device rule.",
+                text = stringResource(R.string.teach_parser_instructions),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -125,7 +129,7 @@ fun TeachParserScreen(
             OutlinedTextField(
                 value = bankName,
                 onValueChange = { bankName = it },
-                label = { Text("Bank / Sender Name") },
+                label = { Text(stringResource(R.string.teach_parser_bank_label)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
@@ -154,10 +158,10 @@ fun TeachParserScreen(
                             .clickable { messageType = type }
                     ) {
                         Text(
-                            text = type.displayName,
+                            text = stringResource(type.labelRes()),
                             style = MaterialTheme.typography.labelMedium.monoTabular(),
                             fontWeight = FontWeight.Bold,
-                            color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
+                            color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
@@ -185,8 +189,13 @@ fun TeachParserScreen(
                             .clip(RoundedCornerShape(10.dp))
                             .clickable { activeField = field }
                     ) {
+                        val fieldLabel = stringResource(field.labelRes)
                         Text(
-                            text = if (currentValue.isNotBlank()) "${field.label}: $currentValue" else field.label,
+                            text = if (currentValue.isNotBlank()) {
+                                stringResource(R.string.teach_parser_field_value, fieldLabel, currentValue)
+                            } else {
+                                fieldLabel
+                            },
                             style = MaterialTheme.typography.labelMedium.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = pulseColors.borderInk,
@@ -223,14 +232,14 @@ fun TeachParserScreen(
                                         TeachField.LAST4 -> last4Token = cleaned
                                         TeachField.MERCHANT -> merchantToken = cleaned
                                     }
-                                    errorText = null
+                                    errorRes = null
                                 }
                         ) {
                             Text(
                                 text = rawToken,
                                 style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) pulseColors.inkOnAccent else pulseColors.borderInk,
+                                color = if (isSelected) pulseColors.onFabContainer else pulseColors.borderInk,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                             )
                         }
@@ -238,7 +247,7 @@ fun TeachParserScreen(
                 }
             }
 
-            if (errorText != null) {
+            if (errorRes != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = pulseColors.coralSoft,
@@ -246,7 +255,7 @@ fun TeachParserScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = errorText!!,
+                        text = stringResource(errorRes!!),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = pulseColors.borderInk,
@@ -258,7 +267,7 @@ fun TeachParserScreen(
             TactileButton(
                 onClick = {
                     if (amountToken.isBlank() || last4Token.isBlank()) {
-                        errorText = "Please select both an Amount token and a Card Last 4 token."
+                        errorRes = R.string.teach_parser_error_missing_tokens
                     } else {
                         val template = MessageParserEngine.createCustomTemplate(
                             bank = bankName,
@@ -273,14 +282,14 @@ fun TeachParserScreen(
                     }
                 },
                 containerColor = pulseColors.yellow,
-                contentColor = pulseColors.borderInk,
+                contentColor = pulseColors.onFabContainer,
                 cornerRadius = 14.dp,
                 shadowOffset = 3.dp,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Save Custom Template",
+                    text = stringResource(R.string.teach_parser_save_cta),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )

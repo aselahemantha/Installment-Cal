@@ -28,12 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.ui.theme.CardColorPresets
@@ -64,6 +67,11 @@ fun CreditCardVisual(
 
     val shape = RoundedCornerShape(14.dp)
     val isPlatinum = card.network == CardNetwork.AMEX
+    val cardForeground = if (Color(card.colorArgb).luminance() > 0.45f) {
+        Color(0xFF1A1614)
+    } else {
+        Color.White
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
         // Tactile hard bottom shadow
@@ -99,20 +107,20 @@ fun CreditCardVisual(
                             text = card.nickname,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = cardForeground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = card.bank,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.72f),
+                            color = cardForeground.copy(alpha = 0.72f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    NetworkMark(network = card.network)
+                    NetworkMark(network = card.network, foreground = cardForeground)
                 }
 
                 // Squircle metallic EMV chip
@@ -148,7 +156,7 @@ fun CreditCardVisual(
                         Icon(
                             imageVector = Icons.Rounded.Contactless,
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.65f),
+                            tint = cardForeground.copy(alpha = 0.65f),
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -157,27 +165,27 @@ fun CreditCardVisual(
                                 fontFamily = FontFamily.Monospace,
                                 letterSpacing = 1.8.sp
                             ),
-                            color = Color.White
+                            color = cardForeground
                         )
                     }
 
                     val tierText = when (card.network) {
-                        CardNetwork.MASTERCARD -> "MASTERCARD WORLD"
-                        CardNetwork.AMEX -> "PLATINUM TIER"
-                        CardNetwork.VISA -> "SIGNATURE ELITE"
-                        CardNetwork.OTHER -> "CREDIT CARD"
+                        CardNetwork.MASTERCARD -> stringResource(R.string.card_tier_mastercard)
+                        CardNetwork.AMEX -> stringResource(R.string.card_tier_amex)
+                        CardNetwork.VISA -> stringResource(R.string.card_tier_visa)
+                        CardNetwork.OTHER -> stringResource(R.string.card_tier_other)
                     }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = 0.14f))
-                            .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+                            .background(cardForeground.copy(alpha = 0.14f))
+                            .border(1.dp, cardForeground.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = tierText,
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = Color.White
+                            color = cardForeground
                         )
                     }
                 }
@@ -187,14 +195,14 @@ fun CreditCardVisual(
 }
 
 @Composable
-private fun NetworkMark(network: CardNetwork) {
+private fun NetworkMark(network: CardNetwork, foreground: Color) {
     when (network) {
         CardNetwork.MASTERCARD -> {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color.Black.copy(alpha = 0.22f))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
+                    .border(1.dp, foreground.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy((-8).dp)
             ) {
@@ -216,43 +224,43 @@ private fun NetworkMark(network: CardNetwork) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color.White.copy(alpha = 0.2f))
-                    .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                    .background(foreground.copy(alpha = 0.16f))
+                    .border(1.dp, foreground.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "AMEX",
+                    text = stringResource(R.string.card_badge_amex),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Black
                     ),
-                    color = Color.White
+                    color = foreground
                 )
             }
         }
         CardNetwork.VISA -> {
             Text(
-                text = "VISA",
+                text = stringResource(R.string.card_badge_visa),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Black,
                     fontStyle = FontStyle.Italic,
                     letterSpacing = (-0.5).sp
                 ),
-                color = Color.White
+                color = foreground
             )
         }
         CardNetwork.OTHER -> {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color.White.copy(alpha = 0.18f))
-                    .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                    .background(foreground.copy(alpha = 0.16f))
+                    .border(1.dp, foreground.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
-                    text = "CARD",
+                    text = stringResource(R.string.card_badge_other),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White
+                    color = foreground
                 )
             }
         }

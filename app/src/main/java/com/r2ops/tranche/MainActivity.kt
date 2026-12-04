@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,7 +85,8 @@ class MainActivity : FragmentActivity() {
 
                 TrancheTheme(
                     themeMode = prefs.themeMode,
-                    dynamicColor = prefs.dynamicColorEnabled
+                    dynamicColor = prefs.dynamicColorEnabled,
+                    appAccentArgb = prefs.appAccentArgb
                 ) {
                     if (prefs.biometricLockEnabled && !isUnlocked) {
                         AppLockScreen(
@@ -146,8 +148,8 @@ class MainActivity : FragmentActivity() {
         )
 
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock Tranche")
-            .setSubtitle("Verify your identity to access your installment plans")
+            .setTitle(getString(R.string.lock_prompt_title))
+            .setSubtitle(getString(R.string.lock_prompt_subtitle))
             .setAllowedAuthenticators(authenticators)
             .build()
 
@@ -175,13 +177,13 @@ private fun AppLockScreen(
             PulseLogo(size = 68.dp)
             Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = "Tranche Locked",
+                text = stringResource(R.string.lock_screen_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Biometric & PIN protection keeps your on-device financial plans private.",
+                text = stringResource(R.string.lock_screen_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -199,7 +201,7 @@ private fun AppLockScreen(
             TactileButton(
                 onClick = onUnlockClick,
                 containerColor = pulseColors.yellow,
-                contentColor = pulseColors.borderInk,
+                contentColor = pulseColors.onFabContainer,
                 cornerRadius = 14.dp,
                 shadowOffset = 3.dp,
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
@@ -211,7 +213,7 @@ private fun AppLockScreen(
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    text = "Unlock with Biometrics / PIN",
+                    text = stringResource(R.string.lock_screen_cta),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )

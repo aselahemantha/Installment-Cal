@@ -3,6 +3,8 @@ package com.r2ops.tranche.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 // Warm Tactile Indie Logic — Light Color Scheme
 val MdPrimary = Color(0xFF755B00)
@@ -258,9 +260,61 @@ object CardColorPresets {
     )
 
     fun fromArgb(argb: Int): CardColorPreset =
-        all.firstOrNull { it.argb == argb } ?: CardColorPreset(
-            name = "Custom",
-            argb = argb,
-            gradientColors = listOf(Color(argb).copy(alpha = 0.9f), Color(argb), Color(argb))
-        )
+        all.firstOrNull { it.argb == argb } ?: run {
+            val base = Color(argb)
+            val darkStop = lerp(base, Color.Black, 0.26f)
+            val brightStop = lerp(base, Color.White, 0.16f)
+            CardColorPreset(
+                name = "Custom",
+                argb = argb,
+                gradientColors = listOf(darkStop, base, brightStop)
+            )
+        }
+}
+
+data class AppColorPreset(
+    val name: String,
+    val argb: Int
+)
+
+object AppColorPresets {
+    val Butter = AppColorPreset("Butter", 0xFFF5C833.toInt())
+    val Coral = AppColorPreset("Coral", 0xFFEF6F6C.toInt())
+    val Cobalt = AppColorPreset("Cobalt", 0xFF5C93DC.toInt())
+    val Lavender = AppColorPreset("Lavender", 0xFFA98CE0.toInt())
+    val Emerald = AppColorPreset("Emerald", 0xFF52B788.toInt())
+    val Tangerine = AppColorPreset("Tangerine", 0xFFF5923E.toInt())
+    val Rose = AppColorPreset("Rose", 0xFFE86CA8.toInt())
+    val Teal = AppColorPreset("Teal", 0xFF2AA8A8.toInt())
+
+    val all = listOf(
+        Butter,
+        Coral,
+        Cobalt,
+        Lavender,
+        Emerald,
+        Tangerine,
+        Rose,
+        Teal
+    )
+}
+
+fun PulseExtendedColors.withAppAccent(accentArgb: Int?, darkTheme: Boolean): PulseExtendedColors {
+    if (accentArgb == null) return this
+    val accent = Color(accentArgb)
+    val accentInk = if (accent.luminance() > 0.36f) Color(0xFF1A1614) else Color(0xFFFFFEFA)
+    val accentSoft = lerp(cardSurface, accent, if (darkTheme) 0.24f else 0.28f)
+    val accentHighlight = lerp(cardSurface, accent, if (darkTheme) 0.18f else 0.22f)
+    return copy(
+        yellow = accent,
+        yellowSoft = accentSoft,
+        yellowHighlight = accentHighlight,
+        primaryFixed = accentSoft,
+        primaryFixedDim = accent,
+        fabContainer = accent,
+        onFabContainer = accentInk,
+        warningContainer = if (darkTheme) accentSoft else accent,
+        onWarningContainer = if (darkTheme) Color(0xFFF7F2EA) else accentInk,
+        warningAccent = if (darkTheme) accent else borderInk
+    )
 }

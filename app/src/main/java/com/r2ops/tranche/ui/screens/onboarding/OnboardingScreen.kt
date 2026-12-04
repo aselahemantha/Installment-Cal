@@ -39,16 +39,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.ui.components.AnimatedEntrance
 import com.r2ops.tranche.ui.components.IntroFeatureThumbnail
 import com.r2ops.tranche.ui.components.IntroIllustration
@@ -62,8 +65,8 @@ import kotlin.math.absoluteValue
 
 private data class IntroFeatureSpec(
     val illustration: IntroIllustration,
-    val title: String,
-    val description: String
+    @StringRes val titleRes: Int,
+    @StringRes val descriptionRes: Int
 )
 
 @Composable
@@ -82,18 +85,18 @@ fun OnboardingScreen(
         listOf(
             IntroFeatureSpec(
                 illustration = IntroIllustration.SMS_DETECTION,
-                title = "Automatic SMS Detection",
-                description = "Extract plans instantly without bank credentials"
+                titleRes = R.string.onboarding_feat_sms_title,
+                descriptionRes = R.string.onboarding_feat_sms_desc
             ),
             IntroFeatureSpec(
                 illustration = IntroIllustration.PAYOFF_TIMELINE,
-                title = "Visual Payoff Timelines",
-                description = "Modular pulse progress for each billing cycle"
+                titleRes = R.string.onboarding_feat_timeline_title,
+                descriptionRes = R.string.onboarding_feat_timeline_desc
             ),
             IntroFeatureSpec(
                 illustration = IntroIllustration.PRIVACY,
-                title = "100% On-Device Privacy",
-                description = "Offline storage, zero remote analytics tracking"
+                titleRes = R.string.onboarding_feat_privacy_title,
+                descriptionRes = R.string.onboarding_feat_privacy_desc
             )
         )
     }
@@ -179,7 +182,7 @@ fun OnboardingScreen(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "SKIP",
+                        text = stringResource(R.string.action_skip),
                         style = MaterialTheme.typography.labelSmall.monoTabular().copy(letterSpacing = 1.sp),
                         fontWeight = FontWeight.Bold
                     )
@@ -230,14 +233,14 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Master Every Split.",
+                        text = stringResource(R.string.onboarding_headline_primary),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "Feel Every Pulse.",
+                        text = stringResource(R.string.onboarding_headline_secondary),
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontStyle = FontStyle.Italic
                         ),
@@ -247,7 +250,7 @@ fun OnboardingScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Track all your credit card installment plans in one private, tactile dashboard. Zero surprises, effortless monthly statements.",
+                        text = stringResource(R.string.onboarding_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -267,8 +270,8 @@ fun OnboardingScreen(
                     AnimatedEntrance(index = idx + 2) {
                         IntroFeatureCard(
                             illustration = spec.illustration,
-                            title = spec.title,
-                            description = spec.description,
+                            title = stringResource(spec.titleRes),
+                            description = stringResource(spec.descriptionRes),
                             isSelected = pagerState.currentPage == idx,
                             onClick = {
                                 scope.launch {
@@ -298,7 +301,7 @@ fun OnboardingScreen(
                             }
                         },
                         containerColor = pulseColors.yellow,
-                        contentColor = pulseColors.borderInk,
+                        contentColor = pulseColors.onFabContainer,
                         cornerRadius = 14.dp,
                         borderWidth = 1.8.dp,
                         shadowOffset = 4.dp,
@@ -306,7 +309,7 @@ fun OnboardingScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Get Started",
+                            text = stringResource(R.string.onboarding_get_started),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -321,7 +324,7 @@ fun OnboardingScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Already tracking? Restore backup",
+                        text = stringResource(R.string.onboarding_restore_backup),
                         style = MaterialTheme.typography.labelMedium.monoTabular().copy(
                             textDecoration = TextDecoration.Underline
                         ),

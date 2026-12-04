@@ -30,6 +30,7 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
+        val APP_ACCENT_ARGB = intPreferencesKey("app_accent_argb")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -47,7 +48,8 @@ class UserPreferencesRepository(private val context: Context) {
                 runCatching { AppThemeMode.valueOf(it) }.getOrNull()
             } ?: AppThemeMode.SYSTEM,
             dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
-            defaultCurrency = prefs[Keys.DEFAULT_CURRENCY] ?: "USD"
+            defaultCurrency = prefs[Keys.DEFAULT_CURRENCY] ?: "USD",
+            appAccentArgb = prefs[Keys.APP_ACCENT_ARGB]
         )
     }
 
@@ -96,5 +98,15 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setDefaultCurrency(currency: String) {
         context.dataStore.edit { it[Keys.DEFAULT_CURRENCY] = currency }
+    }
+
+    suspend fun setAppAccentArgb(argb: Int?) {
+        context.dataStore.edit { prefs ->
+            if (argb == null) {
+                prefs.remove(Keys.APP_ACCENT_ARGB)
+            } else {
+                prefs[Keys.APP_ACCENT_ARGB] = argb
+            }
+        }
     }
 }

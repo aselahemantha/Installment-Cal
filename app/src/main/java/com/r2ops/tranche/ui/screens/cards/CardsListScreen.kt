@@ -37,9 +37,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.CardWithSummary
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -66,7 +68,7 @@ fun CardsListScreen(
         containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
-                title = "Cards",
+                title = stringResource(R.string.chrome_cards),
                 onBackClick = onBack,
                 actions = {
                     Box(modifier = Modifier.padding(end = 12.dp)) {
@@ -78,8 +80,8 @@ fun CardsListScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AddCard,
-                                contentDescription = "Add Card",
-                                tint = pulseColors.inkOnAccent,
+                                contentDescription = stringResource(R.string.cd_add_card),
+                                tint = pulseColors.onFabContainer,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -106,9 +108,9 @@ fun CardsListScreen(
                 item(key = "empty_cards") {
                     PulseEmptyStateCard(
                         icon = Icons.Rounded.AddCard,
-                        title = "Add your credit cards",
-                        subtitle = "Track credit limits, statement dates, payment due days, and installment locks. Only the last 4 digits are ever stored.",
-                        primaryActionLabel = "Add Your First Card",
+                        title = stringResource(R.string.cards_empty_title),
+                        subtitle = stringResource(R.string.cards_empty_subtitle),
+                        primaryActionLabel = stringResource(R.string.cards_empty_primary),
                         onPrimaryAction = onAddCard
                     )
                 }
@@ -127,7 +129,7 @@ fun CardsListScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Portfolio Overview",
+                            text = stringResource(R.string.cards_portfolio_overview),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -140,9 +142,9 @@ fun CardsListScreen(
                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = "${state.activeCards.size} Connected",
+                                text = stringResource(R.string.cards_connected_count, state.activeCards.size),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = pulseColors.inkOnAccent
+                                color = pulseColors.onFabContainer
                             )
                         }
                     }
@@ -168,7 +170,7 @@ fun CardsListScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "TOTAL CREDIT ALLOCATION",
+                                text = stringResource(R.string.cards_total_allocation),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -188,7 +190,10 @@ fun CardsListScreen(
                                         .background(pulseColors.borderInk)
                                 )
                                 Text(
-                                    text = "${String.format(Locale.US, "%.1f", state.lockedPercent * 100f)}% locked",
+                                    text = stringResource(
+                                        R.string.cards_percent_locked,
+                                        String.format(Locale.US, "%.1f", state.lockedPercent * 100f)
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = pulseColors.borderInk
                                 )
@@ -203,7 +208,7 @@ fun CardsListScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Aggregated line of credit across ${state.activeCards.size} active cards",
+                                text = stringResource(R.string.cards_aggregated_caption, state.activeCards.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -227,12 +232,18 @@ fun CardsListScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Locked: ${Formatters.formatMoney(state.totalLockedCents, state.currencyCode)}",
+                                text = stringResource(
+                                    R.string.cards_locked_value,
+                                    Formatters.formatMoney(state.totalLockedCents, state.currencyCode)
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Available: ${Formatters.formatMoney(state.totalAvailableCents, state.currencyCode)}",
+                                text = stringResource(
+                                    R.string.cards_available_value,
+                                    Formatters.formatMoney(state.totalAvailableCents, state.currencyCode)
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -249,12 +260,12 @@ fun CardsListScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Cards List",
+                        text = stringResource(R.string.cards_list_heading),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Active Portfolios",
+                        text = stringResource(R.string.cards_active_portfolios),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -275,7 +286,7 @@ fun CardsListScreen(
             if (state.archivedCards.isNotEmpty()) {
                 item(key = "archived_header") {
                     Text(
-                        text = "Archived Cards (${state.archivedCards.size})",
+                        text = stringResource(R.string.cards_archived_header, state.archivedCards.size),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
@@ -339,7 +350,7 @@ fun CardsListScreen(
                                 )
                             }
                             Text(
-                                text = "+ Add New Credit Card",
+                                text = stringResource(R.string.cards_add_new_cta),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -402,20 +413,20 @@ private fun CardPortfolioItem(
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = "CREDIT LIMIT",
+                            text = stringResource(R.string.cards_credit_limit),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = card.creditLimit?.let {
                                 Formatters.formatMoney(it, card.currency, showCents = false)
-                            } ?: "Not set",
+                            } ?: stringResource(R.string.label_not_set),
                             style = MaterialTheme.typography.titleMedium.monoTabular(),
                             fontWeight = FontWeight.Bold
                         )
                         val remainingPct = (100 - summary.utilizationPercent).coerceIn(0, 100)
                         Text(
-                            text = "$remainingPct% remaining",
+                            text = stringResource(R.string.cards_percent_remaining, remainingPct),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -431,17 +442,17 @@ private fun CardPortfolioItem(
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = "PAYMENT CYCLE",
+                            text = stringResource(R.string.cards_payment_cycle),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Due ${Formatters.formatOrdinal(card.dueDay)}",
+                            text = stringResource(R.string.cards_due_ordinal, Formatters.formatOrdinal(card.dueDay)),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Statement closes ${Formatters.formatOrdinal(card.statementDay)}",
+                            text = stringResource(R.string.cards_statement_closes, Formatters.formatOrdinal(card.statementDay)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -486,7 +497,7 @@ private fun CardPortfolioItem(
                                 )
                             }
                             Text(
-                                text = "Active Installments: ${summary.activePlans.size} plans",
+                                text = stringResource(R.string.cards_active_installments, summary.activePlans.size),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -500,7 +511,10 @@ private fun CardPortfolioItem(
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = "${Formatters.formatMoney(summary.monthlyCommitmentCents, card.currency, showCents = false)} / mo",
+                                text = stringResource(
+                                    R.string.cards_monthly_rate,
+                                    Formatters.formatMoney(summary.monthlyCommitmentCents, card.currency, showCents = false)
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = pulseColors.inkOnAccent
                             )
@@ -519,12 +533,17 @@ private fun CardPortfolioItem(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Locked amount: ${Formatters.formatMoney(summary.lockedAmountCents, card.currency)}",
+                            text = stringResource(
+                                R.string.cards_locked_amount,
+                                Formatters.formatMoney(summary.lockedAmountCents, card.currency)
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (summary.activePlans.isEmpty()) "No active locks" else "Amortizing nicely",
+                            text = stringResource(
+                                if (summary.activePlans.isEmpty()) R.string.cards_no_active_locks else R.string.cards_amortizing_nicely
+                            ),
                             style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -42,8 +42,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.DetectedMessage
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.MessageType
@@ -59,6 +61,7 @@ import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import com.r2ops.tranche.ui.util.labelRes
 
 @Composable
 fun ReviewQueueScreen(
@@ -85,13 +88,13 @@ fun ReviewQueueScreen(
         containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
-                title = "Review Queue",
+                title = stringResource(R.string.review_queue_title),
                 onBackClick = onBack,
                 actions = {
                     IconButton(onClick = { showPasteDialog = true }) {
                         Icon(
                             imageVector = Icons.Rounded.ContentPaste,
-                            contentDescription = "Paste Bank SMS",
+                            contentDescription = stringResource(R.string.dashboard_empty_no_cards_secondary),
                             tint = pulseColors.borderInk
                         )
                     }
@@ -120,7 +123,7 @@ fun ReviewQueueScreen(
                     onClick = { selectedTab = 0 },
                     text = {
                         Text(
-                            "Pending (${pending.size})",
+                            stringResource(R.string.review_queue_pending_tab, pending.size),
                             style = MaterialTheme.typography.labelLarge.monoTabular(),
                             fontWeight = FontWeight.Bold
                         )
@@ -131,7 +134,7 @@ fun ReviewQueueScreen(
                     onClick = { selectedTab = 1 },
                     text = {
                         Text(
-                            "History (${history.size})",
+                            stringResource(R.string.review_queue_history_tab, history.size),
                             style = MaterialTheme.typography.labelLarge.monoTabular(),
                             fontWeight = FontWeight.Bold
                         )
@@ -164,22 +167,28 @@ fun ReviewQueueScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = if (selectedTab == 0) "Review queue is clear" else "No processed messages yet",
+                                    text = stringResource(
+                                        if (selectedTab == 0) {
+                                            R.string.review_queue_empty_pending
+                                        } else {
+                                            R.string.review_queue_empty_history
+                                        }
+                                    ),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Share a bank SMS to Tranche or tap the paste icon above to test on-device parsing.",
+                                    text = stringResource(R.string.review_queue_empty_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 TactileButton(
                                     onClick = { showPasteDialog = true },
                                     containerColor = pulseColors.yellow,
-                                    contentColor = pulseColors.borderInk
+                                    contentColor = pulseColors.onFabContainer
                                 ) {
                                     Text(
-                                        text = "Paste / Test Bank SMS",
+                                        text = stringResource(R.string.review_queue_paste_cta),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -217,27 +226,28 @@ fun ReviewQueueScreen(
     }
 
     if (showPasteDialog) {
-        var sender by remember { mutableStateOf("CHASE") }
-        var body by remember {
-            mutableStateOf("CHASE: Installment deduction of \$220.00 scheduled for Apple Store on card ending in 4892.")
-        }
+        val defaultSender = stringResource(R.string.review_dialog_sample_sender)
+        val defaultBody = stringResource(R.string.review_dialog_sample_body)
+        val bankFallback = stringResource(R.string.label_bank_fallback)
+        var sender by remember { mutableStateOf(defaultSender) }
+        var body by remember { mutableStateOf(defaultBody) }
         AlertDialog(
             onDismissRequest = { showPasteDialog = false },
             containerColor = pulseColors.cardSurface,
-            title = { Text("Parse Bank Message On-Device", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.review_dialog_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = sender,
                         onValueChange = { sender = it },
-                        label = { Text("Sender / Bank") },
+                        label = { Text(stringResource(R.string.review_dialog_sender_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = body,
                         onValueChange = { body = it },
-                        label = { Text("SMS or Notification Text") },
+                        label = { Text(stringResource(R.string.review_dialog_body_label)) },
                         minLines = 3,
                         maxLines = 5,
                         modifier = Modifier.fillMaxWidth()
@@ -248,17 +258,17 @@ fun ReviewQueueScreen(
                 Button(
                     onClick = {
                         if (body.isNotBlank()) {
-                            onPasteSms(sender.ifBlank { "Bank" }, body)
+                            onPasteSms(sender.ifBlank { bankFallback }, body)
                             showPasteDialog = false
                         }
                     }
                 ) {
-                    Text("Parse Now")
+                    Text(stringResource(R.string.review_dialog_parse_now))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPasteDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -311,14 +321,18 @@ private fun MessageReviewCard(
                         )
                     }
                     Text(
-                        text = "${msg.sender} · ${msg.source.displayName}",
+                        text = stringResource(
+                            R.string.review_msg_meta,
+                            msg.sender,
+                            stringResource(msg.source.labelRes())
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 StatusPillBadge(
-                    text = msg.type.displayName,
+                    text = stringResource(msg.type.labelRes()),
                     tone = when (msg.type) {
                         MessageType.DEDUCTION -> BadgeTone.PRIMARY_SOFT
                         MessageType.CONVERSION -> BadgeTone.UPCOMING
@@ -354,10 +368,10 @@ private fun MessageReviewCard(
                     )
                 }
                 msg.extractedLast4?.let { last4 ->
-                    StatusPillBadge(text = "Card •••• $last4", tone = BadgeTone.NEUTRAL)
+                    StatusPillBadge(text = stringResource(R.string.review_msg_card, last4), tone = BadgeTone.NEUTRAL)
                 }
                 StatusPillBadge(
-                    text = "${(msg.confidence * 100).toInt()}% conf",
+                    text = stringResource(R.string.review_msg_conf, (msg.confidence * 100).toInt()),
                     tone = if (msg.confidence >= 0.8f) BadgeTone.PRIMARY_SOFT else BadgeTone.PENDING
                 )
             }
@@ -370,7 +384,12 @@ private fun MessageReviewCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Suggested match: ${suggestedPlan.plan.title} · Inst. ${suggestedInstallment.number} (${Formatters.formatShortDate(suggestedInstallment.dueDate)})",
+                        text = stringResource(
+                            R.string.review_msg_suggested_match,
+                            suggestedPlan.plan.title,
+                            suggestedInstallment.number,
+                            Formatters.formatShortDate(suggestedInstallment.dueDate)
+                        ),
                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                         fontWeight = FontWeight.Bold,
                         color = pulseColors.borderInk,
@@ -387,7 +406,7 @@ private fun MessageReviewCard(
                     TactileButton(
                         onClick = onConfirm,
                         containerColor = pulseColors.yellow,
-                        contentColor = pulseColors.borderInk,
+                        contentColor = pulseColors.onFabContainer,
                         cornerRadius = 11.dp,
                         shadowOffset = 2.dp,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -396,7 +415,13 @@ private fun MessageReviewCard(
                         Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.size(4.dp))
                         Text(
-                            text = if (suggestedInstallment != null) "Confirm Match" else "Confirm",
+                            text = stringResource(
+                                if (suggestedInstallment != null) {
+                                    R.string.review_action_confirm_match
+                                } else {
+                                    R.string.review_action_confirm
+                                }
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -414,7 +439,7 @@ private fun MessageReviewCard(
                             Icon(Icons.Rounded.AddCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.size(4.dp))
                             Text(
-                                text = "New Plan",
+                                text = stringResource(R.string.review_action_new_plan),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -430,7 +455,7 @@ private fun MessageReviewCard(
                         Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.size(4.dp))
                         Text(
-                            text = "Teach Parser",
+                            text = stringResource(R.string.review_action_teach_parser),
                             style = MaterialTheme.typography.labelMedium.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = pulseColors.borderInk
@@ -447,7 +472,7 @@ private fun MessageReviewCard(
                         Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.size(4.dp))
                         Text(
-                            text = "Ignore",
+                            text = stringResource(R.string.review_action_ignore),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -455,7 +480,11 @@ private fun MessageReviewCard(
                 }
             } else {
                 Text(
-                    text = "${msg.reviewStatus.displayName} · ${Formatters.formatTimestamp(msg.receivedAt)}",
+                    text = stringResource(
+                        R.string.review_history_meta,
+                        stringResource(msg.reviewStatus.labelRes()),
+                        Formatters.formatTimestamp(msg.receivedAt)
+                    ),
                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

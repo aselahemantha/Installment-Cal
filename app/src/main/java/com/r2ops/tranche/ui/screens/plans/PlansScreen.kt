@@ -47,10 +47,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.PlanCategory
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
@@ -66,6 +68,7 @@ import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import com.r2ops.tranche.ui.util.labelRes
 
 @Composable
 fun PlansScreen(
@@ -101,13 +104,13 @@ fun PlansScreen(
             ) {
                 Column {
                     Text(
-                        text = "INSTALLMENT TRACKER",
+                        text = stringResource(R.string.plans_kicker),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Plans",
+                        text = stringResource(R.string.plans_title),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -120,7 +123,7 @@ fun PlansScreen(
                     border = BorderStroke(1.2.dp, pulseColors.outlineInk)
                 ) {
                     Text(
-                        text = "${state.activeCount} Active",
+                        text = stringResource(R.string.plans_active_badge, state.activeCount),
                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                         fontWeight = FontWeight.Bold,
                         color = pulseColors.borderInk,
@@ -156,7 +159,7 @@ fun PlansScreen(
                     Box(modifier = Modifier.weight(1f)) {
                         if (state.filter.searchQuery.isEmpty()) {
                             Text(
-                                text = "Search merchant, card, or item",
+                                text = stringResource(R.string.plans_search_placeholder),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -177,7 +180,7 @@ fun PlansScreen(
                         IconButton(onClick = { onSearchChange("") }, modifier = Modifier.size(32.dp)) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear search",
+                                contentDescription = stringResource(R.string.cd_clear_search),
                                 tint = pulseColors.borderInk,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -194,8 +197,8 @@ fun PlansScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Tune,
-                                contentDescription = "Toggle 0% APR filter",
-                                tint = if (state.filter.zeroAprOnly) pulseColors.inkOnAccent else pulseColors.borderInk,
+                                contentDescription = stringResource(R.string.cd_toggle_zero_apr),
+                                tint = if (state.filter.zeroAprOnly) pulseColors.onFabContainer else pulseColors.borderInk,
                                 modifier = Modifier.size(17.dp)
                             )
                         }
@@ -220,26 +223,26 @@ fun PlansScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TactileFilterChip(
-                    label = "Active",
+                    label = stringResource(R.string.plans_filter_active),
                     count = state.activeCount,
                     selected = state.filter.primaryFilter == PlansPrimaryFilter.ACTIVE,
                     onClick = { onSelectPrimaryFilter(PlansPrimaryFilter.ACTIVE) }
                 )
                 TactileFilterChip(
-                    label = "Completed",
+                    label = stringResource(R.string.plans_filter_completed),
                     count = state.completedCount,
                     selected = state.filter.primaryFilter == PlansPrimaryFilter.COMPLETED,
                     onClick = { onSelectPrimaryFilter(PlansPrimaryFilter.COMPLETED) }
                 )
                 TactileFilterChip(
-                    label = "By Card",
+                    label = stringResource(R.string.plans_filter_by_card),
                     count = null,
                     selected = state.filter.primaryFilter == PlansPrimaryFilter.BY_CARD,
                     leadingIcon = Icons.Rounded.CreditCard,
                     onClick = { onSelectPrimaryFilter(PlansPrimaryFilter.BY_CARD) }
                 )
                 TactileFilterChip(
-                    label = "Foreclosed",
+                    label = stringResource(R.string.plans_filter_foreclosed),
                     count = state.foreclosedCount.takeIf { it > 0 },
                     selected = state.filter.primaryFilter == PlansPrimaryFilter.FORECLOSED,
                     onClick = { onSelectPrimaryFilter(PlansPrimaryFilter.FORECLOSED) }
@@ -261,7 +264,7 @@ fun PlansScreen(
                             selected = state.filter.selectedCardId == card.id,
                             onClick = { onSelectCard(card.id) },
                             label = {
-                                Text("${card.nickname} ••${card.last4}")
+                                Text(stringResource(R.string.plans_card_chip, card.nickname, card.last4))
                             }
                         )
                     }
@@ -288,7 +291,7 @@ fun PlansScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "FILTER PLANS",
+                            text = stringResource(R.string.plans_filter_header),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -309,7 +312,7 @@ fun PlansScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = state.filter.sortMode.label,
+                                    text = stringResource(state.filter.sortMode.labelRes()),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -329,7 +332,7 @@ fun PlansScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Export List",
+                                    text = stringResource(R.string.plans_export_list),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -343,22 +346,20 @@ fun PlansScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         SubFilterTag(
-                            text = "All Categories",
+                            text = stringResource(R.string.plans_all_categories),
                             selected = state.filter.selectedCategory == null,
                             onClick = { onSelectCategory(null) }
                         )
                         SubFilterTag(
-                            text = "Interest-Free (0% APR)",
+                            text = stringResource(R.string.plans_zero_apr),
                             selected = state.filter.zeroAprOnly,
                             onClick = onToggleZeroApr
                         )
-                        listOf(
-                            PlanCategory.ELECTRONICS,
-                            PlanCategory.TRAVEL,
-                            PlanCategory.HOME_APPLIANCES
-                        ).forEach { category ->
+                        PlanCategory.entries
+                            .filter { it != PlanCategory.OTHER }
+                            .forEach { category ->
                             SubFilterTag(
-                                text = category.displayName,
+                                text = stringResource(category.labelRes()),
                                 selected = state.filter.selectedCategory == category,
                                 onClick = {
                                     onSelectCategory(
@@ -377,17 +378,17 @@ fun PlansScreen(
                 if (totalPlansCount == 0) {
                     PulseEmptyStateCard(
                         icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                        title = "Start tracking your plans",
-                        subtitle = "Create an EMI or installment plan to generate monthly schedules, monitor payoff progress, and receive timely alerts.",
-                        primaryActionLabel = "Add Plan",
+                        title = stringResource(R.string.plans_empty_title),
+                        subtitle = stringResource(R.string.plans_empty_subtitle),
+                        primaryActionLabel = stringResource(R.string.chrome_add_plan),
                         onPrimaryAction = onAddPlan
                     )
                 } else {
                     PulseEmptyStateCard(
                         icon = Icons.Rounded.SearchOff,
-                        title = "No matching plans",
-                        subtitle = "No installment plans matched your active search or category filters.",
-                        primaryActionLabel = "Clear Filters",
+                        title = stringResource(R.string.plans_empty_no_match_title),
+                        subtitle = stringResource(R.string.plans_empty_no_match_subtitle),
+                        primaryActionLabel = stringResource(R.string.plans_clear_filters),
                         onPrimaryAction = onClearFilters
                     )
                 }
@@ -471,6 +472,11 @@ private fun PlanListCard(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
+                        val badgeTint = if (index % cornerNumberBadges.size == 0) {
+                            pulseColors.onFabContainer
+                        } else {
+                            pulseColors.inkOnAccent
+                        }
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
@@ -484,7 +490,7 @@ private fun PlanListCard(
                             Text(
                                 text = (index + 1).toString(),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                                color = pulseColors.inkOnAccent
+                                color = badgeTint
                             )
                         }
                     }
@@ -499,7 +505,12 @@ private fun PlanListCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${pwd.plan.merchant ?: "Merchant"} · ${pwd.card?.nickname ?: "Card"} (•••• ${pwd.card?.last4 ?: "----"})",
+                            text = stringResource(
+                                R.string.plans_card_subtitle,
+                                pwd.plan.merchant ?: stringResource(R.string.label_merchant_fallback),
+                                pwd.card?.nickname ?: stringResource(R.string.label_card_fallback),
+                                pwd.card?.last4 ?: "----"
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -509,9 +520,9 @@ private fun PlanListCard(
                 }
 
                 when (pwd.plan.status) {
-                    PlanStatus.ACTIVE -> StatusPillBadge(text = "ACTIVE", tone = BadgeTone.SUCCESS, showDot = true)
-                    PlanStatus.COMPLETED -> StatusPillBadge(text = "COMPLETED", tone = BadgeTone.SECONDARY_SOFT)
-                    PlanStatus.FORECLOSED -> StatusPillBadge(text = "SETTLED", tone = BadgeTone.PRIMARY_SOFT)
+                    PlanStatus.ACTIVE -> StatusPillBadge(text = stringResource(R.string.plans_badge_active), tone = BadgeTone.SUCCESS, showDot = true)
+                    PlanStatus.COMPLETED -> StatusPillBadge(text = stringResource(R.string.plans_badge_completed), tone = BadgeTone.SECONDARY_SOFT)
+                    PlanStatus.FORECLOSED -> StatusPillBadge(text = stringResource(R.string.plans_badge_settled), tone = BadgeTone.PRIMARY_SOFT)
                 }
             }
 
@@ -531,7 +542,7 @@ private fun PlanListCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${pwd.paidCount} of ${pwd.totalCount} paid",
+                        text = stringResource(R.string.plans_paid_of_total, pwd.paidCount, pwd.totalCount),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -543,7 +554,7 @@ private fun PlanListCard(
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
                         Text(
-                            text = "${pwd.progressPercent}%",
+                            text = stringResource(R.string.dashboard_percent_value, pwd.progressPercent),
                             style = MaterialTheme.typography.labelSmall,
                             color = pulseColors.borderInk
                         )
@@ -564,14 +575,14 @@ private fun PlanListCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricBox(
-                        label = "MONTHLY",
-                        value = "${Formatters.formatMoney(pwd.plan.monthlyAmount, currency)}/mo",
+                        label = stringResource(R.string.plans_metric_monthly),
+                        value = stringResource(R.string.plans_metric_monthly_value, Formatters.formatMoney(pwd.plan.monthlyAmount, currency)),
                         containerColor = pulseColors.canvas.copy(alpha = 0.7f),
                         modifier = Modifier.weight(1f)
                     )
                     MetricBox(
-                        label = "REMAINING",
-                        value = "${Formatters.formatMoney(pwd.remainingAmountCents, currency)} left",
+                        label = stringResource(R.string.plans_metric_remaining),
+                        value = stringResource(R.string.dashboard_amount_left, Formatters.formatMoney(pwd.remainingAmountCents, currency)),
                         containerColor = pulseColors.yellowHighlight,
                         highlight = true,
                         modifier = Modifier.weight(1f)
@@ -582,14 +593,14 @@ private fun PlanListCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricBox(
-                        label = "TOTAL COST",
-                        value = "${pwd.plan.tenureMonths} mo (${Formatters.formatMoney(pwd.totalCostCents, currency)})",
+                        label = stringResource(R.string.plans_metric_total_cost),
+                        value = stringResource(R.string.plans_metric_total_cost_value, pwd.plan.tenureMonths, Formatters.formatMoney(pwd.totalCostCents, currency)),
                         containerColor = pulseColors.canvas.copy(alpha = 0.7f),
                         modifier = Modifier.weight(1f)
                     )
                     MetricBox(
-                        label = "EXPECTED PAYOFF",
-                        value = "Ends ${Formatters.formatShortMonthYear(java.time.YearMonth.from(pwd.expectedEndDate))}",
+                        label = stringResource(R.string.plans_metric_expected_payoff),
+                        value = stringResource(R.string.plans_metric_ends_date, Formatters.formatShortMonthYear(java.time.YearMonth.from(pwd.expectedEndDate))),
                         containerColor = pulseColors.canvas.copy(alpha = 0.7f),
                         leadingIcon = Icons.Rounded.Event,
                         modifier = Modifier.weight(1f)
@@ -660,7 +671,7 @@ private fun TactileFilterChip(
     TactileButton(
         onClick = onClick,
         containerColor = if (selected) pulseColors.yellow else pulseColors.cardSurface,
-        contentColor = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
+        contentColor = if (selected) pulseColors.onFabContainer else pulseColors.borderInk,
         cornerRadius = 12.dp,
         shadowOffset = 2.dp,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
@@ -690,7 +701,7 @@ private fun TactileFilterChip(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (selected) pulseColors.inkOnAccent else pulseColors.puttyWell)
+                    .background(if (selected) pulseColors.onFabContainer else pulseColors.puttyWell)
                     .then(
                         if (!selected) {
                             Modifier.border(
@@ -705,7 +716,7 @@ private fun TactileFilterChip(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = if (selected) Color(0xFFFFFEFA) else pulseColors.borderInk
+                    color = if (selected) pulseColors.yellow else pulseColors.borderInk
                 )
             }
         }
@@ -731,7 +742,7 @@ private fun SubFilterTag(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
+            color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }

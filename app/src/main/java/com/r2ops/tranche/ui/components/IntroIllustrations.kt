@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.ui.theme.PulseTheme
 
 enum class IntroIllustration {
@@ -204,7 +206,7 @@ fun IntroHeroIllustration(modifier: Modifier = Modifier) {
 
                         // Masked Card Number
                         Text(
-                            text = "••••  ••••  4092",
+                            text = stringResource(R.string.intro_card_number_sample),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = scaledSp(10.5f, s),
@@ -220,7 +222,7 @@ fun IntroHeroIllustration(modifier: Modifier = Modifier) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Tranche",
+                                text = stringResource(R.string.app_name),
                                 fontFamily = FontFamily.Serif,
                                 fontWeight = FontWeight.Bold,
                                 fontStyle = FontStyle.Italic,
@@ -246,7 +248,7 @@ fun IntroHeroIllustration(modifier: Modifier = Modifier) {
                                         .background(pulseColors.inkOnAccent)
                                 )
                                 Text(
-                                    text = "ACTIVE",
+                                    text = stringResource(R.string.intro_status_active),
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = scaledSp(7.5f, s),
@@ -424,7 +426,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
 
                     Column(verticalArrangement = Arrangement.spacedBy((1f * s).dp)) {
                         Text(
-                            text = "MacBook Pro M3",
+                            text = stringResource(R.string.intro_plan_sample_title),
                             fontFamily = FontFamily.Serif,
                             fontWeight = FontWeight.Bold,
                             fontSize = scaledSp(13.5f, s),
@@ -433,7 +435,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
                             softWrap = false
                         )
                         Text(
-                            text = "8 of 24 Paid • 33% Complete",
+                            text = stringResource(R.string.intro_plan_sample_progress),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = scaledSp(7.8f, s),
@@ -465,7 +467,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PayoffCycleTile(
-                        label = "OCT 24",
+                        label = stringResource(R.string.intro_month_oct),
                         containerColor = pulseColors.coral,
                         contentColor = Color.White,
                         outlineInk = pulseColors.outlineInk,
@@ -481,7 +483,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
                         )
                     }
                     PayoffCycleTile(
-                        label = "NOV 24",
+                        label = stringResource(R.string.intro_month_nov),
                         containerColor = pulseColors.coral,
                         contentColor = Color.White,
                         outlineInk = pulseColors.outlineInk,
@@ -497,7 +499,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
                         )
                     }
                     PayoffCycleTile(
-                        label = "DEC 24",
+                        label = stringResource(R.string.intro_month_dec),
                         containerColor = pulseColors.yellow,
                         contentColor = pulseColors.inkOnAccent,
                         outlineInk = pulseColors.outlineInk,
@@ -535,7 +537,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
                                 }
                             }
                             Text(
-                                text = "JAN 25",
+                                text = stringResource(R.string.intro_month_jan),
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = scaledSp(6.8f, s),
@@ -573,7 +575,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
                         )
                         Spacer(modifier = Modifier.width((6f * s).dp))
                         Text(
-                            text = "Ending in 16 cycles",
+                            text = stringResource(R.string.intro_ending_cycles),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = scaledSp(7.5f, s),
@@ -583,7 +585,7 @@ fun IntroPayoffTimelineIllustration(modifier: Modifier = Modifier) {
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Text(
-                            text = "\$3,520 left",
+                            text = stringResource(R.string.intro_amount_left_sample),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = scaledSp(8f, s),
@@ -704,7 +706,7 @@ fun IntroPrivacyIllustration(modifier: Modifier = Modifier) {
                                         .border((1.2f * s).dp, pulseColors.outlineInk, CircleShape)
                                 )
                                 Text(
-                                    text = "Local SQLite DB • Zero Analytics",
+                                    text = stringResource(R.string.intro_privacy_chip_db),
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = scaledSp(7.2f, s),
@@ -737,7 +739,7 @@ fun IntroPrivacyIllustration(modifier: Modifier = Modifier) {
                                     modifier = Modifier.size((11f * s).dp)
                                 )
                                 Text(
-                                    text = "100% Encrypted On-Device",
+                                    text = stringResource(R.string.intro_privacy_chip_encrypted),
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = scaledSp(7.2f, s),
@@ -768,7 +770,7 @@ fun IntroPrivacyIllustration(modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "100% PRIVATE",
+                            text = stringResource(R.string.intro_privacy_badge),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = scaledSp(7.6f, s),
@@ -876,7 +878,7 @@ fun IntroSmsDetectionIllustration(modifier: Modifier = Modifier) {
                     }
                     Column {
                         Text(
-                            text = "Chase Alerts",
+                            text = stringResource(R.string.intro_sms_sender),
                             fontFamily = FontFamily.Serif,
                             fontWeight = FontWeight.Bold,
                             fontSize = scaledSp(11f, s),
@@ -885,7 +887,7 @@ fun IntroSmsDetectionIllustration(modifier: Modifier = Modifier) {
                             softWrap = false
                         )
                         Text(
-                            text = "SMS • Today 10:14 AM",
+                            text = stringResource(R.string.intro_sms_timestamp),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
                             fontSize = scaledSp(6.5f, s),
@@ -906,7 +908,7 @@ fun IntroSmsDetectionIllustration(modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy((2f * s).dp)
                 ) {
                     Text(
-                        text = "Split Confirmed: \$1,200",
+                        text = stringResource(R.string.intro_sms_confirmed),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = scaledSp(8.5f, s),
@@ -915,7 +917,7 @@ fun IntroSmsDetectionIllustration(modifier: Modifier = Modifier) {
                         softWrap = false
                     )
                     Text(
-                        text = "12 mo plan • \$100/mo at 0% APR",
+                        text = stringResource(R.string.intro_sms_terms),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Normal,
                         fontSize = scaledSp(6.8f, s),
@@ -941,7 +943,7 @@ fun IntroSmsDetectionIllustration(modifier: Modifier = Modifier) {
                             .background(pulseColors.inkOnAccent)
                     )
                     Text(
-                        text = "AUTO-EXTRACTED",
+                        text = stringResource(R.string.intro_sms_badge),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = scaledSp(7f, s),
@@ -996,7 +998,7 @@ fun IntroSmsDetectionIllustration(modifier: Modifier = Modifier) {
                             .background(pulseColors.sage)
                     )
                     Text(
-                        text = "No Bank Logins Needed",
+                        text = stringResource(R.string.intro_no_bank_logins),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = scaledSp(7.2f, s),

@@ -29,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
@@ -51,7 +53,7 @@ fun MessageDisclosureScreen(
     Scaffold(
         containerColor = pulseColors.canvas,
         topBar = {
-            PulseStackTopBar(title = "Message Access Disclosure", onBackClick = onBack)
+            PulseStackTopBar(title = stringResource(R.string.disclosure_title), onBackClick = onBack)
         }
     ) { innerPadding ->
         Column(
@@ -87,12 +89,12 @@ fun MessageDisclosureScreen(
                     }
                     Column {
                         Text(
-                            text = "Prominent Privacy Disclosure",
+                            text = stringResource(R.string.disclosure_header_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "100% On-Device Parsing · Zero Cloud Transmission",
+                            text = stringResource(R.string.disclosure_header_subtitle),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -104,15 +106,15 @@ fun MessageDisclosureScreen(
             DisclosureItem(
                 icon = Icons.Rounded.NotificationsNone,
                 iconBg = pulseColors.yellowSoft,
-                title = "What Tranche reads",
-                body = "When you opt in, our Notification Listener inspects incoming bank/SMS notifications locally to detect installment deductions, new conversions, statements, and payments."
+                title = stringResource(R.string.disclosure_reads_title),
+                body = stringResource(R.string.disclosure_reads_body)
             )
 
             DisclosureItem(
                 icon = Icons.Rounded.Lock,
                 iconBg = pulseColors.lavenderSoft,
-                title = "How your data is protected",
-                body = "All regex matching and amount extraction happen strictly on your phone. Tranche never requests READ_SMS permission, never uploads messages, and stores data in an AES-256 SQLCipher encrypted database."
+                title = stringResource(R.string.disclosure_protected_title),
+                body = stringResource(R.string.disclosure_protected_body)
             )
 
             TactileCard(
@@ -134,16 +136,18 @@ fun MessageDisclosureScreen(
                             .padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "Enable Auto-Detection",
+                            text = stringResource(R.string.disclosure_enable_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (listenerPermissionGranted) {
-                                "System notification access is granted."
-                            } else {
-                                "Requires granting Notification Access in Android Settings."
-                            },
+                            text = stringResource(
+                                if (listenerPermissionGranted) {
+                                    R.string.disclosure_permission_granted
+                                } else {
+                                    R.string.disclosure_permission_missing
+                                }
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -161,14 +165,14 @@ fun MessageDisclosureScreen(
                     context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 },
                 containerColor = pulseColors.yellow,
-                contentColor = pulseColors.borderInk,
+                contentColor = pulseColors.onFabContainer,
                 cornerRadius = 14.dp,
                 shadowOffset = 3.dp,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Open Android Notification Access",
+                    text = stringResource(R.string.disclosure_open_settings),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -184,7 +188,7 @@ fun MessageDisclosureScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Use Share-to-App Only",
+                    text = stringResource(R.string.disclosure_share_only),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )

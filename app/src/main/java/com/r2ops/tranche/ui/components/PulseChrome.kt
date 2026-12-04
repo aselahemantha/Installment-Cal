@@ -54,11 +54,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.util.labelRes
 
 enum class MainTab(
     val label: String,
@@ -84,8 +87,8 @@ fun PulseTabTopBar(
     modifier: Modifier = Modifier
 ) {
     val pulseColors = PulseTheme.colors
-    val displayName = userName.ifBlank { "Overview" }
-    val avatarInitial = userName.firstOrNull()?.uppercase() ?: "T"
+    val displayName = userName.ifBlank { stringResource(R.string.chrome_overview) }
+    val avatarInitial = userName.firstOrNull()?.uppercase() ?: stringResource(R.string.chrome_avatar_fallback)
 
     Column(
         modifier = modifier
@@ -122,7 +125,7 @@ fun PulseTabTopBar(
                             text = avatarInitial,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = pulseColors.inkOnAccent
+                            color = pulseColors.onFabContainer
                         )
                     }
                     Box(
@@ -169,7 +172,7 @@ fun PulseTabTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
-                        contentDescription = "Quick Search",
+                        contentDescription = stringResource(R.string.cd_quick_search),
                         tint = pulseColors.borderInk,
                         modifier = Modifier.size(18.dp)
                     )
@@ -186,12 +189,12 @@ fun PulseTabTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CreditCard,
-                        contentDescription = "Cards",
+                        contentDescription = stringResource(R.string.chrome_cards),
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Cards",
+                        text = stringResource(R.string.chrome_cards),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -220,7 +223,7 @@ fun PulseTabTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Notifications,
-                            contentDescription = "Review Queue & Alerts",
+                            contentDescription = stringResource(R.string.cd_review_queue_alerts),
                             tint = pulseColors.borderInk,
                             modifier = Modifier.size(18.dp)
                         )
@@ -235,7 +238,7 @@ fun PulseTabTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
-                        contentDescription = "Settings",
+                        contentDescription = stringResource(R.string.cd_settings),
                         tint = pulseColors.inkOnAccent,
                         modifier = Modifier.size(18.dp)
                     )
@@ -280,7 +283,7 @@ fun PulseStackTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Navigate back",
+                            contentDescription = stringResource(R.string.cd_navigate_back),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(19.dp)
                         )
@@ -380,18 +383,19 @@ fun PulseBottomNavBar(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
+                                val tabTitle = stringResource(tab.labelRes())
                                 Icon(
                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label,
-                                    tint = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    contentDescription = tabTitle,
+                                    tint = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = tab.label,
+                                    text = tabTitle,
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1
                                 )
                             }
@@ -413,7 +417,7 @@ fun PulseAddPlanFab(
         onClick = onClick,
         modifier = modifier,
         containerColor = pulseColors.yellow,
-        contentColor = pulseColors.inkOnAccent,
+        contentColor = pulseColors.onFabContainer,
         borderWidth = 2.dp,
         shadowOffset = 3.dp,
         cornerRadius = 16.dp,
@@ -426,7 +430,7 @@ fun PulseAddPlanFab(
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = "Add Plan",
+            text = stringResource(R.string.chrome_add_plan),
             style = MaterialTheme.typography.labelLarge
         )
     }

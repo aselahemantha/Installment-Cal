@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,17 +49,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.ui.components.CreditCardVisual
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.components.TactileColorPickerDialog
 import com.r2ops.tranche.ui.theme.CardColorPresets
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import com.r2ops.tranche.ui.util.labelRes
 import java.util.Locale
 import kotlin.math.roundToLong
 
@@ -93,8 +99,9 @@ fun AddEditCardScreen(
     var colorArgb by remember(existingCard) {
         mutableIntStateOf(existingCard?.colorArgb ?: CardColorPresets.DeepSapphire.argb)
     }
-    var validationError by remember { mutableStateOf<String?>(null) }
+    var validationErrorRes by remember { mutableStateOf<Int?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showColorPickerDialog by remember { mutableStateOf(false) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = pulseColors.cardSurface,
@@ -107,8 +114,8 @@ fun AddEditCardScreen(
 
     val previewCard = CreditCard(
         id = existingCard?.id ?: 0L,
-        nickname = nickname.ifBlank { "My Credit Card" },
-        bank = bank.ifBlank { "Issuing Bank" },
+        nickname = nickname.ifBlank { stringResource(R.string.card_form_default_nickname) },
+        bank = bank.ifBlank { stringResource(R.string.card_form_default_bank) },
         network = network,
         last4 = last4.padEnd(4, '•'),
         creditLimit = null,
@@ -122,14 +129,16 @@ fun AddEditCardScreen(
         containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
-                title = if (existingCard == null) "Add Credit Card" else "Edit Card",
+                title = stringResource(
+                    if (existingCard == null) R.string.card_form_add_title else R.string.card_form_edit_title
+                ),
                 onBackClick = onBack,
                 actions = {
                     if (existingCard != null) {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Delete Card",
+                                contentDescription = stringResource(R.string.cd_delete_card),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -148,50 +157,81 @@ fun AddEditCardScreen(
         ) {
             CreditCardVisual(card = previewCard)
 
-            // Color Swatch Picker
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // Color Swatch Picker + Custom Color Picker
+            val isCustomCardColor = CardColorPresets.all.none { it.argb == colorArgb }
+            val customSwatchInk = if (Color(colorArgb).luminance() > 0.36f) {
+                Color(0xFF1A1614)
+            } else {
+                Color.White
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "CARD THEME",
+                    text = stringResource(R.string.card_form_theme),
                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                CardColorPresets.all.forEach { preset ->
-                    val selected = preset.argb == colorArgb
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CardColorPresets.all.forEach { preset ->
+                        val selected = preset.argb == colorArgb
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color(preset.argb))
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.5.dp,
+                                    color = if (selected) pulseColors.yellow else pulseColors.borderInk,
+                                    shape = CircleShape
+                                )
+                                .clickable { colorArgb = preset.argb },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
-                            .background(Color(preset.argb))
+                            .background(if (isCustomCardColor) Color(colorArgb) else pulseColors.cardSurface)
                             .border(
-                                width = if (selected) 2.5.dp else 1.5.dp,
-                                color = if (selected) pulseColors.yellow else pulseColors.borderInk,
+                                width = if (isCustomCardColor) 2.5.dp else 1.5.dp,
+                                color = if (isCustomCardColor) pulseColors.yellow else pulseColors.borderInk,
                                 shape = CircleShape
                             )
-                            .clickable { colorArgb = preset.argb },
+                            .clickable { showColorPickerDialog = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (selected) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = stringResource(R.string.cd_pick_custom_card_color),
+                            tint = if (isCustomCardColor) customSwatchInk else pulseColors.borderInk,
+                            modifier = Modifier.size(17.dp)
+                        )
                     }
                 }
             }
 
             OutlinedTextField(
                 value = nickname,
-                onValueChange = { nickname = it; validationError = null },
-                label = { Text("Card Nickname *") },
-                placeholder = { Text("e.g. Chase Sapphire Reserve") },
+                onValueChange = { nickname = it; validationErrorRes = null },
+                label = { Text(stringResource(R.string.card_form_nickname_label)) },
+                placeholder = { Text(stringResource(R.string.card_form_nickname_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
@@ -200,9 +240,9 @@ fun AddEditCardScreen(
 
             OutlinedTextField(
                 value = bank,
-                onValueChange = { bank = it; validationError = null },
-                label = { Text("Issuing Bank *") },
-                placeholder = { Text("e.g. JPMorgan Chase Bank") },
+                onValueChange = { bank = it; validationErrorRes = null },
+                label = { Text(stringResource(R.string.card_form_bank_label)) },
+                placeholder = { Text(stringResource(R.string.card_form_bank_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
@@ -211,7 +251,7 @@ fun AddEditCardScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "CARD NETWORK",
+                    text = stringResource(R.string.card_form_network),
                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -233,10 +273,10 @@ fun AddEditCardScreen(
                                 .clickable { network = net }
                         ) {
                             Text(
-                                text = net.displayName,
+                                text = stringResource(net.labelRes()),
                                 style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold,
-                                color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
+                                color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
@@ -250,10 +290,10 @@ fun AddEditCardScreen(
                     val digitsOnly = input.filter { it.isDigit() }
                     last4PrivacyWarning = digitsOnly.length > 4
                     last4 = digitsOnly.take(4)
-                    validationError = null
+                    validationErrorRes = null
                 },
-                label = { Text("Last 4 Digits Only *") },
-                placeholder = { Text("4892") },
+                label = { Text(stringResource(R.string.card_form_last4_label)) },
+                placeholder = { Text(stringResource(R.string.card_form_last4_placeholder)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
@@ -269,11 +309,13 @@ fun AddEditCardScreen(
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = if (last4PrivacyWarning) {
-                                "Full card numbers are blocked for your security — only 4 digits stored."
-                            } else {
-                                "For privacy, Tranche only stores the last 4 digits."
-                            }
+                            text = stringResource(
+                                if (last4PrivacyWarning) {
+                                    R.string.card_form_privacy_blocked
+                                } else {
+                                    R.string.card_form_privacy_info
+                                }
+                            )
                         )
                     }
                 },
@@ -288,8 +330,8 @@ fun AddEditCardScreen(
                 OutlinedTextField(
                     value = limitText,
                     onValueChange = { limitText = it },
-                    label = { Text("Credit Limit") },
-                    placeholder = { Text("15000") },
+                    label = { Text(stringResource(R.string.card_form_limit_label)) },
+                    placeholder = { Text(stringResource(R.string.card_form_limit_placeholder)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -299,8 +341,8 @@ fun AddEditCardScreen(
                 OutlinedTextField(
                     value = currency,
                     onValueChange = { currency = it.uppercase().take(3) },
-                    label = { Text("Currency") },
-                    placeholder = { Text("USD") },
+                    label = { Text(stringResource(R.string.card_form_currency_label)) },
+                    placeholder = { Text(stringResource(R.string.card_form_currency_placeholder)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
@@ -328,7 +370,7 @@ fun AddEditCardScreen(
                             text = code,
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold,
-                            color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
+                            color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -342,7 +384,7 @@ fun AddEditCardScreen(
                 OutlinedTextField(
                     value = statementDayText,
                     onValueChange = { statementDayText = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text("Statement Day (1-31)") },
+                    label = { Text(stringResource(R.string.card_form_statement_day_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -352,7 +394,7 @@ fun AddEditCardScreen(
                 OutlinedTextField(
                     value = dueDayText,
                     onValueChange = { dueDayText = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text("Payment Due Day (1-31)") },
+                    label = { Text(stringResource(R.string.card_form_due_day_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -361,7 +403,7 @@ fun AddEditCardScreen(
                 )
             }
 
-            AnimatedVisibility(visible = validationError != null) {
+            AnimatedVisibility(visible = validationErrorRes != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = pulseColors.coralSoft,
@@ -369,7 +411,7 @@ fun AddEditCardScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = validationError.orEmpty(),
+                        text = validationErrorRes?.let { stringResource(it) }.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = pulseColors.borderInk,
@@ -383,11 +425,11 @@ fun AddEditCardScreen(
                     val stmt = statementDayText.toIntOrNull()
                     val due = dueDayText.toIntOrNull()
                     when {
-                        nickname.isBlank() -> validationError = "Please enter a card nickname."
-                        bank.isBlank() -> validationError = "Please enter the issuing bank."
-                        last4.length != 4 -> validationError = "Please enter exactly the last 4 digits."
-                        stmt == null || stmt !in 1..31 -> validationError = "Statement day must be between 1 and 31."
-                        due == null || due !in 1..31 -> validationError = "Payment due day must be between 1 and 31."
+                        nickname.isBlank() -> validationErrorRes = R.string.card_form_error_nickname
+                        bank.isBlank() -> validationErrorRes = R.string.card_form_error_bank
+                        last4.length != 4 -> validationErrorRes = R.string.card_form_error_last4
+                        stmt == null || stmt !in 1..31 -> validationErrorRes = R.string.card_form_error_statement_day
+                        due == null || due !in 1..31 -> validationErrorRes = R.string.card_form_error_due_day
                         else -> {
                             val limitCents = limitText.toDoubleOrNull()?.let { (it * 100.0).roundToLong() }
                             onSaveCard(
@@ -409,14 +451,16 @@ fun AddEditCardScreen(
                     }
                 },
                 containerColor = pulseColors.yellow,
-                contentColor = pulseColors.borderInk,
+                contentColor = pulseColors.onFabContainer,
                 cornerRadius = 14.dp,
                 shadowOffset = 3.dp,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (existingCard == null) "Save Card" else "Update Card",
+                    text = stringResource(
+                        if (existingCard == null) R.string.card_form_save_cta else R.string.card_form_update_cta
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -425,12 +469,25 @@ fun AddEditCardScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
+        if (showColorPickerDialog) {
+            TactileColorPickerDialog(
+                title = stringResource(R.string.card_form_color_picker_title),
+                initialColorArgb = colorArgb,
+                quickPresets = CardColorPresets.all.map { it.argb },
+                onDismiss = { showColorPickerDialog = false },
+                onSelectColor = { picked ->
+                    colorArgb = picked
+                    showColorPickerDialog = false
+                }
+            )
+        }
+
         if (showDeleteDialog && existingCard != null) {
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = false },
                 containerColor = pulseColors.cardSurface,
-                title = { Text("Delete Card?", fontWeight = FontWeight.Bold) },
-                text = { Text("Deleting ${existingCard.nickname} will also delete all installment plans linked to it.") },
+                title = { Text(stringResource(R.string.card_form_delete_title), fontWeight = FontWeight.Bold) },
+                text = { Text(stringResource(R.string.card_form_delete_body, existingCard.nickname)) },
                 confirmButton = {
                     Button(
                         colors = ButtonDefaults.buttonColors(
@@ -442,12 +499,12 @@ fun AddEditCardScreen(
                             onDeleteCard(existingCard.id)
                         }
                     ) {
-                        Text("Delete")
+                        Text(stringResource(R.string.action_delete))
                     }
                 },
                 dismissButton = {
                     OutlinedButton(onClick = { showDeleteDialog = false }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )

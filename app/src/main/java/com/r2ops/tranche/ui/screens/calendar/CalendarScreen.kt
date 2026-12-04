@@ -50,9 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -63,6 +65,7 @@ import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileIconSquare
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.components.pressScale
 import com.r2ops.tranche.ui.theme.PulseTheme
@@ -107,7 +110,7 @@ fun CalendarScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "PAYMENT SCHEDULE",
+                        text = stringResource(R.string.calendar_kicker),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold,
@@ -119,7 +122,7 @@ fun CalendarScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Calendar",
+                            text = stringResource(R.string.calendar_title),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
@@ -134,10 +137,10 @@ fun CalendarScreen(
                                     .clickable(onClick = onJumpToToday)
                             ) {
                                 Text(
-                                    text = "Today",
+                                    text = stringResource(R.string.calendar_today),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = pulseColors.inkOnAccent,
+                                    color = pulseColors.onFabContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
@@ -157,7 +160,7 @@ fun CalendarScreen(
                         IconButton(onClick = onPreviousMonth, modifier = Modifier.size(32.dp)) {
                             Icon(
                                 Icons.Rounded.ChevronLeft,
-                                contentDescription = "Previous month",
+                                contentDescription = stringResource(R.string.cd_previous_month),
                                 tint = pulseColors.borderInk
                             )
                         }
@@ -185,7 +188,7 @@ fun CalendarScreen(
                         IconButton(onClick = onNextMonth, modifier = Modifier.size(32.dp)) {
                             Icon(
                                 Icons.Rounded.ChevronRight,
-                                contentDescription = "Next month",
+                                contentDescription = stringResource(R.string.cd_next_month),
                                 tint = pulseColors.borderInk
                             )
                         }
@@ -228,15 +231,15 @@ fun CalendarScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = pulseColors.inkOnAccent,
+                                    tint = pulseColors.onFabContainer,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
                             Text(
-                                text = "All Cards",
+                                text = stringResource(R.string.calendar_all_cards),
                                 style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold,
-                                color = if (allSelected) pulseColors.inkOnAccent else pulseColors.borderInk
+                                color = if (allSelected) pulseColors.onFabContainer else pulseColors.borderInk
                             )
                         }
                     }
@@ -267,7 +270,7 @@ fun CalendarScreen(
                                     text = card.nickname,
                                     style = MaterialTheme.typography.labelMedium.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk
+                                    color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
                                 )
                             }
                         }
@@ -295,7 +298,7 @@ fun CalendarScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "MONTHLY COMMITMENT",
+                                text = stringResource(R.string.calendar_monthly_commitment),
                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Bold
@@ -312,7 +315,7 @@ fun CalendarScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "/ ${state.activePlanCountInMonth} plans",
+                                    text = stringResource(R.string.calendar_plans_fraction, state.activePlanCountInMonth),
                                     style = MaterialTheme.typography.labelMedium.monoTabular(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 4.dp)
@@ -329,7 +332,7 @@ fun CalendarScreen(
                             Icon(
                                 imageVector = Icons.Rounded.CalendarToday,
                                 contentDescription = null,
-                                tint = pulseColors.inkOnAccent,
+                                tint = pulseColors.onFabContainer,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -360,13 +363,19 @@ fun CalendarScreen(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "Settled: ${Formatters.formatMoney(state.settledInMonthCents, state.currencyCode)}",
+                                text = stringResource(
+                                    R.string.calendar_settled_value,
+                                    Formatters.formatMoney(state.settledInMonthCents, state.currencyCode)
+                                ),
                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = "Remaining: ${Formatters.formatMoney(state.remainingInMonthCents, state.currencyCode)}",
+                            text = stringResource(
+                                R.string.calendar_remaining_value,
+                                Formatters.formatMoney(state.remainingInMonthCents, state.currencyCode)
+                            ),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -395,7 +404,7 @@ fun CalendarScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Weekly Deduction Window",
+                            text = stringResource(R.string.calendar_weekly_window),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -405,7 +414,7 @@ fun CalendarScreen(
                             border = BorderStroke(1.dp, pulseColors.outlineInk)
                         ) {
                             Text(
-                                text = "Week $weekNum",
+                                text = stringResource(R.string.calendar_week_label, weekNum),
                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 fontWeight = FontWeight.Bold,
                                 color = pulseColors.borderInk,
@@ -429,7 +438,7 @@ fun CalendarScreen(
                             } else {
                                 pulseColors.outlineInk.copy(alpha = 0.45f)
                             }
-                            val dayFg = if (day.isSelected) pulseColors.inkOnAccent else pulseColors.borderInk
+                            val dayFg = if (day.isSelected) pulseColors.onFabContainer else pulseColors.borderInk
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -444,7 +453,7 @@ fun CalendarScreen(
                                     text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, platformLocale),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
-                                    color = if (day.isSelected) pulseColors.inkOnAccent.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (day.isSelected) pulseColors.onFabContainer.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = day.date.dayOfMonth.toString(),
@@ -500,25 +509,29 @@ fun CalendarScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.EventAvailable,
                                             contentDescription = null,
-                                            tint = if (firstSelected != null) pulseColors.inkOnAccent else pulseColors.borderInk,
+                                            tint = if (firstSelected != null) pulseColors.onFabContainer else pulseColors.borderInk,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
                                     Column {
                                         Text(
                                             text = if (firstSelected != null) {
-                                                "Scheduled: ${Formatters.formatShortDate(date)}"
+                                                stringResource(R.string.calendar_scheduled_on, Formatters.formatShortDate(date))
                                             } else {
-                                                "No charges on ${Formatters.formatShortDate(date)}"
+                                                stringResource(R.string.calendar_no_charges_on, Formatters.formatShortDate(date))
                                             },
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = if (firstSelected != null) {
-                                                "${firstSelected.planWithDetails.plan.title} (${dayDeductions.size} due)"
+                                                stringResource(
+                                                    R.string.calendar_day_plan_due,
+                                                    firstSelected.planWithDetails.plan.title,
+                                                    dayDeductions.size
+                                                )
                                             } else {
-                                                "Tap any highlighted date to inspect deductions"
+                                                stringResource(R.string.calendar_tap_day_hint)
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -552,12 +565,12 @@ fun CalendarScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Immediate Highlights",
+                        text = stringResource(R.string.calendar_immediate_highlights),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "NEXT 7 DAYS",
+                        text = stringResource(R.string.calendar_next_7_days),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
@@ -624,10 +637,10 @@ fun CalendarScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
-                                    StatusPillBadge(text = "Upcoming", tone = BadgeTone.UPCOMING)
+                                    StatusPillBadge(text = stringResource(InstallmentStatus.UPCOMING.labelRes()), tone = BadgeTone.UPCOMING)
                                 }
                                 Text(
-                                    text = pwd.card?.nickname ?: "Card",
+                                    text = pwd.card?.nickname ?: stringResource(R.string.label_card_fallback),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -641,7 +654,7 @@ fun CalendarScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Inst. ${inst.number}/${pwd.totalCount}",
+                                text = stringResource(R.string.dashboard_inst_fraction, inst.number, pwd.totalCount),
                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -659,7 +672,7 @@ fun CalendarScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Deductions · ${Formatters.formatMonthYear(state.currentMonth)}",
+                    text = stringResource(R.string.calendar_deductions_month, Formatters.formatMonthYear(state.currentMonth)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
@@ -680,7 +693,7 @@ fun CalendarScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Export CSV",
+                            text = stringResource(R.string.calendar_export_csv),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold
                         )
@@ -693,9 +706,9 @@ fun CalendarScreen(
             item(key = "empty_month") {
                 PulseEmptyStateCard(
                     icon = Icons.Rounded.CalendarMonth,
-                    title = "No deductions in ${Formatters.formatMonthYear(state.currentMonth)}",
-                    subtitle = "Scheduled installment payments for this month will appear here.",
-                    primaryActionLabel = "Add Plan",
+                    title = stringResource(R.string.calendar_empty_month_title, Formatters.formatMonthYear(state.currentMonth)),
+                    subtitle = stringResource(R.string.calendar_empty_month_subtitle),
+                    primaryActionLabel = stringResource(R.string.chrome_add_plan),
                     onPrimaryAction = onAddPlan
                 )
             }
@@ -757,12 +770,18 @@ fun CalendarScreen(
                                             modifier = Modifier.weight(1f, fill = false)
                                         )
                                         StatusPillBadge(
-                                            text = if (isPaid) "Paid" else "Upcoming",
+                                            text = stringResource(
+                                                if (isPaid) InstallmentStatus.PAID.labelRes() else InstallmentStatus.UPCOMING.labelRes()
+                                            ),
                                             tone = if (isPaid) BadgeTone.SUCCESS else BadgeTone.UPCOMING
                                         )
                                     }
                                     Text(
-                                        text = "${Formatters.formatFullDate(inst.dueDate)} · ${pwd.card?.nickname ?: "Card"}",
+                                        text = stringResource(
+                                            R.string.calendar_date_and_card,
+                                            Formatters.formatFullDate(inst.dueDate),
+                                            pwd.card?.nickname ?: stringResource(R.string.label_card_fallback)
+                                        ),
                                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -809,13 +828,13 @@ fun CalendarScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Lightbulb,
                                 contentDescription = null,
-                                tint = pulseColors.inkOnAccent,
+                                tint = pulseColors.onFabContainer,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                         Column {
                             Text(
-                                text = "Cycle Optimization",
+                                text = stringResource(R.string.calendar_cycle_optimization),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )

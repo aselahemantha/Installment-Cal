@@ -12,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -96,6 +99,7 @@ object PulseTheme {
 fun TrancheTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     dynamicColor: Boolean = false,
+    appAccentArgb: Int? = null,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -104,7 +108,10 @@ fun TrancheTheme(
         AppThemeMode.DARK -> true
     }
 
-    val colorScheme = when {
+    val baseExtended = if (darkTheme) DarkPulseColors else LightPulseColors
+    val extendedColors = baseExtended.withAppAccent(appAccentArgb, darkTheme)
+
+    val baseColorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -113,7 +120,29 @@ fun TrancheTheme(
         else -> LightColorScheme
     }
 
-    val extendedColors = if (darkTheme) DarkPulseColors else LightPulseColors
+    val colorScheme = if (!dynamicColor && appAccentArgb != null) {
+        val accent = Color(appAccentArgb)
+        val readablePrimary = if (!darkTheme && accent.luminance() > 0.45f) {
+            lerp(accent, Color.Black, 0.28f)
+        } else {
+            accent
+        }
+        val onPrimaryReadable = if (readablePrimary.luminance() > 0.36f) {
+            Color(0xFF1A1614)
+        } else {
+            Color(0xFFFFFFFF)
+        }
+        baseColorScheme.copy(
+            primary = readablePrimary,
+            onPrimary = onPrimaryReadable,
+            primaryContainer = extendedColors.yellowSoft,
+            onPrimaryContainer = if (darkTheme) Color(0xFFF7F2EA) else Color(0xFF231F1C),
+            inversePrimary = accent
+        )
+    } else {
+        baseColorScheme
+    }
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {

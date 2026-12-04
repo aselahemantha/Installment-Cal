@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -43,9 +44,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.calculator.AmortizationCalculator
 import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.domain.model.InstallmentPlan
@@ -57,6 +60,7 @@ import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import com.r2ops.tranche.ui.util.labelRes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -136,7 +140,7 @@ fun AddEditPlanScreen(
         mutableStateOf(existingPlan?.notes.orEmpty())
     }
     var showDatePicker by remember { mutableStateOf(false) }
-    var validationError by remember { mutableStateOf<String?>(null) }
+    var validationErrorRes by remember { mutableStateOf<Int?>(null) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = pulseColors.cardSurface,
@@ -167,7 +171,9 @@ fun AddEditPlanScreen(
         containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
-                title = if (existingPlan == null) "Add Installment Plan" else "Edit Plan",
+                title = stringResource(
+                    if (existingPlan == null) R.string.plan_form_add_title else R.string.plan_form_edit_title
+                ),
                 onBackClick = onBack
             )
         }
@@ -192,16 +198,16 @@ fun AddEditPlanScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Add a credit card first",
+                            text = stringResource(R.string.plan_form_need_card),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         TactileButton(
                             onClick = onAddCardFirst,
                             containerColor = pulseColors.yellow,
-                            contentColor = pulseColors.borderInk
+                            contentColor = pulseColors.onFabContainer
                         ) {
-                            Text("Add Credit Card", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.dashboard_empty_no_cards_primary), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -211,7 +217,7 @@ fun AddEditPlanScreen(
             // Card Selector Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "SELECT CARD",
+                    text = stringResource(R.string.plan_form_select_card),
                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -220,7 +226,8 @@ fun AddEditPlanScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     activeCards.forEach { card ->
                         val selected = selectedCardId == card.id
@@ -229,28 +236,35 @@ fun AddEditPlanScreen(
                             color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
                             border = BorderStroke(1.5.dp, pulseColors.outlineInk),
                             modifier = Modifier
+                                .height(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable { selectedCardId = card.id }
                         ) {
-                            Text(
-                                text = "${card.nickname} ••${card.last4}",
-                                style = MaterialTheme.typography.labelMedium.monoTabular(),
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.plans_card_chip, card.nickname, card.last4),
+                                    style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
+                                )
+                            }
                         }
                     }
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = pulseColors.puttyWell,
-                        border = BorderStroke(1.2.dp, pulseColors.borderInk),
+                        border = BorderStroke(1.5.dp, pulseColors.outlineInk),
                         modifier = Modifier
+                            .height(36.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable(onClick = onAddCardFirst)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -261,9 +275,10 @@ fun AddEditPlanScreen(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "New Card",
+                                text = stringResource(R.string.plan_form_new_card),
                                 style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                                 color = pulseColors.borderInk
                             )
                         }
@@ -273,9 +288,9 @@ fun AddEditPlanScreen(
 
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it; validationError = null },
-                label = { Text("Plan Title *") },
-                placeholder = { Text("e.g. MacBook Pro M3 Max") },
+                onValueChange = { title = it; validationErrorRes = null },
+                label = { Text(stringResource(R.string.plan_form_title_label)) },
+                placeholder = { Text(stringResource(R.string.plan_form_title_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
@@ -285,8 +300,8 @@ fun AddEditPlanScreen(
             OutlinedTextField(
                 value = merchant,
                 onValueChange = { merchant = it },
-                label = { Text("Merchant") },
-                placeholder = { Text("e.g. Apple Store") },
+                label = { Text(stringResource(R.string.plan_form_merchant_label)) },
+                placeholder = { Text(stringResource(R.string.plan_form_merchant_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
@@ -296,7 +311,7 @@ fun AddEditPlanScreen(
             // Category Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "CATEGORY",
+                    text = stringResource(R.string.plan_form_category),
                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -305,7 +320,8 @@ fun AddEditPlanScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     PlanCategory.entries.forEach { cat ->
                         val selected = selectedCategory == cat
@@ -314,16 +330,22 @@ fun AddEditPlanScreen(
                             color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
                             border = BorderStroke(1.5.dp, pulseColors.outlineInk),
                             modifier = Modifier
+                                .height(34.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable { selectedCategory = cat }
                         ) {
-                            Text(
-                                text = cat.displayName,
-                                style = MaterialTheme.typography.labelMedium.monoTabular(),
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(cat.labelRes()),
+                                    style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
+                                )
+                            }
                         }
                     }
                 }
@@ -335,8 +357,8 @@ fun AddEditPlanScreen(
             ) {
                 OutlinedTextField(
                     value = principalText,
-                    onValueChange = { principalText = it; validationError = null },
-                    label = { Text("Principal Amount *") },
+                    onValueChange = { principalText = it; validationErrorRes = null },
+                    label = { Text(stringResource(R.string.plan_form_principal_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -346,7 +368,7 @@ fun AddEditPlanScreen(
                 OutlinedTextField(
                     value = customMonthlyText,
                     onValueChange = { customMonthlyText = it },
-                    label = { Text("Monthly Amount") },
+                    label = { Text(stringResource(R.string.plan_form_monthly_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -358,7 +380,7 @@ fun AddEditPlanScreen(
             // Tenure Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "TENURE: $tenureMonths MONTHS",
+                    text = stringResource(R.string.plan_form_tenure_header, tenureMonths),
                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -367,7 +389,8 @@ fun AddEditPlanScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(3, 6, 10, 12, 18, 24, 36).forEach { months ->
                         val selected = tenureMonths == months
@@ -376,16 +399,22 @@ fun AddEditPlanScreen(
                             color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
                             border = BorderStroke(1.5.dp, pulseColors.outlineInk),
                             modifier = Modifier
+                                .height(34.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable { tenureMonths = months }
                         ) {
-                            Text(
-                                text = "${months}m",
-                                style = MaterialTheme.typography.labelMedium.monoTabular(),
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) pulseColors.inkOnAccent else pulseColors.borderInk,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.plan_form_tenure_chip, months),
+                                    style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
+                                )
+                            }
                         }
                     }
                 }
@@ -398,11 +427,11 @@ fun AddEditPlanScreen(
                 OutlinedTextField(
                     value = interestRateText,
                     onValueChange = { interestRateText = it },
-                    label = { Text("Interest Rate (% p.a.)") },
+                    label = { Text(stringResource(R.string.plan_form_interest_label)) },
                     trailingIcon = {
                         TextButton(onClick = { interestRateText = "0.0" }) {
                             Text(
-                                "0%",
+                                stringResource(R.string.plan_form_zero_percent),
                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 fontWeight = FontWeight.Bold,
                                 color = pulseColors.borderInk
@@ -418,7 +447,7 @@ fun AddEditPlanScreen(
                 OutlinedTextField(
                     value = processingFeeText,
                     onValueChange = { processingFeeText = it },
-                    label = { Text("Processing Fee") },
+                    label = { Text(stringResource(R.string.plan_form_processing_fee_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -444,7 +473,7 @@ fun AddEditPlanScreen(
                 ) {
                     Column {
                         Text(
-                            text = "FIRST DEDUCTION DATE",
+                            text = stringResource(R.string.plan_form_first_deduction_date),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -457,7 +486,7 @@ fun AddEditPlanScreen(
                     }
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,
-                        contentDescription = "Select date",
+                        contentDescription = stringResource(R.string.cd_select_date),
                         tint = pulseColors.borderInk
                     )
                 }
@@ -466,7 +495,7 @@ fun AddEditPlanScreen(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                label = { Text("Notes (optional)") },
+                label = { Text(stringResource(R.string.plan_form_notes_label)) },
                 maxLines = 3,
                 shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
@@ -487,25 +516,32 @@ fun AddEditPlanScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "SCHEDULE PREVIEW",
+                        text = stringResource(R.string.plan_form_schedule_preview),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "$tenureMonths monthly deductions of ${Formatters.formatMoney(effectiveMonthlyCents, currency)}",
+                        text = stringResource(
+                            R.string.plan_form_preview_summary,
+                            tenureMonths,
+                            Formatters.formatMoney(effectiveMonthlyCents, currency)
+                        ),
                         style = MaterialTheme.typography.titleSmall.monoTabular(),
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Ends ${Formatters.formatFullDate(startDate.plusMonths((tenureMonths - 1).coerceAtLeast(0).toLong()))}",
+                        text = stringResource(
+                            R.string.plans_metric_ends_date,
+                            Formatters.formatFullDate(startDate.plusMonths((tenureMonths - 1).coerceAtLeast(0).toLong()))
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            if (validationError != null) {
+            if (validationErrorRes != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = pulseColors.coralSoft,
@@ -513,7 +549,7 @@ fun AddEditPlanScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = validationError!!,
+                        text = stringResource(validationErrorRes!!),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = pulseColors.borderInk,
@@ -525,10 +561,10 @@ fun AddEditPlanScreen(
             TactileButton(
                 onClick = {
                     when {
-                        title.isBlank() -> validationError = "Please enter a plan title."
-                        principalCents <= 0L -> validationError = "Please enter a valid principal amount."
-                        effectiveMonthlyCents <= 0L -> validationError = "Monthly amount must be greater than zero."
-                        selectedCardId == 0L -> validationError = "Please select a card."
+                        title.isBlank() -> validationErrorRes = R.string.plan_form_error_title
+                        principalCents <= 0L -> validationErrorRes = R.string.plan_form_error_principal
+                        effectiveMonthlyCents <= 0L -> validationErrorRes = R.string.plan_form_error_monthly
+                        selectedCardId == 0L -> validationErrorRes = R.string.plan_form_error_card
                         else -> {
                             onSavePlan(
                                 InstallmentPlan(
@@ -551,14 +587,16 @@ fun AddEditPlanScreen(
                     }
                 },
                 containerColor = pulseColors.yellow,
-                contentColor = pulseColors.borderInk,
+                contentColor = pulseColors.onFabContainer,
                 cornerRadius = 14.dp,
                 shadowOffset = 3.dp,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (existingPlan == null) "Save Plan & Generate Schedule" else "Update Plan",
+                    text = stringResource(
+                        if (existingPlan == null) R.string.plan_form_save_cta else R.string.plan_form_update_cta
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -584,12 +622,12 @@ fun AddEditPlanScreen(
                             showDatePicker = false
                         }
                     ) {
-                        Text("OK")
+                        Text(stringResource(R.string.action_ok))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDatePicker = false }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             ) {

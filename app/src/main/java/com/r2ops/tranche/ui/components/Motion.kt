@@ -162,9 +162,9 @@ fun TactileButton(
     val shape = RoundedCornerShape(cornerRadius)
     val effectiveContainer = if (enabled) containerColor else pulseColors.puttyWell
     val resolvedDefaultContent = if (effectiveContainer.luminance() > 0.36f) {
-        pulseColors.inkOnAccent
+        Color(0xFF1A1614)
     } else {
-        MaterialTheme.colorScheme.onSurface
+        Color(0xFFFFFEFA)
     }
     val effectiveContent = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -395,7 +395,7 @@ fun PulseEmptyStateCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = pulseColors.inkOnAccent,
+                        tint = pulseColors.onFabContainer,
                         modifier = Modifier.size(26.dp)
                     )
                 }

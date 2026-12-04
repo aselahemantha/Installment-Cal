@@ -37,6 +37,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -50,6 +52,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.r2ops.tranche.R
 import com.r2ops.tranche.di.AppContainer
 import com.r2ops.tranche.domain.model.MessageSource
 import com.r2ops.tranche.domain.model.PlanStatus
@@ -63,6 +66,7 @@ import com.r2ops.tranche.ui.components.PulseBottomNavBar
 import com.r2ops.tranche.ui.components.PulseTabTopBar
 import com.r2ops.tranche.ui.screens.calendar.CalendarScreen
 import com.r2ops.tranche.ui.screens.calendar.CalendarViewModel
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.screens.cards.AddEditCardScreen
 import com.r2ops.tranche.ui.screens.cards.CardDetailScreen
 import com.r2ops.tranche.ui.screens.cards.CardsListScreen
@@ -96,6 +100,7 @@ fun TrancheApp(
     onConsumeSharedText: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val navController = rememberNavController()
@@ -117,13 +122,10 @@ fun TrancheApp(
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(0)
 
-    val greetingLabel = remember {
-        val hour = java.time.LocalTime.now().hour
-        when {
-            hour < 12 -> "Good Morning"
-            hour < 17 -> "Good Afternoon"
-            else -> "Good Evening"
-        }
+    val greetingLabel = when (remember { java.time.LocalTime.now().hour }) {
+        in 0..11 -> stringResource(R.string.greeting_morning)
+        in 12..16 -> stringResource(R.string.greeting_afternoon)
+        else -> stringResource(R.string.greeting_evening)
     }
 
     // Hoist the 4 tab ViewModels so bottom-nav switches reuse warm state immediately
@@ -172,9 +174,11 @@ fun TrancheApp(
                         }
                     }
                 }.onSuccess {
-                    snackbarHostState.showSnackbar("Plans exported to CSV")
+                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_csv_exported))
                 }.onFailure { err ->
-                    snackbarHostState.showSnackbar("Export failed: ${err.message}")
+                    snackbarHostState.showSnackbar(
+                        resources.getString(R.string.snackbar_export_failed, err.message.orEmpty())
+                    )
                 }
             }
         }
@@ -198,9 +202,11 @@ fun TrancheApp(
                         }
                     }
                 }.onSuccess {
-                    snackbarHostState.showSnackbar("Encrypted backup saved")
+                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_backup_saved))
                 }.onFailure { err ->
-                    snackbarHostState.showSnackbar("Backup failed: ${err.message}")
+                    snackbarHostState.showSnackbar(
+                        resources.getString(R.string.snackbar_backup_failed, err.message.orEmpty())
+                    )
                 }
             }
         }
@@ -220,12 +226,12 @@ fun TrancheApp(
         if (!sharedSmsText.isNullOrBlank()) {
             val result = container.repository.ingestMessage(
                 source = MessageSource.SHARE,
-                sender = "Shared SMS",
+                sender = resources.getString(R.string.message_source_share),
                 body = sharedSmsText
             )
             onConsumeSharedText()
             if (result.reviewStatus == ReviewStatus.AUTO_MATCHED) {
-                snackbarHostState.showSnackbar("Deducted installment matched automatically")
+                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_auto_matched_sms))
             } else {
                 navController.navigate(ReviewQueueRoute)
             }
@@ -370,7 +376,9 @@ fun TrancheApp(
                         onToggleZeroApr = plansVm::toggleZeroAprOnly,
                         onCycleSort = plansVm::cycleSortMode,
                         onClearFilters = plansVm::clearAllFilters,
-                        onExportCsv = { csvExportLauncher.launch("tranche_plans.csv") },
+                        onExportCsv = {
+                            csvExportLauncher.launch(resources.getString(R.string.export_csv_plans_filename))
+                        },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
                         onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
                         modifier = Modifier.padding(top = tabTopPadding)
@@ -389,7 +397,9 @@ fun TrancheApp(
                         onJumpToToday = calendarVm::jumpToToday,
                         onSelectCard = calendarVm::selectCard,
                         onSelectDate = calendarVm::selectDate,
-                        onExportCsv = { csvExportLauncher.launch("tranche_schedule.csv") },
+                        onExportCsv = {
+                            csvExportLauncher.launch(resources.getString(R.string.export_csv_schedule_filename))
+                        },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
                         onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
                         modifier = Modifier.padding(top = tabTopPadding)
@@ -409,7 +419,7 @@ fun TrancheApp(
                         onExecuteForeclosure = { selected ->
                             insightsVm.executeForeclosure(selected) {
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Selected plans settled early")
+                                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_selected_plans_settled))
                                 }
                             }
                         },
@@ -458,7 +468,11 @@ fun TrancheApp(
                         onToggleArchive = { cardId, archived ->
                             vm.archiveCard(cardId, archived)
                             scope.launch {
-                                snackbarHostState.showSnackbar(if (archived) "Card archived" else "Card restored")
+                                snackbarHostState.showSnackbar(
+                                    resources.getString(
+                                        if (archived) R.string.snackbar_card_archived else R.string.snackbar_card_restored
+                                    )
+                                )
                             }
                         },
                         onAddPlanForCard = { cardId ->
@@ -514,7 +528,7 @@ fun TrancheApp(
                         onForeclosePlan = { planId, settlementCents ->
                             scope.launch {
                                 container.repository.foreclosePlan(planId, settlementCents)
-                                snackbarHostState.showSnackbar("Plan closed early")
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_plan_closed_early))
                             }
                         },
                         onDeletePlan = { planId ->
@@ -564,7 +578,7 @@ fun TrancheApp(
                         onConfirmMessage = { msgId, instId ->
                             scope.launch {
                                 container.repository.confirmMessage(msgId, instId)
-                                snackbarHostState.showSnackbar("Message confirmed")
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_message_confirmed))
                             }
                         },
                         onIgnoreMessage = { msgId ->
@@ -577,7 +591,8 @@ fun TrancheApp(
                             navController.navigate(
                                 AddEditPlanRoute(
                                     cardId = matchingCard?.id,
-                                    prefillTitle = msg.extractedMerchant ?: "New Installment Plan",
+                                    prefillTitle = msg.extractedMerchant
+                                        ?: resources.getString(R.string.label_new_installment_plan_fallback),
                                     prefillMerchant = msg.extractedMerchant,
                                     prefillAmountCents = msg.extractedAmount
                                 )
@@ -593,7 +608,13 @@ fun TrancheApp(
                                     sender = sender,
                                     body = body
                                 )
-                                snackbarHostState.showSnackbar("Parsed as ${res.type.displayName} (${res.reviewStatus.displayName})")
+                                snackbarHostState.showSnackbar(
+                                    resources.getString(
+                                        R.string.snackbar_parsed_as,
+                                        resources.getString(res.type.labelRes()),
+                                        resources.getString(res.reviewStatus.labelRes())
+                                    )
+                                )
                             }
                         },
                         isLoading = allMessagesOrNull == null
@@ -611,7 +632,9 @@ fun TrancheApp(
                             scope.launch {
                                 container.repository.saveCustomTemplate(template)
                                 container.repository.confirmMessage(route.messageId, null)
-                                snackbarHostState.showSnackbar("Custom rule saved for ${template.bank}")
+                                snackbarHostState.showSnackbar(
+                                    resources.getString(R.string.snackbar_custom_rule_saved, template.bank)
+                                )
                                 navController.popBackStack()
                             }
                         },
@@ -639,11 +662,11 @@ fun TrancheApp(
                                 context = context,
                                 channelId = NotificationHelper.CHANNEL_REMINDERS,
                                 notificationId = 9999,
-                                title = "Tranche Reminder Active",
-                                body = "You will be notified ${prefs.reminderDaysBefore} days before scheduled deductions."
+                                title = resources.getString(R.string.notification_test_title),
+                                body = resources.getString(R.string.notification_test_body, prefs.reminderDaysBefore)
                             )
                             scope.launch {
-                                snackbarHostState.showSnackbar("Test notification dispatched")
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_test_reminder_sent))
                             }
                         },
                         onToggleBiometricLock = { enabled ->
@@ -656,13 +679,18 @@ fun TrancheApp(
                         onUpdateThemeMode = { mode ->
                             scope.launch { container.preferencesRepository.setThemeMode(mode) }
                         },
+                        onUpdateAppAccent = { argb ->
+                            scope.launch { container.preferencesRepository.setAppAccentArgb(argb) }
+                        },
                         onUpdateCurrency = { code ->
                             scope.launch { container.preferencesRepository.setDefaultCurrency(code) }
                         },
                         onToggleDynamicColor = { enabled ->
                             scope.launch { container.preferencesRepository.setDynamicColorEnabled(enabled) }
                         },
-                        onExportCsv = { csvExportLauncher.launch("tranche_plans.csv") },
+                        onExportCsv = {
+                            csvExportLauncher.launch(resources.getString(R.string.export_csv_plans_filename))
+                        },
                         onBackupEncrypted = { passwordPromptMode = BackupPasswordMode.EXPORT },
                         onRestoreBackup = { backupRestoreLauncher.launch(arrayOf("*/*")) },
                         onReplayOnboarding = {
@@ -671,7 +699,7 @@ fun TrancheApp(
                         onClearAllData = {
                             scope.launch {
                                 container.repository.clearAllUserData()
-                                snackbarHostState.showSnackbar("All cards, plans, and messages cleared")
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_all_data_cleared))
                             }
                         }
                     )
@@ -713,32 +741,38 @@ fun TrancheApp(
             },
             title = {
                 Text(
-                    if (activePasswordMode == BackupPasswordMode.EXPORT) {
-                        "Set Backup Password"
-                    } else {
-                        "Enter Backup Password"
-                    }
+                    stringResource(
+                        if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                            R.string.backup_dialog_set_password
+                        } else {
+                            R.string.backup_dialog_enter_password
+                        }
+                    )
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (activePasswordMode == BackupPasswordMode.EXPORT) {
-                            "Your backup is encrypted with AES-256-GCM (PBKDF2-HMAC-SHA256) before saving."
-                        } else {
-                            "Enter the password used when this backup was created."
-                        }
+                        text = stringResource(
+                            if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                                R.string.backup_dialog_export_desc
+                            } else {
+                                R.string.backup_dialog_restore_desc
+                            }
+                        )
                     )
                     OutlinedTextField(
                         value = passwordInput,
                         onValueChange = { passwordInput = it },
                         label = {
                             Text(
-                                if (activePasswordMode == BackupPasswordMode.EXPORT) {
-                                    "Password (min 6 characters)"
-                                } else {
-                                    "Password"
-                                }
+                                stringResource(
+                                    if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                                        R.string.backup_password_min_label
+                                    } else {
+                                        R.string.backup_password_label
+                                    }
+                                )
                             )
                         },
                         visualTransformation = PasswordVisualTransformation(),
@@ -749,7 +783,7 @@ fun TrancheApp(
                         OutlinedTextField(
                             value = confirmPasswordInput,
                             onValueChange = { confirmPasswordInput = it },
-                            label = { Text("Confirm Password") },
+                            label = { Text(stringResource(R.string.backup_confirm_password_label)) },
                             isError = passwordsMismatch,
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
@@ -757,7 +791,7 @@ fun TrancheApp(
                         )
                         if (passwordsMismatch) {
                             Text(
-                                text = "Passwords do not match",
+                                text = stringResource(R.string.backup_password_mismatch),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -773,7 +807,7 @@ fun TrancheApp(
                         passwordPromptMode = null
                         if (activePasswordMode == BackupPasswordMode.EXPORT) {
                             pendingBackupPassword = pwd
-                            backupExportLauncher.launch("tranche_backup.trbak")
+                            backupExportLauncher.launch(resources.getString(R.string.export_backup_filename))
                         } else {
                             val uri = pendingRestoreUri
                             pendingRestoreUri = null
@@ -782,7 +816,7 @@ fun TrancheApp(
                                     runCatching {
                                         val bytes = withContext(Dispatchers.IO) {
                                             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                                ?: error("Could not read file")
+                                                ?: error(resources.getString(R.string.backup_error_unreadable))
                                         }
                                         val json = withContext(Dispatchers.Default) {
                                             container.passphraseProvider.decryptBackup(bytes, pwd)
@@ -790,21 +824,29 @@ fun TrancheApp(
                                         container.repository.importBackupJson(json)
                                         container.preferencesRepository.setOnboardingCompleted(true)
                                     }.onSuccess {
-                                        snackbarHostState.showSnackbar("Backup restored successfully")
+                                        snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_backup_restored))
                                         if (destination?.hasRoute<OnboardingRoute>() == true) {
                                             navController.navigate(DashboardRoute) {
                                                 popUpTo(OnboardingRoute) { inclusive = true }
                                             }
                                         }
                                     }.onFailure {
-                                        snackbarHostState.showSnackbar("Wrong password or invalid backup file")
+                                        snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_backup_invalid))
                                     }
                                 }
                             }
                         }
                     }
                 ) {
-                    Text(if (activePasswordMode == BackupPasswordMode.EXPORT) "Continue" else "Restore")
+                    Text(
+                        stringResource(
+                            if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                                R.string.action_continue
+                            } else {
+                                R.string.action_restore
+                            }
+                        )
+                    )
                 }
             },
             dismissButton = {
@@ -814,7 +856,7 @@ fun TrancheApp(
                         pendingRestoreUri = null
                     }
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )

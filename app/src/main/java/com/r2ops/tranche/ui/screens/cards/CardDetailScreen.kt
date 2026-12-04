@@ -47,19 +47,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.CardWithSummary
 import com.r2ops.tranche.domain.model.DetectedMessage
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.model.MessageType
+import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
 import com.r2ops.tranche.domain.model.ReviewStatus
 import com.r2ops.tranche.domain.util.Formatters
+import com.r2ops.tranche.ui.util.cardPresetLabelRes
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.CardDetailLoadingSkeleton
@@ -94,14 +100,16 @@ fun CardDetailScreen(
         containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
-                title = summary?.card?.nickname ?: "Card Details",
+                title = summary?.card?.nickname ?: stringResource(R.string.card_detail_title),
                 onBackClick = onBack,
                 actions = {
                     if (summary != null) {
                         IconButton(onClick = { onToggleArchive(summary.card.id, !summary.card.archived) }) {
                             Icon(
                                 imageVector = Icons.Rounded.Archive,
-                                contentDescription = if (summary.card.archived) "Unarchive" else "Archive",
+                                contentDescription = stringResource(
+                                    if (summary.card.archived) R.string.cd_unarchive_card else R.string.cd_archive_card
+                                ),
                                 tint = pulseColors.borderInk
                             )
                         }
@@ -128,7 +136,7 @@ fun CardDetailScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Card not found", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.card_detail_not_found), style = MaterialTheme.typography.bodyLarge)
             }
             return@Scaffold
         }
@@ -139,8 +147,13 @@ fun CardDetailScreen(
         val paidCountAll = totalInstallmentsAll.count { it.status == InstallmentStatus.PAID }
         val missedCount = totalInstallmentsAll.count { it.status == InstallmentStatus.MISSED }
         val onTimeRecord = if (paidCountAll + missedCount > 0) {
-            "${((paidCountAll.toFloat() / (paidCountAll + missedCount)) * 100).toInt()}% Record"
-        } else "100% Record"
+            stringResource(
+                R.string.card_detail_record_percent,
+                ((paidCountAll.toFloat() / (paidCountAll + missedCount)) * 100).toInt()
+            )
+        } else {
+            stringResource(R.string.card_detail_record_perfect)
+        }
 
         LazyColumn(
             modifier = Modifier
@@ -173,6 +186,11 @@ fun CardDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val miniCardInk = if (Color(card.colorArgb).luminance() > 0.45f) {
+                                    Color(0xFF1A1614)
+                                } else {
+                                    Color.White
+                                }
                                 Column(
                                     modifier = Modifier
                                         .size(width = 58.dp, height = 42.dp)
@@ -190,22 +208,22 @@ fun CardDetailScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.Contactless,
                                             contentDescription = null,
-                                            tint = Color.White,
+                                            tint = miniCardInk,
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Text(
                                             text = card.network.name.take(4),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                                            color = Color.White.copy(alpha = 0.85f)
+                                            color = miniCardInk.copy(alpha = 0.85f)
                                         )
                                     }
                                     Text(
-                                        text = "••${card.last4}",
+                                        text = stringResource(R.string.card_detail_last4_short, card.last4),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 9.sp,
                                             fontFamily = FontFamily.Monospace
                                         ),
-                                        color = Color.White
+                                        color = miniCardInk
                                     )
                                 }
 
@@ -218,7 +236,11 @@ fun CardDetailScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${card.network.displayName} · Ending in ${card.last4}",
+                                        text = stringResource(
+                                            R.string.card_detail_network_ending,
+                                            stringResource(card.network.labelRes()),
+                                            card.last4
+                                        ),
                                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -228,7 +250,7 @@ fun CardDetailScreen(
                             TactileButton(
                                 onClick = { onEditCard(card.id) },
                                 containerColor = pulseColors.yellow,
-                                contentColor = pulseColors.borderInk,
+                                contentColor = pulseColors.onFabContainer,
                                 cornerRadius = 10.dp,
                                 shadowOffset = 2.dp,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
@@ -240,7 +262,7 @@ fun CardDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.size(4.dp))
                                 Text(
-                                    text = "Edit",
+                                    text = stringResource(R.string.action_edit),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -253,16 +275,20 @@ fun CardDetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             StatusPillBadge(
-                                text = if (card.archived) "Archived" else "Active Card",
+                                text = stringResource(
+                                    if (card.archived) R.string.card_detail_status_archived else R.string.card_detail_status_active
+                                ),
                                 tone = if (card.archived) BadgeTone.NEUTRAL else BadgeTone.SUCCESS,
                                 showDot = !card.archived
                             )
                             StatusPillBadge(
-                                text = if (autoDetectionEnabled) "Auto-Detect On" else "Manual / Share",
+                                text = stringResource(
+                                    if (autoDetectionEnabled) R.string.card_detail_auto_detect_on else R.string.card_detail_manual_share
+                                ),
                                 tone = BadgeTone.NEUTRAL
                             )
                             StatusPillBadge(
-                                text = "Due ${Formatters.formatOrdinal(card.dueDay)}",
+                                text = stringResource(R.string.cards_due_ordinal, Formatters.formatOrdinal(card.dueDay)),
                                 tone = BadgeTone.UPCOMING
                             )
                         }
@@ -274,13 +300,13 @@ fun CardDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "INSTALLMENT ALLOCATION",
+                                    text = stringResource(R.string.card_detail_allocation),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${summary.utilizationPercent}% Locked",
+                                    text = stringResource(R.string.card_detail_percent_locked, summary.utilizationPercent),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold,
                                     color = pulseColors.borderInk
@@ -306,23 +332,23 @@ fun CardDetailScreen(
                     CardStatTile(
                         icon = Icons.Rounded.CalendarMonth,
                         iconBg = pulseColors.yellowSoft,
-                        label = "MONTHLY DUE",
+                        label = stringResource(R.string.card_detail_monthly_due),
                         value = Formatters.formatMoney(summary.monthlyCommitmentCents, card.currency),
-                        caption = "${summary.activePlans.size} active",
+                        caption = stringResource(R.string.card_detail_active_count, summary.activePlans.size),
                         modifier = Modifier.weight(1f)
                     )
                     CardStatTile(
                         icon = Icons.Rounded.PieChart,
                         iconBg = pulseColors.lavenderSoft,
-                        label = "LOCKED",
-                        value = "${summary.utilizationPercent}%",
+                        label = stringResource(R.string.card_detail_locked_tile),
+                        value = stringResource(R.string.dashboard_percent_value, summary.utilizationPercent),
                         caption = "${Formatters.formatCompactMoney(summary.lockedAmountCents, card.currency)} / ${Formatters.formatCompactMoney(card.creditLimit ?: 0L, card.currency)}",
                         modifier = Modifier.weight(1f)
                     )
                     CardStatTile(
                         icon = Icons.Rounded.Verified,
                         iconBg = pulseColors.sageSoft,
-                        label = "ON-TIME",
+                        label = stringResource(R.string.card_detail_on_time),
                         value = "$paidCountAll/${(paidCountAll + missedCount).coerceAtLeast(paidCountAll)}",
                         caption = onTimeRecord,
                         modifier = Modifier.weight(1f)
@@ -342,7 +368,7 @@ fun CardDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Plans on this Card",
+                            text = stringResource(R.string.card_detail_plans_header),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -360,7 +386,7 @@ fun CardDetailScreen(
                         }
                     }
                     Text(
-                        text = "${summary.activePlans.size} Ongoing · ${summary.completedPlans.size} Done",
+                        text = stringResource(R.string.card_detail_plans_summary, summary.activePlans.size, summary.completedPlans.size),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -371,9 +397,9 @@ fun CardDetailScreen(
                 item {
                     PulseEmptyStateCard(
                         icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                        title = "No plans on this card yet",
-                        subtitle = "Create an installment plan linked to ${card.nickname} to track its schedule and credit limit lock.",
-                        primaryActionLabel = "Add Plan on This Card",
+                        title = stringResource(R.string.card_detail_empty_plans_title),
+                        subtitle = stringResource(R.string.card_detail_empty_plans_subtitle, card.nickname),
+                        primaryActionLabel = stringResource(R.string.card_detail_empty_plans_cta),
                         onPrimaryAction = { onAddPlanForCard(card.id) }
                     )
                 }
@@ -396,12 +422,12 @@ fun CardDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Recent SMS & Alerts",
+                            text = stringResource(R.string.card_detail_recent_alerts),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "AUTO-PARSED",
+                            text = stringResource(R.string.card_detail_auto_parsed),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -432,7 +458,7 @@ fun CardDetailScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Card Specifications & Schedule",
+                        text = stringResource(R.string.card_detail_specs_header),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -443,15 +469,15 @@ fun CardDetailScreen(
                         shadowOffset = 3.dp
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            SpecRow(Icons.Rounded.AccountBalance, "Issuing Bank", card.bank)
+                            SpecRow(Icons.Rounded.AccountBalance, stringResource(R.string.card_detail_spec_bank), card.bank)
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
                                 color = pulseColors.outlineInk.copy(alpha = 0.35f)
                             )
                             SpecRow(
                                 Icons.Rounded.CreditScore,
-                                "Credit Limit",
-                                card.creditLimit?.let { Formatters.formatMoney(it, card.currency) } ?: "Not set"
+                                stringResource(R.string.card_detail_spec_limit),
+                                card.creditLimit?.let { Formatters.formatMoney(it, card.currency) } ?: stringResource(R.string.label_not_set)
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
@@ -459,8 +485,8 @@ fun CardDetailScreen(
                             )
                             SpecRow(
                                 Icons.AutoMirrored.Rounded.ReceiptLong,
-                                "Statement Date",
-                                "${Formatters.formatOrdinal(card.statementDay)} of every month"
+                                stringResource(R.string.card_detail_spec_statement),
+                                stringResource(R.string.card_detail_ordinal_monthly, Formatters.formatOrdinal(card.statementDay))
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
@@ -468,14 +494,18 @@ fun CardDetailScreen(
                             )
                             SpecRow(
                                 Icons.Rounded.Event,
-                                "Payment Due Date",
-                                "${Formatters.formatOrdinal(card.dueDay)} of every month"
+                                stringResource(R.string.card_detail_spec_due),
+                                stringResource(R.string.card_detail_ordinal_monthly, Formatters.formatOrdinal(card.dueDay))
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
                                 color = pulseColors.outlineInk.copy(alpha = 0.35f)
                             )
-                            SpecRow(Icons.Rounded.Palette, "Card Theme", CardColorPresets.fromArgb(card.colorArgb).name)
+                            SpecRow(
+                                Icons.Rounded.Palette,
+                                stringResource(R.string.card_detail_spec_theme),
+                                stringResource(cardPresetLabelRes(CardColorPresets.fromArgb(card.colorArgb).name))
+                            )
                         }
                     }
                 }
@@ -516,12 +546,16 @@ fun CardDetailScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Payment Reminders",
+                                    text = stringResource(R.string.card_detail_reminders_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Alerts sent $reminderDaysBefore days before the ${Formatters.formatOrdinal(card.dueDay)}",
+                                    text = stringResource(
+                                        R.string.card_detail_reminders_subtitle,
+                                        reminderDaysBefore,
+                                        Formatters.formatOrdinal(card.dueDay)
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -537,7 +571,7 @@ fun CardDetailScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                         ) {
                             Text(
-                                text = "Configure",
+                                text = stringResource(R.string.action_configure),
                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 fontWeight = FontWeight.Bold
                             )
@@ -660,14 +694,21 @@ private fun CardPlanRow(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${pwd.plan.merchant ?: "Merchant"} · ${pwd.plan.tenureMonths} mos @ ${pwd.plan.interestRate}%",
+                            text = stringResource(
+                                R.string.card_detail_plan_meta,
+                                pwd.plan.merchant ?: stringResource(R.string.label_merchant_fallback),
+                                pwd.plan.tenureMonths,
+                                pwd.plan.interestRate.toString()
+                            ),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
                 StatusPillBadge(
-                    text = if (isCompleted) "Completed" else "Active",
+                    text = stringResource(
+                        if (isCompleted) PlanStatus.COMPLETED.labelRes() else PlanStatus.ACTIVE.labelRes()
+                    ),
                     tone = if (isCompleted) BadgeTone.NEUTRAL else BadgeTone.SUCCESS,
                     showDot = !isCompleted
                 )
@@ -681,15 +722,23 @@ private fun CardPlanRow(
                 ) {
                     Text(
                         text = if (next != null) {
-                            "Plan ${pwd.paidCount + 1}/${pwd.totalCount} · Due ${Formatters.formatShortDate(next.dueDate)}"
+                            stringResource(
+                                R.string.card_detail_plan_next,
+                                pwd.paidCount + 1,
+                                pwd.totalCount,
+                                Formatters.formatShortDate(next.dueDate)
+                            )
                         } else {
-                            "${pwd.paidCount}/${pwd.totalCount} paid"
+                            stringResource(R.string.card_detail_plan_paid_count, pwd.paidCount, pwd.totalCount)
                         },
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${Formatters.formatMoney(pwd.plan.monthlyAmount, currency, showCents = false)}/mo",
+                        text = stringResource(
+                            R.string.plans_metric_monthly_value,
+                            Formatters.formatMoney(pwd.plan.monthlyAmount, currency, showCents = false)
+                        ),
                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                         fontWeight = FontWeight.Bold
                     )
@@ -704,12 +753,18 @@ private fun CardPlanRow(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "${Formatters.formatMoney(pwd.paidAmountCents, currency, showCents = false)} paid",
+                        text = stringResource(
+                            R.string.card_detail_paid_amount,
+                            Formatters.formatMoney(pwd.paidAmountCents, currency, showCents = false)
+                        ),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${Formatters.formatMoney(pwd.remainingAmountCents, currency, showCents = false)} remaining",
+                        text = stringResource(
+                            R.string.dashboard_amount_remaining,
+                            Formatters.formatMoney(pwd.remainingAmountCents, currency, showCents = false)
+                        ),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         fontWeight = FontWeight.Bold
                     )
@@ -731,14 +786,17 @@ private fun CardPlanRow(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "Paid off ${Formatters.formatShortDate(pwd.expectedEndDate)}",
+                            text = stringResource(R.string.card_detail_paid_off_date, Formatters.formatShortDate(pwd.expectedEndDate)),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = pulseColors.borderInk
                         )
                     }
                     Text(
-                        text = "${Formatters.formatMoney(pwd.totalCostCents, currency, showCents = false)} total",
+                        text = stringResource(
+                            R.string.card_detail_total_cost,
+                            Formatters.formatMoney(pwd.totalCostCents, currency, showCents = false)
+                        ),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -777,7 +835,7 @@ private fun MessagePreviewRow(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "${msg.sender}: ${msg.type.displayName}",
+                    text = stringResource(R.string.card_detail_sms_header, msg.sender, stringResource(msg.type.labelRes())),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -785,7 +843,7 @@ private fun MessagePreviewRow(
                 )
             }
             StatusPillBadge(
-                text = msg.reviewStatus.displayName,
+                text = stringResource(msg.reviewStatus.labelRes()),
                 tone = when (msg.reviewStatus) {
                     ReviewStatus.AUTO_MATCHED -> BadgeTone.PRIMARY_SOFT
                     ReviewStatus.CONFIRMED -> BadgeTone.SUCCESS

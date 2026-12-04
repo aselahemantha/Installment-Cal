@@ -1,5 +1,6 @@
 package com.r2ops.tranche
 
+import androidx.compose.ui.graphics.Color
 import com.r2ops.tranche.data.repository.BackupCard
 import com.r2ops.tranche.data.repository.BackupInstallment
 import com.r2ops.tranche.data.repository.BackupPlan
@@ -9,9 +10,14 @@ import com.r2ops.tranche.data.security.KeystorePassphraseProvider
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.model.MessageType
+import com.r2ops.tranche.domain.model.PlanCategory
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.system.DeductionReminderWorker
+import com.r2ops.tranche.ui.theme.CardColorPresets
+import com.r2ops.tranche.ui.theme.DarkPulseColors
+import com.r2ops.tranche.ui.theme.LightPulseColors
+import com.r2ops.tranche.ui.theme.withAppAccent
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -141,5 +147,45 @@ class CoreUtilitiesAndBackupSnapshotTest {
         assertTrue(DeductionReminderWorker.isInQuietHours(14, 13, 15))
         assertFalse(DeductionReminderWorker.isInQuietHours(15, 13, 15))
         assertFalse(DeductionReminderWorker.isInQuietHours(12, 13, 15))
+    }
+
+    @Test
+    fun planCategoryFromStringSupportsExpandedCategoriesCaseInsensitively() {
+        assertEquals(PlanCategory.INSURANCE, PlanCategory.fromString("Insurance"))
+        assertEquals(PlanCategory.INSURANCE, PlanCategory.fromString("insurance"))
+        assertEquals(PlanCategory.AUTOMOTIVE, PlanCategory.fromString("AUTOMOTIVE"))
+        assertEquals(PlanCategory.FURNITURE, PlanCategory.fromString("Furniture"))
+        assertEquals(PlanCategory.UTILITIES, PlanCategory.fromString("Utilities & Bills"))
+        assertEquals(PlanCategory.JEWELRY, PlanCategory.fromString("jewelry & watches"))
+        assertEquals(PlanCategory.FITNESS, PlanCategory.fromString("Fitness"))
+        assertEquals(PlanCategory.DINING, PlanCategory.fromString("Dining & Events"))
+        assertEquals(PlanCategory.SUBSCRIPTIONS, PlanCategory.fromString("Subscriptions"))
+        assertEquals(PlanCategory.OTHER, PlanCategory.fromString("unknown category"))
+    }
+
+    @Test
+    fun cardColorPresetsBuildsThreeStopGradientForCustomColor() {
+        val customArgb = 0xFF123456.toInt()
+        val preset = CardColorPresets.fromArgb(customArgb)
+
+        assertEquals(customArgb, preset.argb)
+        assertEquals(3, preset.gradientColors.size)
+        assertEquals(Color(customArgb), preset.gradientColors[1])
+    }
+
+    @Test
+    fun withAppAccentPreservesNullAndComputesContrastSafeForegrounds() {
+        assertEquals(LightPulseColors, LightPulseColors.withAppAccent(null, darkTheme = false))
+        assertEquals(DarkPulseColors, DarkPulseColors.withAppAccent(null, darkTheme = true))
+
+        val brightYellow = 0xFFF2C84B.toInt()
+        val lightWithYellow = LightPulseColors.withAppAccent(brightYellow, darkTheme = false)
+        assertEquals(Color(brightYellow), lightWithYellow.yellow)
+        assertEquals(Color(0xFF1A1614), lightWithYellow.onFabContainer)
+
+        val deepNavy = 0xFF1E293B.toInt()
+        val darkWithNavy = DarkPulseColors.withAppAccent(deepNavy, darkTheme = true)
+        assertEquals(Color(deepNavy), darkWithNavy.yellow)
+        assertEquals(Color(0xFFFFFEFA), darkWithNavy.onFabContainer)
     }
 }

@@ -51,9 +51,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.EarlySettlementPlanOption
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -63,6 +65,7 @@ import com.r2ops.tranche.ui.components.InsightsLoadingSkeleton
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.categoryIconFor
@@ -107,13 +110,13 @@ fun InsightsScreen(
             ) {
                 Column {
                     Text(
-                        text = "CREDIT ANALYSIS",
+                        text = stringResource(R.string.insights_kicker),
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Insights",
+                        text = stringResource(R.string.insights_title),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -126,7 +129,7 @@ fun InsightsScreen(
                 ) {
                     val startYear = java.time.YearMonth.now().year
                     Text(
-                        text = "$startYear – ${startYear + 1}",
+                        text = stringResource(R.string.insights_year_range, startYear, startYear + 1),
                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                         fontWeight = FontWeight.Bold,
                         color = pulseColors.borderInk,
@@ -147,11 +150,11 @@ fun InsightsScreen(
             item {
                 PulseEmptyStateCard(
                     icon = Icons.Rounded.AutoGraph,
-                    title = "Your debt freedom insights will appear here",
-                    subtitle = "Add an active installment plan to unlock your 12-month payoff projection, category breakdown, and early settlement simulator.",
-                    primaryActionLabel = "Add Plan",
+                    title = stringResource(R.string.insights_empty_title),
+                    subtitle = stringResource(R.string.insights_empty_subtitle),
+                    primaryActionLabel = stringResource(R.string.chrome_add_plan),
                     onPrimaryAction = onAddPlan,
-                    secondaryActionLabel = "View Cards",
+                    secondaryActionLabel = stringResource(R.string.insights_empty_secondary),
                     onSecondaryAction = onOpenCards
                 )
             }
@@ -190,17 +193,17 @@ fun InsightsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Freedom Horizon",
+                                text = stringResource(R.string.insights_freedom_horizon),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            StatusPillBadge(text = "ON TRACK", tone = BadgeTone.SUCCESS, showDot = true)
+                            StatusPillBadge(text = stringResource(R.string.insights_on_track), tone = BadgeTone.SUCCESS, showDot = true)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         val horizonText = if (state.monthsUntilFreedom > 0) {
-                            "You're scheduled to clear all current installment debt in ${state.monthsUntilFreedom} months. Early settlement can shorten this timeline."
+                            stringResource(R.string.insights_freedom_active_desc, state.monthsUntilFreedom)
                         } else {
-                            "All tracked installment plans are settled. You have zero active installment liabilities."
+                            stringResource(R.string.insights_freedom_clear_desc)
                         }
                         Text(
                             text = horizonText,
@@ -220,14 +223,20 @@ fun InsightsScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val deltaText = if (state.nextMonthDeltaCents < 0) {
-                        "-${Formatters.formatMoney(-state.nextMonthDeltaCents, state.currencyCode, showCents = false)} next cycle"
+                        stringResource(
+                            R.string.insights_delta_down,
+                            Formatters.formatMoney(-state.nextMonthDeltaCents, state.currencyCode, showCents = false)
+                        )
                     } else if (state.nextMonthDeltaCents > 0) {
-                        "+${Formatters.formatMoney(state.nextMonthDeltaCents, state.currencyCode, showCents = false)} next cycle"
+                        stringResource(
+                            R.string.insights_delta_up,
+                            Formatters.formatMoney(state.nextMonthDeltaCents, state.currencyCode, showCents = false)
+                        )
                     } else {
-                        "Steady next cycle"
+                        stringResource(R.string.insights_delta_steady)
                     }
                     InsightsStatTile(
-                        label = "MONTHLY DUE",
+                        label = stringResource(R.string.card_detail_monthly_due),
                         value = Formatters.formatMoney(state.monthlyDueCents, state.currencyCode, showCents = false),
                         caption = deltaText,
                         icon = Icons.Rounded.CreditCard,
@@ -236,9 +245,9 @@ fun InsightsScreen(
                         modifier = Modifier.weight(1f)
                     )
                     InsightsStatTile(
-                        label = "INTEREST & FEES",
+                        label = stringResource(R.string.insights_stat_interest_fees),
                         value = Formatters.formatMoney(state.totalInterestAndFeesCents, state.currencyCode, showCents = false),
-                        caption = "Foreclosure savings",
+                        caption = stringResource(R.string.insights_stat_foreclosure_savings),
                         icon = Icons.Rounded.Savings,
                         iconBg = pulseColors.coralSoft,
                         modifier = Modifier.weight(1f)
@@ -250,18 +259,19 @@ fun InsightsScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     InsightsStatTile(
-                        label = "ACTIVE CARDS",
+                        label = stringResource(R.string.insights_stat_active_cards),
                         value = state.activeCardCount.toString(),
-                        caption = "${state.activePlanCount} split plans total",
+                        caption = stringResource(R.string.insights_stat_split_plans, state.activePlanCount),
                         icon = Icons.Rounded.Style,
                         iconBg = pulseColors.lavenderSoft,
                         onClick = onOpenCards,
                         modifier = Modifier.weight(1f)
                     )
                     InsightsStatTile(
-                        label = "FREEDOM DATE",
-                        value = state.freedomMonth?.let { Formatters.formatShortMonthYear(it) } ?: "Debt Free",
-                        caption = "Balance reaches 0",
+                        label = stringResource(R.string.insights_stat_freedom_date),
+                        value = state.freedomMonth?.let { Formatters.formatShortMonthYear(it) }
+                            ?: stringResource(R.string.insights_debt_free),
+                        caption = stringResource(R.string.insights_balance_zero),
                         icon = Icons.Rounded.EventAvailable,
                         iconBg = pulseColors.sageSoft,
                         captionIcon = Icons.Rounded.CheckCircle,
@@ -290,12 +300,12 @@ fun InsightsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Commitment Projection",
+                                text = stringResource(R.string.insights_projection_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "12-month payoff trajectory",
+                                text = stringResource(R.string.insights_projection_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -361,14 +371,21 @@ fun InsightsScreen(
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Text(
-                                                text = "•••• ${item.card.last4} · ${item.activePlanCount} active plans",
+                                                text = stringResource(
+                                                    R.string.insights_card_plans_caption,
+                                                    item.card.last4,
+                                                    item.activePlanCount
+                                                ),
                                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
                                     Text(
-                                        text = "${Formatters.formatMoney(item.monthlyAmountCents, item.card.currency, showCents = false)}/mo",
+                                        text = stringResource(
+                                            R.string.plans_metric_monthly_value,
+                                            Formatters.formatMoney(item.monthlyAmountCents, item.card.currency, showCents = false)
+                                        ),
                                         style = MaterialTheme.typography.titleSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold
                                     )
@@ -399,12 +416,12 @@ fun InsightsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Spending by Category",
+                                text = stringResource(R.string.insights_category_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Converted into recurring plans",
+                                text = stringResource(R.string.insights_category_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -419,12 +436,12 @@ fun InsightsScreen(
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             RangeChipButton(
-                                label = "YTD",
+                                label = stringResource(R.string.insights_range_ytd),
                                 selected = state.categoryRangeMode == CategoryRangeMode.YTD,
                                 onClick = { onSelectCategoryRange(CategoryRangeMode.YTD) }
                             )
                             RangeChipButton(
-                                label = "All Time",
+                                label = stringResource(R.string.insights_range_all_time),
                                 selected = state.categoryRangeMode == CategoryRangeMode.ALL_TIME,
                                 onClick = { onSelectCategoryRange(CategoryRangeMode.ALL_TIME) }
                             )
@@ -467,12 +484,12 @@ fun InsightsScreen(
                                         )
                                     }
                                     Text(
-                                        text = cat.category.displayName,
+                                        text = stringResource(cat.category.labelRes()),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "· ${cat.sampleItems}",
+                                        text = stringResource(R.string.insights_category_items, cat.sampleItems),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -487,7 +504,7 @@ fun InsightsScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "(${cat.sharePercent}%)",
+                                        text = stringResource(R.string.insights_category_share, cat.sharePercent),
                                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -528,7 +545,7 @@ fun InsightsScreen(
                         Icon(
                             imageVector = Icons.Rounded.Calculate,
                             contentDescription = null,
-                            tint = pulseColors.inkOnAccent,
+                            tint = pulseColors.onFabContainer,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -543,7 +560,7 @@ fun InsightsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Early Settlement",
+                                text = stringResource(R.string.insights_early_settlement_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -556,7 +573,7 @@ fun InsightsScreen(
                         }
 
                         Text(
-                            text = "Simulate closing active plans early across your ${state.activeCardCount} cards to see principal & fee savings.",
+                            text = stringResource(R.string.insights_early_settlement_desc, state.activeCardCount),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -583,13 +600,16 @@ fun InsightsScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Waiver potential:",
+                                        text = stringResource(R.string.insights_waiver_potential),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
                                 Text(
-                                    text = "+${Formatters.formatMoney(state.estimatedWaiverPotentialCents, state.currencyCode)}",
+                                    text = stringResource(
+                                        R.string.insights_waiver_amount,
+                                        Formatters.formatMoney(state.estimatedWaiverPotentialCents, state.currencyCode)
+                                    ),
                                     style = MaterialTheme.typography.titleSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold
                                 )
@@ -600,13 +620,13 @@ fun InsightsScreen(
                             onClick = { showSimulatorSheet = true },
                             enabled = state.settlementOptions.isNotEmpty(),
                             containerColor = pulseColors.yellow,
-                            contentColor = pulseColors.inkOnAccent,
+                            contentColor = pulseColors.onFabContainer,
                             cornerRadius = 12.dp,
                             shadowOffset = 2.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Calculate Savings",
+                                text = stringResource(R.string.insights_calculate_savings),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -667,14 +687,14 @@ fun InsightsScreen(
                         )
                     }
                     Text(
-                        text = "Foreclosure Simulator",
+                        text = stringResource(R.string.insights_simulator_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 Text(
-                    text = "Select installment plans to settle ahead of their amortization cycle:",
+                    text = stringResource(R.string.insights_simulator_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -707,21 +727,32 @@ fun InsightsScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "${option.planWithDetails.card?.nickname ?: "Card"} (${plan.title})",
+                                        text = stringResource(
+                                            R.string.insights_simulator_plan_row,
+                                            option.planWithDetails.card?.nickname ?: stringResource(R.string.label_card_fallback),
+                                            plan.title
+                                        ),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Balance: ${Formatters.formatMoney(option.remainingScheduledCents, currency)} · ${option.remainingInstallments} mos left",
+                                        text = stringResource(
+                                            R.string.insights_simulator_balance,
+                                            Formatters.formatMoney(option.remainingScheduledCents, currency),
+                                            option.remainingInstallments
+                                        ),
                                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                             Text(
-                                text = "Save ${Formatters.formatMoney(option.estimatedSavingsCents, currency)}",
+                                text = stringResource(
+                                    R.string.insights_simulator_save,
+                                    Formatters.formatMoney(option.estimatedSavingsCents, currency)
+                                ),
                                 style = MaterialTheme.typography.labelMedium.monoTabular(),
                                 fontWeight = FontWeight.Bold,
                                 color = pulseColors.borderInk
@@ -743,13 +774,16 @@ fun InsightsScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Net Settlement Cost",
+                                text = stringResource(R.string.insights_net_settlement_cost),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = pulseColors.borderInk
                             )
                             Text(
-                                text = "Est. savings: ${Formatters.formatMoney(totalSaved, state.currencyCode)}",
+                                text = stringResource(
+                                    R.string.insights_est_savings,
+                                    Formatters.formatMoney(totalSaved, state.currencyCode)
+                                ),
                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -770,14 +804,14 @@ fun InsightsScreen(
                     },
                     enabled = selectedOptions.isNotEmpty(),
                     containerColor = pulseColors.yellow,
-                    contentColor = pulseColors.borderInk,
+                    contentColor = pulseColors.onFabContainer,
                     cornerRadius = 14.dp,
                     shadowOffset = 3.dp,
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Settle Selected Plans Early",
+                        text = stringResource(R.string.insights_settle_selected_cta),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -896,7 +930,7 @@ private fun RangeChipButton(
             text = label,
             style = MaterialTheme.typography.labelSmall.monoTabular(),
             fontWeight = FontWeight.Bold,
-            color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

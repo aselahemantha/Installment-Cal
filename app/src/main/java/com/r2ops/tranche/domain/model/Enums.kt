@@ -49,11 +49,19 @@ enum class AppThemeMode(val displayName: String) {
 
 enum class PlanCategory(val displayName: String) {
     ELECTRONICS("Electronics"),
+    INSURANCE("Insurance"),
+    AUTOMOTIVE("Auto & Vehicle"),
     TRAVEL("Travel"),
     HOME_APPLIANCES("Home Appliances"),
+    FURNITURE("Furniture"),
     HEALTH("Health & Wellness"),
     EDUCATION("Education"),
+    UTILITIES("Utilities & Bills"),
     SHOPPING("Shopping"),
+    JEWELRY("Jewelry & Watches"),
+    FITNESS("Fitness"),
+    DINING("Dining & Events"),
+    SUBSCRIPTIONS("Subscriptions"),
     OTHER("Other");
 
     companion object {

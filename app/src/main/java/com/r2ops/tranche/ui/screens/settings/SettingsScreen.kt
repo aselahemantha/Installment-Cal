@@ -3,9 +3,12 @@ package com.r2ops.tranche.ui.screens.settings
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,11 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileDownload
@@ -58,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -76,7 +82,11 @@ import com.r2ops.tranche.domain.model.AppThemeMode
 import com.r2ops.tranche.domain.model.UserPreferences
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.components.TactileColorPickerDialog
 import com.r2ops.tranche.ui.components.TactileIconSquare
+import com.r2ops.tranche.ui.theme.AppColorPresets
+import com.r2ops.tranche.ui.util.appAccentLabelRes
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
 
@@ -93,6 +103,7 @@ fun SettingsScreen(
     onToggleFlagSecure: (Boolean) -> Unit,
     onOpenMessageDisclosure: () -> Unit,
     onUpdateThemeMode: (AppThemeMode) -> Unit,
+    onUpdateAppAccent: (Int?) -> Unit,
     onUpdateCurrency: (String) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onExportCsv: () -> Unit,
@@ -104,11 +115,12 @@ fun SettingsScreen(
     val pulseColors = PulseTheme.colors
     var showNameDialog by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
+    var showAccentPickerDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = pulseColors.canvas,
         topBar = {
-            PulseStackTopBar(title = "Settings", onBackClick = onBack)
+            PulseStackTopBar(title = stringResource(R.string.settings_title), onBackClick = onBack)
         }
     ) { innerPadding ->
         LazyColumn(
@@ -120,12 +132,12 @@ fun SettingsScreen(
         ) {
             // Profile Section
             item(key = "profile") {
-                SettingsGroup(title = "PROFILE") {
+                SettingsGroup(title = stringResource(R.string.settings_section_profile)) {
                     SettingsNavRow(
                         icon = Icons.Rounded.Palette,
                         iconBg = pulseColors.yellowSoft,
-                        title = "Display Name",
-                        subtitle = prefs.userName.ifBlank { "Not set (tap to personalize)" },
+                        title = stringResource(R.string.settings_display_name),
+                        subtitle = prefs.userName.ifBlank { stringResource(R.string.settings_display_name_empty) },
                         onClick = { showNameDialog = true }
                     )
                 }
@@ -133,7 +145,7 @@ fun SettingsScreen(
 
             // Reminders Section
             item(key = "reminders") {
-                SettingsGroup(title = "REMINDERS & QUIET HOURS") {
+                SettingsGroup(title = stringResource(R.string.settings_section_reminders)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -161,12 +173,12 @@ fun SettingsScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Remind Before Deduction",
+                                    text = stringResource(R.string.settings_remind_before),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${prefs.reminderDaysBefore} days before due date",
+                                    text = stringResource(R.string.settings_remind_days_subtitle, prefs.reminderDaysBefore),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -177,17 +189,25 @@ fun SettingsScreen(
                             IconButton(
                                 onClick = { onUpdateReminderDays((prefs.reminderDaysBefore - 1).coerceAtLeast(0)) }
                             ) {
-                                Icon(Icons.Rounded.Remove, contentDescription = "Decrease", tint = pulseColors.borderInk)
+                                Icon(
+                                    Icons.Rounded.Remove,
+                                    contentDescription = stringResource(R.string.cd_decrease),
+                                    tint = pulseColors.borderInk
+                                )
                             }
                             Text(
-                                text = "${prefs.reminderDaysBefore}d",
+                                text = stringResource(R.string.settings_days_short, prefs.reminderDaysBefore),
                                 style = MaterialTheme.typography.titleSmall.monoTabular(),
                                 fontWeight = FontWeight.Bold
                             )
                             IconButton(
                                 onClick = { onUpdateReminderDays((prefs.reminderDaysBefore + 1).coerceAtMost(14)) }
                             ) {
-                                Icon(Icons.Rounded.Add, contentDescription = "Increase", tint = pulseColors.borderInk)
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    contentDescription = stringResource(R.string.cd_increase),
+                                    tint = pulseColors.borderInk
+                                )
                             }
                         }
                     }
@@ -195,8 +215,8 @@ fun SettingsScreen(
                     SettingsSwitchRow(
                         icon = Icons.Rounded.NotificationsActive,
                         iconBg = pulseColors.lavenderSoft,
-                        title = "Quiet Hours (10 PM – 7 AM)",
-                        subtitle = "Silence background reminders overnight",
+                        title = stringResource(R.string.settings_quiet_hours),
+                        subtitle = stringResource(R.string.settings_quiet_hours_subtitle),
                         checked = prefs.quietHoursEnabled,
                         onCheckedChange = onToggleQuietHours
                     )
@@ -204,8 +224,8 @@ fun SettingsScreen(
                     SettingsNavRow(
                         icon = Icons.Rounded.NotificationsActive,
                         iconBg = pulseColors.yellowSoft,
-                        title = "Send Test Reminder",
-                        subtitle = "Verify notification channel delivery",
+                        title = stringResource(R.string.settings_test_reminder),
+                        subtitle = stringResource(R.string.settings_test_reminder_subtitle),
                         onClick = onSendTestReminder
                     )
                 }
@@ -213,12 +233,12 @@ fun SettingsScreen(
 
             // Security & Privacy
             item(key = "security") {
-                SettingsGroup(title = "SECURITY & PRIVACY") {
+                SettingsGroup(title = stringResource(R.string.settings_section_security)) {
                     SettingsSwitchRow(
                         icon = Icons.Rounded.Fingerprint,
                         iconBg = pulseColors.sageSoft,
-                        title = "Biometric / PIN App Lock",
-                        subtitle = "Require fingerprint or device PIN on open",
+                        title = stringResource(R.string.settings_app_lock),
+                        subtitle = stringResource(R.string.settings_app_lock_subtitle),
                         checked = prefs.biometricLockEnabled,
                         onCheckedChange = onToggleBiometricLock
                     )
@@ -226,8 +246,8 @@ fun SettingsScreen(
                     SettingsSwitchRow(
                         icon = Icons.Rounded.PrivacyTip,
                         iconBg = pulseColors.peachSoft,
-                        title = "Hide Screen in App Switcher",
-                        subtitle = "Enable FLAG_SECURE against screenshots",
+                        title = stringResource(R.string.settings_flag_secure),
+                        subtitle = stringResource(R.string.settings_flag_secure_subtitle),
                         checked = prefs.flagSecureEnabled,
                         onCheckedChange = onToggleFlagSecure
                     )
@@ -236,18 +256,20 @@ fun SettingsScreen(
 
             // Auto-Detection
             item(key = "detection") {
-                SettingsGroup(title = "ON-DEVICE MESSAGE DETECTION") {
+                SettingsGroup(title = stringResource(R.string.settings_section_detection)) {
                     SettingsNavRow(
                         icon = Icons.Rounded.Sms,
                         iconBg = pulseColors.yellowSoft,
-                        title = "Bank Notification Listener",
-                        subtitle = if (prefs.autoDetectionEnabled && listenerPermissionGranted) {
-                            "Enabled · On-device only"
-                        } else if (listenerPermissionGranted) {
-                            "Permission granted · Paused in app"
-                        } else {
-                            "Tap to review prominent disclosure & enable"
-                        },
+                        title = stringResource(R.string.settings_listener_title),
+                        subtitle = stringResource(
+                            if (prefs.autoDetectionEnabled && listenerPermissionGranted) {
+                                R.string.settings_listener_enabled
+                            } else if (listenerPermissionGranted) {
+                                R.string.settings_listener_paused
+                            } else {
+                                R.string.settings_listener_disabled
+                            }
+                        ),
                         onClick = onOpenMessageDisclosure
                     )
                 }
@@ -255,13 +277,13 @@ fun SettingsScreen(
 
             // Appearance
             item(key = "appearance") {
-                SettingsGroup(title = "APPEARANCE") {
+                SettingsGroup(title = stringResource(R.string.settings_section_appearance)) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Theme",
+                            text = stringResource(R.string.settings_theme),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -280,13 +302,139 @@ fun SettingsScreen(
                                         .clickable { onUpdateThemeMode(mode) }
                                 ) {
                                     Text(
-                                        text = mode.displayName,
+                                        text = stringResource(mode.labelRes()),
                                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                     )
                                 }
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
+                    // App Accent Color Swatches + Custom Color Picker
+                    val activeAccent = prefs.appAccentArgb ?: AppColorPresets.Butter.argb
+                    val isCustomAccent = prefs.appAccentArgb != null &&
+                        AppColorPresets.all.none { it.argb == prefs.appAccentArgb }
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.settings_app_accent_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (prefs.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                            R.string.settings_app_accent_dynamic_on
+                                        } else {
+                                            R.string.settings_app_accent_subtitle
+                                        }
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (prefs.appAccentArgb != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = pulseColors.puttyWell,
+                                    border = BorderStroke(1.2.dp, pulseColors.outlineInk),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .clickable { onUpdateAppAccent(null) }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.action_reset),
+                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = pulseColors.borderInk,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AppColorPresets.all.forEach { preset ->
+                                val selected = if (prefs.appAccentArgb == null) {
+                                    preset.argb == AppColorPresets.Butter.argb
+                                } else {
+                                    preset.argb == prefs.appAccentArgb
+                                }
+                                val presetColor = Color(preset.argb)
+                                val checkInk = if (presetColor.luminance() > 0.36f) {
+                                    Color(0xFF1A1614)
+                                } else {
+                                    Color.White
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(presetColor)
+                                        .border(
+                                            width = if (selected) 2.5.dp else 1.5.dp,
+                                            color = if (selected) pulseColors.borderInk else pulseColors.outlineInk,
+                                            shape = CircleShape
+                                        )
+                                        .clickable {
+                                            val target = if (preset.argb == AppColorPresets.Butter.argb) null else preset.argb
+                                            onUpdateAppAccent(target)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = stringResource(appAccentLabelRes(preset.name)),
+                                            tint = checkInk,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            val customColor = Color(activeAccent)
+                            val customIconTint = if (isCustomAccent) {
+                                if (customColor.luminance() > 0.36f) Color(0xFF1A1614) else Color.White
+                            } else {
+                                pulseColors.borderInk
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isCustomAccent) customColor else pulseColors.puttyWell)
+                                    .border(
+                                        width = if (isCustomAccent) 2.5.dp else 1.5.dp,
+                                        color = if (isCustomAccent) pulseColors.borderInk else pulseColors.outlineInk,
+                                        shape = CircleShape
+                                    )
+                                    .clickable { showAccentPickerDialog = true },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Palette,
+                                    contentDescription = stringResource(R.string.cd_custom_accent_color),
+                                    tint = customIconTint,
+                                    modifier = Modifier.size(17.dp)
+                                )
                             }
                         }
                     }
@@ -295,8 +443,8 @@ fun SettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Palette,
                             iconBg = pulseColors.lavenderSoft,
-                            title = "Dynamic Color Accent",
-                            subtitle = "Optional system wallpaper adaptation",
+                            title = stringResource(R.string.settings_dynamic_color),
+                            subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
                             checked = prefs.dynamicColorEnabled,
                             onCheckedChange = onToggleDynamicColor
                         )
@@ -307,7 +455,7 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Default Currency",
+                            text = stringResource(R.string.settings_default_currency),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -331,7 +479,7 @@ fun SettingsScreen(
                                         text = code,
                                         style = MaterialTheme.typography.labelMedium.monoTabular(),
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selected) pulseColors.inkOnAccent else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                                     )
                                 }
@@ -343,44 +491,44 @@ fun SettingsScreen(
 
             // Data & Backup
             item(key = "data") {
-                SettingsGroup(title = "DATA & ENCRYPTED BACKUP") {
+                SettingsGroup(title = stringResource(R.string.settings_section_data)) {
                     SettingsNavRow(
                         icon = Icons.Rounded.FileDownload,
                         iconBg = pulseColors.blueSoft,
-                        title = "Export Plans to CSV",
-                        subtitle = "Save spreadsheet summary locally",
+                        title = stringResource(R.string.settings_export_csv),
+                        subtitle = stringResource(R.string.settings_export_csv_subtitle),
                         onClick = onExportCsv
                     )
                     HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.Backup,
                         iconBg = pulseColors.sageSoft,
-                        title = "Create Encrypted Local Backup",
-                        subtitle = "AES-256-GCM password-protected file",
+                        title = stringResource(R.string.settings_create_backup),
+                        subtitle = stringResource(R.string.settings_create_backup_subtitle),
                         onClick = onBackupEncrypted
                     )
                     HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.Restore,
                         iconBg = pulseColors.lavenderSoft,
-                        title = "Restore from Local Backup",
-                        subtitle = "Import encrypted .trbak file",
+                        title = stringResource(R.string.settings_restore_backup),
+                        subtitle = stringResource(R.string.settings_restore_backup_subtitle),
                         onClick = onRestoreBackup
                     )
                     HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.Replay,
                         iconBg = pulseColors.puttyWell,
-                        title = "Replay Welcome Onboarding",
-                        subtitle = "View privacy & setup overview",
+                        title = stringResource(R.string.settings_replay_onboarding),
+                        subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
                         onClick = onReplayOnboarding
                     )
                     HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.DeleteSweep,
                         iconBg = pulseColors.coralSoft,
-                        title = "Clear All Data",
-                        subtitle = "Remove all cards, plans, and detected messages",
+                        title = stringResource(R.string.settings_clear_all),
+                        subtitle = stringResource(R.string.settings_clear_all_subtitle),
                         onClick = { showClearDataDialog = true }
                     )
                 }
@@ -401,13 +549,13 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showNameDialog = false },
             containerColor = pulseColors.cardSurface,
-            title = { Text("Display Name", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.settings_display_name), fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { nameInput = it },
                     singleLine = true,
-                    label = { Text("Your Name") },
+                    label = { Text(stringResource(R.string.settings_your_name_label)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -416,14 +564,28 @@ fun SettingsScreen(
                     onUpdateUserName(nameInput)
                     showNameDialog = false
                 }) {
-                    Text("Save")
+                    Text(stringResource(R.string.action_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showNameDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
+        )
+    }
+
+    if (showAccentPickerDialog) {
+        TactileColorPickerDialog(
+            title = stringResource(R.string.settings_app_accent_title),
+            initialColorArgb = prefs.appAccentArgb ?: AppColorPresets.Butter.argb,
+            quickPresets = AppColorPresets.all.map { it.argb },
+            onDismiss = { showAccentPickerDialog = false },
+            onSelectColor = { picked ->
+                onUpdateAppAccent(picked)
+                showAccentPickerDialog = false
+            },
+            onResetDefault = { onUpdateAppAccent(null) }
         )
     }
 
@@ -431,9 +593,9 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showClearDataDialog = false },
             containerColor = pulseColors.cardSurface,
-            title = { Text("Clear All Data?", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.settings_clear_dialog_title), fontWeight = FontWeight.Bold) },
             text = {
-                Text("This permanently deletes all credit cards, installment plans, schedules, and detected messages from this device.")
+                Text(stringResource(R.string.settings_clear_dialog_body))
             },
             confirmButton = {
                 Button(
@@ -446,12 +608,12 @@ fun SettingsScreen(
                         onClearAllData()
                     }
                 ) {
-                    Text("Clear Everything")
+                    Text(stringResource(R.string.settings_clear_dialog_cta))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearDataDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -652,7 +814,7 @@ private fun DeveloperSupportFooter() {
         }
     )
 
-    val versionLabel = remember(context) {
+    val (versionName, versionCode) = remember(context) {
         val packageInfo = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 context.packageManager.getPackageInfo(
@@ -664,8 +826,8 @@ private fun DeveloperSupportFooter() {
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
         }.getOrNull()
-        val versionName = packageInfo?.versionName ?: "1.0"
-        val versionCode = if (packageInfo != null) {
+        val resolvedName = packageInfo?.versionName ?: "1.0"
+        val resolvedCode = if (packageInfo != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 packageInfo.longVersionCode
             } else {
@@ -673,8 +835,9 @@ private fun DeveloperSupportFooter() {
                 packageInfo.versionCode.toLong()
             }
         } else 1L
-        "Tranche v$versionName ($versionCode)"
+        resolvedName to resolvedCode
     }
+    val versionLabel = stringResource(R.string.settings_version_format, versionName, versionCode)
 
     TactileCard(
         modifier = Modifier.fillMaxWidth(),
@@ -700,7 +863,7 @@ private fun DeveloperSupportFooter() {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "MADE WITH PRECISION IN SRI LANKA",
+                    text = stringResource(R.string.settings_footer_credit),
                     style = MaterialTheme.typography.labelSmall.monoTabular().copy(
                         letterSpacing = 1.1.sp
                     ),

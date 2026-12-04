@@ -47,9 +47,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.calculator.AmortizationCalculator
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.InstallmentStatus
@@ -63,6 +65,7 @@ import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.theme.PulseTheme
@@ -89,21 +92,21 @@ fun PlanDetailScreen(
         containerColor = pulseColors.canvas,
         topBar = {
             PulseStackTopBar(
-                title = "Plan Details",
+                title = stringResource(R.string.plan_detail_title),
                 onBackClick = onBack,
                 actions = {
                     if (planWithDetails != null) {
                         IconButton(onClick = { onEditPlan(planWithDetails.plan.id) }) {
                             Icon(
                                 Icons.Rounded.Edit,
-                                contentDescription = "Edit Plan",
+                                contentDescription = stringResource(R.string.cd_edit_plan),
                                 tint = pulseColors.borderInk
                             )
                         }
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
                                 Icons.Rounded.DeleteOutline,
-                                contentDescription = "Delete Plan",
+                                contentDescription = stringResource(R.string.cd_delete_plan),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -130,7 +133,7 @@ fun PlanDetailScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Plan not found", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.plan_detail_not_found), style = MaterialTheme.typography.bodyLarge)
             }
             return@Scaffold
         }
@@ -198,7 +201,12 @@ fun PlanDetailScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "${plan.merchant ?: "Merchant"} · ${planWithDetails.card?.nickname ?: "Card"} •••• ${planWithDetails.card?.last4 ?: "----"}",
+                                        text = stringResource(
+                                            R.string.dashboard_deduction_meta,
+                                            plan.merchant ?: stringResource(R.string.label_merchant_fallback),
+                                            planWithDetails.card?.nickname ?: stringResource(R.string.label_card_fallback),
+                                            planWithDetails.card?.last4 ?: "----"
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -206,9 +214,9 @@ fun PlanDetailScreen(
                             }
 
                             when (plan.status) {
-                                PlanStatus.ACTIVE -> StatusPillBadge("Active", BadgeTone.SUCCESS, showDot = true)
-                                PlanStatus.COMPLETED -> StatusPillBadge("Completed", BadgeTone.NEUTRAL)
-                                PlanStatus.FORECLOSED -> StatusPillBadge("Settled Early", BadgeTone.PRIMARY_SOFT)
+                                PlanStatus.ACTIVE -> StatusPillBadge(stringResource(PlanStatus.ACTIVE.labelRes()), BadgeTone.SUCCESS, showDot = true)
+                                PlanStatus.COMPLETED -> StatusPillBadge(stringResource(PlanStatus.COMPLETED.labelRes()), BadgeTone.NEUTRAL)
+                                PlanStatus.FORECLOSED -> StatusPillBadge(stringResource(R.string.plan_detail_settled_early), BadgeTone.PRIMARY_SOFT)
                             }
                         }
 
@@ -224,7 +232,7 @@ fun PlanDetailScreen(
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
-                                        text = "MONTHLY CHARGE",
+                                        text = stringResource(R.string.plan_detail_monthly_charge),
                                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -244,7 +252,7 @@ fun PlanDetailScreen(
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
-                                        text = "REMAINING",
+                                        text = stringResource(R.string.plans_metric_remaining),
                                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -264,12 +272,12 @@ fun PlanDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "${planWithDetails.paidCount} of ${planWithDetails.totalCount} paid",
+                                    text = stringResource(R.string.plans_paid_of_total, planWithDetails.paidCount, planWithDetails.totalCount),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Ends ${Formatters.formatFullDate(planWithDetails.expectedEndDate)}",
+                                    text = stringResource(R.string.plans_metric_ends_date, Formatters.formatFullDate(planWithDetails.expectedEndDate)),
                                     style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -297,7 +305,7 @@ fun PlanDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "True Cost Breakdown",
+                            text = stringResource(R.string.plan_detail_true_cost),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -305,13 +313,22 @@ fun PlanDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            TrueCostStat("PRINCIPAL", Formatters.formatMoney(plan.principal, currency))
-                            TrueCostStat("FEES + INTEREST", Formatters.formatMoney((planWithDetails.totalCostCents - plan.principal).coerceAtLeast(0L), currency))
-                            TrueCostStat("EFFECTIVE APR", "${String.format(Locale.US, "%.1f", effectiveApr)}%")
+                            TrueCostStat(
+                                stringResource(R.string.plan_detail_stat_principal),
+                                Formatters.formatMoney(plan.principal, currency)
+                            )
+                            TrueCostStat(
+                                stringResource(R.string.plan_detail_stat_fees_interest),
+                                Formatters.formatMoney((planWithDetails.totalCostCents - plan.principal).coerceAtLeast(0L), currency)
+                            )
+                            TrueCostStat(
+                                stringResource(R.string.plan_detail_stat_effective_apr),
+                                stringResource(R.string.plan_detail_percent_dec, String.format(Locale.US, "%.1f", effectiveApr))
+                            )
                         }
                         if (!plan.notes.isNullOrBlank()) {
                             Text(
-                                text = "Notes: ${plan.notes}",
+                                text = stringResource(R.string.plan_detail_notes, plan.notes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -332,7 +349,7 @@ fun PlanDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.size(6.dp))
                                 Text(
-                                    text = "Close Plan Early (Foreclose)",
+                                    text = stringResource(R.string.plan_detail_foreclose_cta),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -345,7 +362,7 @@ fun PlanDetailScreen(
             // Installment Schedule Header
             item {
                 Text(
-                    text = "Installment Schedule",
+                    text = stringResource(R.string.plan_detail_schedule_header),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -371,17 +388,21 @@ fun PlanDetailScreen(
             AlertDialog(
                 onDismissRequest = { showForecloseDialog = false },
                 containerColor = pulseColors.cardSurface,
-                title = { Text("Close Plan Early", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.plan_detail_foreclose_title), fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "Remaining scheduled: ${Formatters.formatMoney(settlementPreview.remainingScheduledCents, currency)} across ${settlementPreview.remainingInstallments} installments.",
+                            text = stringResource(
+                                R.string.plan_detail_foreclose_summary,
+                                Formatters.formatMoney(settlementPreview.remainingScheduledCents, currency),
+                                settlementPreview.remainingInstallments
+                            ),
                             style = MaterialTheme.typography.bodySmall
                         )
                         OutlinedTextField(
                             value = settlementInput,
                             onValueChange = { settlementInput = it },
-                            label = { Text("Settlement Amount") },
+                            label = { Text(stringResource(R.string.plan_detail_settlement_amount)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -396,12 +417,12 @@ fun PlanDetailScreen(
                             showForecloseDialog = false
                         }
                     ) {
-                        Text("Confirm Settlement")
+                        Text(stringResource(R.string.plan_detail_confirm_settlement))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showForecloseDialog = false }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -411,8 +432,8 @@ fun PlanDetailScreen(
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = false },
                 containerColor = pulseColors.cardSurface,
-                title = { Text("Delete Plan?", fontWeight = FontWeight.Bold) },
-                text = { Text("This will permanently remove \"${plan.title}\" and all its scheduled installments.") },
+                title = { Text(stringResource(R.string.plan_detail_delete_title), fontWeight = FontWeight.Bold) },
+                text = { Text(stringResource(R.string.plan_detail_delete_body, plan.title)) },
                 confirmButton = {
                     Button(
                         colors = ButtonDefaults.buttonColors(
@@ -424,12 +445,12 @@ fun PlanDetailScreen(
                             onDeletePlan(plan.id)
                         }
                     ) {
-                        Text("Delete")
+                        Text(stringResource(R.string.action_delete))
                     }
                 },
                 dismissButton = {
                     OutlinedButton(onClick = { showDeleteDialog = false }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -510,15 +531,15 @@ private fun InstallmentRow(
 
                 Column {
                     Text(
-                        text = "Installment ${installment.number} of $totalCount",
+                        text = stringResource(R.string.plan_detail_inst_row_title, installment.number, totalCount),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = if (isPaid && installment.paidDate != null) {
-                            "Paid ${Formatters.formatFullDate(installment.paidDate)}"
+                            stringResource(R.string.plan_detail_paid_date, Formatters.formatFullDate(installment.paidDate))
                         } else {
-                            "Due ${Formatters.formatFullDate(installment.dueDate)}"
+                            stringResource(R.string.dashboard_due_date, Formatters.formatFullDate(installment.dueDate))
                         },
                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -536,20 +557,22 @@ private fun InstallmentRow(
                         style = MaterialTheme.typography.titleSmall.monoTabular(),
                         fontWeight = FontWeight.Bold
                     )
-                    val (badgeText, tone) = when (installment.status) {
-                        InstallmentStatus.PAID -> "Paid" to BadgeTone.SUCCESS
-                        InstallmentStatus.UPCOMING -> "Upcoming" to BadgeTone.UPCOMING
-                        InstallmentStatus.MISSED -> "Missed" to BadgeTone.ERROR
-                        InstallmentStatus.MISMATCH -> "Mismatch" to BadgeTone.PENDING
+                    val tone = when (installment.status) {
+                        InstallmentStatus.PAID -> BadgeTone.SUCCESS
+                        InstallmentStatus.UPCOMING -> BadgeTone.UPCOMING
+                        InstallmentStatus.MISSED -> BadgeTone.ERROR
+                        InstallmentStatus.MISMATCH -> BadgeTone.PENDING
                     }
-                    StatusPillBadge(text = badgeText, tone = tone)
+                    StatusPillBadge(text = stringResource(installment.status.labelRes()), tone = tone)
                 }
 
                 if (isPlanEditable) {
                     AnimatedContent(targetState = isPaid, label = "inst_toggle_icon") { paid ->
                         Icon(
                             imageVector = if (paid) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                            contentDescription = if (paid) "Mark unpaid" else "Mark paid",
+                            contentDescription = stringResource(
+                                if (paid) R.string.cd_mark_unpaid else R.string.cd_mark_paid
+                            ),
                             tint = pulseColors.borderInk
                         )
                     }

@@ -45,10 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -63,6 +65,7 @@ import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.theme.PulseTheme
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.theme.monoTabular
 
 @Composable
@@ -145,20 +148,20 @@ fun DashboardScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Review Queue Alert",
+                                        text = stringResource(R.string.dashboard_review_title),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = pulseColors.inkOnAccent
+                                        color = pulseColors.onFabContainer
                                     )
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
                                             .background(pulseColors.cardSurface)
-                                            .border(1.dp, pulseColors.inkOnAccent, RoundedCornerShape(999.dp))
+                                            .border(1.dp, pulseColors.onFabContainer, RoundedCornerShape(999.dp))
                                             .padding(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
                                         Text(
-                                            text = "SMS Parse",
+                                            text = stringResource(R.string.dashboard_review_badge),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = pulseColors.borderInk
                                         )
@@ -168,11 +171,17 @@ fun DashboardScreen(
                                 Spacer(modifier = Modifier.height(6.dp))
 
                                 val count = state.pendingMessages.size
-                                val cardSuffix = firstPending.extractedLast4?.let { " on card $it" } ?: ""
+                                val cardSuffix = firstPending.extractedLast4?.let {
+                                    stringResource(R.string.dashboard_review_on_card, it)
+                                } ?: ""
                                 Text(
-                                    text = "$count unreviewed message${if (count > 1) "s" else ""} detected from ${firstPending.sender}$cardSuffix.",
+                                    text = if (count == 1) {
+                                        stringResource(R.string.dashboard_review_summary_one, count, firstPending.sender, cardSuffix)
+                                    } else {
+                                        stringResource(R.string.dashboard_review_summary_many, count, firstPending.sender, cardSuffix)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = pulseColors.inkOnAccent.copy(alpha = 0.85f),
+                                    color = pulseColors.onFabContainer.copy(alpha = 0.85f),
                                     fontWeight = FontWeight.Medium
                                 )
 
@@ -181,15 +190,15 @@ fun DashboardScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     TactileButton(
                                         onClick = onOpenReviewQueue,
-                                        containerColor = pulseColors.inkOnAccent,
-                                        contentColor = Color(0xFFFFFEFA),
-                                        borderColor = pulseColors.inkOnAccent,
+                                        containerColor = pulseColors.onFabContainer,
+                                        contentColor = pulseColors.yellow,
+                                        borderColor = pulseColors.onFabContainer,
                                         cornerRadius = 10.dp,
                                         shadowOffset = 2.dp,
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
                                     ) {
                                         Text(
-                                            text = "View & Confirm",
+                                            text = stringResource(R.string.dashboard_review_cta),
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                     }
@@ -197,13 +206,13 @@ fun DashboardScreen(
                                         onClick = onDismissAlerts,
                                         containerColor = pulseColors.cardSurface.copy(alpha = 0.92f),
                                         contentColor = pulseColors.borderInk,
-                                        borderColor = pulseColors.inkOnAccent,
+                                        borderColor = pulseColors.onFabContainer,
                                         cornerRadius = 10.dp,
                                         shadowOffset = 1.dp,
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                                     ) {
                                         Text(
-                                            text = "Dismiss",
+                                            text = stringResource(R.string.action_dismiss),
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                     }
@@ -220,11 +229,11 @@ fun DashboardScreen(
             item(key = "empty_no_cards") {
                 PulseEmptyStateCard(
                     icon = Icons.Rounded.AddCard,
-                    title = "Add your first credit card",
-                    subtitle = "Add a card to start tracking EMI plans, monthly commitments, and deduction alerts. Only the last 4 digits are stored locally.",
-                    primaryActionLabel = "Add Credit Card",
+                    title = stringResource(R.string.dashboard_empty_no_cards_title),
+                    subtitle = stringResource(R.string.dashboard_empty_no_cards_subtitle),
+                    primaryActionLabel = stringResource(R.string.dashboard_empty_no_cards_primary),
                     onPrimaryAction = onAddCard,
-                    secondaryActionLabel = "Paste Bank SMS",
+                    secondaryActionLabel = stringResource(R.string.dashboard_empty_no_cards_secondary),
                     onSecondaryAction = onOpenReviewQueue,
                     illustration = { IntroHeroIllustration(modifier = Modifier.size(172.dp)) }
                 )
@@ -233,11 +242,15 @@ fun DashboardScreen(
             item(key = "empty_no_plans") {
                 PulseEmptyStateCard(
                     icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                    title = "No active installment plans yet",
-                    subtitle = "You have ${state.activeCardCount} card${if (state.activeCardCount > 1) "s" else ""} ready. Add your first EMI or EPP plan to generate a deduction schedule.",
-                    primaryActionLabel = "Add Plan",
+                    title = stringResource(R.string.dashboard_empty_no_plans_title),
+                    subtitle = if (state.activeCardCount == 1) {
+                        stringResource(R.string.dashboard_empty_no_plans_subtitle_one, state.activeCardCount)
+                    } else {
+                        stringResource(R.string.dashboard_empty_no_plans_subtitle_many, state.activeCardCount)
+                    },
+                    primaryActionLabel = stringResource(R.string.chrome_add_plan),
                     onPrimaryAction = onAddPlan,
-                    secondaryActionLabel = "Manage Cards",
+                    secondaryActionLabel = stringResource(R.string.dashboard_empty_no_plans_secondary),
                     onSecondaryAction = onOpenCards,
                     illustration = { IntroHeroIllustration(modifier = Modifier.size(172.dp)) }
                 )
@@ -250,10 +263,10 @@ fun DashboardScreen(
         if (heroPlan != null && heroInstallment != null) {
             item(key = "hero_card") {
                 val duePhrase = when {
-                    state.heroDaysUntilDue < 0 -> "Overdue by ${-state.heroDaysUntilDue}d"
-                    state.heroDaysUntilDue == 0L -> "Due today"
-                    state.heroDaysUntilDue == 1L -> "Due tomorrow"
-                    else -> "Due in ${state.heroDaysUntilDue} days"
+                    state.heroDaysUntilDue < 0 -> stringResource(R.string.dashboard_due_overdue, -state.heroDaysUntilDue)
+                    state.heroDaysUntilDue == 0L -> stringResource(R.string.dashboard_due_today)
+                    state.heroDaysUntilDue == 1L -> stringResource(R.string.dashboard_due_tomorrow)
+                    else -> stringResource(R.string.dashboard_due_in_days, state.heroDaysUntilDue)
                 }
                 val dateLabel = Formatters.formatShortDate(heroInstallment.dueDate)
                 val currency = heroPlan.card?.currency ?: state.currencyCode
@@ -290,14 +303,16 @@ fun DashboardScreen(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "$duePhrase ($dateLabel)",
+                                    text = stringResource(R.string.dashboard_due_with_date, duePhrase, dateLabel),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = pulseColors.borderInk
                                 )
                             }
 
                             StatusPillBadge(
-                                text = if (state.heroDaysUntilDue < 0) "Missed" else "Upcoming",
+                                text = stringResource(
+                                    if (state.heroDaysUntilDue < 0) R.string.installment_status_missed else R.string.installment_status_upcoming
+                                ),
                                 tone = if (state.heroDaysUntilDue < 0) BadgeTone.ERROR else BadgeTone.UPCOMING
                             )
                         }
@@ -339,7 +354,11 @@ fun DashboardScreen(
                                         )
                                     }
                                     Text(
-                                        text = "${heroPlan.card?.nickname ?: "Card"} · •••• ${heroPlan.card?.last4 ?: "----"}",
+                                        text = stringResource(
+                                            R.string.dashboard_card_masked,
+                                            heroPlan.card?.nickname ?: stringResource(R.string.label_card_fallback),
+                                            heroPlan.card?.last4 ?: "----"
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -356,7 +375,7 @@ fun DashboardScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "cycle charge",
+                                    text = stringResource(R.string.dashboard_cycle_charge),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -376,7 +395,7 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${heroPlan.paidCount} of ${heroPlan.totalCount} installments paid",
+                                text = stringResource(R.string.dashboard_installments_paid, heroPlan.paidCount, heroPlan.totalCount),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -389,7 +408,7 @@ fun DashboardScreen(
                                     .padding(horizontal = 7.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "${heroPlan.progressPercent}%",
+                                    text = stringResource(R.string.dashboard_percent_value, heroPlan.progressPercent),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = pulseColors.borderInk
                                 )
@@ -422,7 +441,10 @@ fun DashboardScreen(
                                         .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(3.dp))
                                 )
                                 Text(
-                                    text = "${Formatters.formatMoney(heroPlan.remainingAmountCents, currency)} remaining",
+                                    text = stringResource(
+                                        R.string.dashboard_amount_remaining,
+                                        Formatters.formatMoney(heroPlan.remainingAmountCents, currency)
+                                    ),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -433,7 +455,7 @@ fun DashboardScreen(
                                 modifier = Modifier.clickable { onOpenPlanDetail(heroPlan.plan.id) }
                             ) {
                                 Text(
-                                    text = "Plan breakdown",
+                                    text = stringResource(R.string.dashboard_plan_breakdown),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = pulseColors.borderInk
                                 )
@@ -457,25 +479,25 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 DashboardStatTile(
-                    label = "MONTHLY",
+                    label = stringResource(R.string.dashboard_stat_monthly),
                     value = Formatters.formatMoney(state.monthlyCommitmentCents, state.currencyCode, showCents = false),
-                    caption = "commitment",
+                    caption = stringResource(R.string.dashboard_stat_commitment),
                     icon = Icons.Rounded.CalendarToday,
                     badgeColor = pulseColors.yellow,
                     modifier = Modifier.weight(1f)
                 )
                 DashboardStatTile(
-                    label = "7 DAYS",
+                    label = stringResource(R.string.dashboard_stat_seven_days),
                     value = Formatters.formatMoney(state.next7DaysCents, state.currencyCode, showCents = false),
-                    caption = "due soon",
+                    caption = stringResource(R.string.dashboard_stat_due_soon),
                     icon = Icons.Rounded.Bolt,
                     badgeColor = pulseColors.blue,
                     modifier = Modifier.weight(1f)
                 )
                 DashboardStatTile(
-                    label = "ENDING",
-                    value = "${state.endingSoonPlanCount} plans",
-                    caption = "≤2 to go",
+                    label = stringResource(R.string.dashboard_stat_ending),
+                    value = stringResource(R.string.dashboard_stat_plans_count, state.endingSoonPlanCount),
+                    caption = stringResource(R.string.dashboard_stat_two_to_go),
                     icon = Icons.Rounded.Flag,
                     badgeColor = pulseColors.sage,
                     modifier = Modifier.weight(1f)
@@ -506,13 +528,13 @@ fun DashboardScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "Per-Card Commitment",
+                                    text = stringResource(R.string.dashboard_per_card_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Current statement cycle",
+                                    text = stringResource(R.string.dashboard_per_card_subtitle),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -527,7 +549,7 @@ fun DashboardScreen(
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "${state.cardBreakdowns.size} Cards",
+                                    text = stringResource(R.string.dashboard_cards_count, state.cardBreakdowns.size),
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
@@ -570,7 +592,11 @@ fun DashboardScreen(
                                                 .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(4.dp))
                                         )
                                         Text(
-                                            text = "${item.card.nickname} (•••• ${item.card.last4})",
+                                            text = stringResource(
+                                                R.string.dashboard_card_name_last4,
+                                                item.card.nickname,
+                                                item.card.last4
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
@@ -604,7 +630,7 @@ fun DashboardScreen(
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
-                                                text = "${item.sharePercent}%",
+                                                text = stringResource(R.string.dashboard_percent_value, item.sharePercent),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = pulseColors.borderInk
                                             )
@@ -633,13 +659,13 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Upcoming Deductions",
+                            text = stringResource(R.string.dashboard_upcoming_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         StatusPillBadge(
-                            text = "${state.upcomingDeductions.size} due",
+                            text = stringResource(R.string.dashboard_upcoming_due_count, state.upcomingDeductions.size),
                             tone = BadgeTone.SUCCESS
                         )
                     }
@@ -652,7 +678,7 @@ fun DashboardScreen(
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "See all",
+                            text = stringResource(R.string.dashboard_see_all),
                             style = MaterialTheme.typography.labelMedium,
                             color = pulseColors.borderInk
                         )
@@ -700,7 +726,7 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
                                 contentDescription = null,
-                                tint = pulseColors.inkOnAccent,
+                                tint = if (iconTileColor == pulseColors.yellow) pulseColors.onFabContainer else pulseColors.inkOnAccent,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -720,16 +746,24 @@ fun DashboardScreen(
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 val (badgeText, badgeTone) = when {
-                                    inst.status == InstallmentStatus.MISMATCH -> "Mismatch" to BadgeTone.ERROR
-                                    item.daysUntilDue <= 2L -> "Pending" to BadgeTone.PENDING
-                                    else -> "Upcoming" to BadgeTone.UPCOMING
+                                    inst.status == InstallmentStatus.MISMATCH ->
+                                        stringResource(InstallmentStatus.MISMATCH.labelRes()) to BadgeTone.ERROR
+                                    item.daysUntilDue <= 2L ->
+                                        stringResource(R.string.dashboard_status_pending) to BadgeTone.PENDING
+                                    else ->
+                                        stringResource(InstallmentStatus.UPCOMING.labelRes()) to BadgeTone.UPCOMING
                                 }
                                 StatusPillBadge(text = badgeText, tone = badgeTone)
                             }
 
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "${pwd.plan.merchant ?: "Merchant"} · ${pwd.card?.nickname ?: "Card"} •••• ${pwd.card?.last4 ?: "----"}",
+                                text = stringResource(
+                                    R.string.dashboard_deduction_meta,
+                                    pwd.plan.merchant ?: stringResource(R.string.label_merchant_fallback),
+                                    pwd.card?.nickname ?: stringResource(R.string.label_card_fallback),
+                                    pwd.card?.last4 ?: "----"
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -761,7 +795,7 @@ fun DashboardScreen(
                                         modifier = Modifier.size(12.dp)
                                     )
                                     Text(
-                                        text = "Due ${Formatters.formatShortDate(inst.dueDate)}",
+                                        text = stringResource(R.string.dashboard_due_date, Formatters.formatShortDate(inst.dueDate)),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = pulseColors.borderInk
                                     )
@@ -771,11 +805,15 @@ fun DashboardScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                val endingSuffix = if (item.isEndingSoon) {
+                                    stringResource(R.string.dashboard_inst_ending_suffix)
+                                } else ""
                                 Text(
-                                    text = buildString {
-                                        append("Inst. ${inst.number}/${pwd.totalCount}")
-                                        if (item.isEndingSoon) append(" (Ending)")
-                                    },
+                                    text = stringResource(
+                                        R.string.dashboard_inst_fraction,
+                                        inst.number,
+                                        pwd.totalCount
+                                    ) + endingSuffix,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (item.isEndingSoon) {
                                         pulseColors.coral
@@ -794,7 +832,10 @@ fun DashboardScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${Formatters.formatMoney(pwd.remainingAmountCents, currency, showCents = false)} left",
+                                text = stringResource(
+                                    R.string.dashboard_amount_left,
+                                    Formatters.formatMoney(pwd.remainingAmountCents, currency, showCents = false)
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -852,7 +893,7 @@ private fun DashboardStatTile(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = pulseColors.inkOnAccent,
+                        tint = if (badgeColor == pulseColors.yellow) pulseColors.onFabContainer else pulseColors.inkOnAccent,
                         modifier = Modifier.size(13.dp)
                     )
                 }

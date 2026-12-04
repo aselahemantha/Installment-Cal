@@ -174,5 +174,6 @@ data class UserPreferences(
     val autoDetectionEnabled: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val dynamicColorEnabled: Boolean = false,
-    val defaultCurrency: String = "USD"
+    val defaultCurrency: String = "USD",
+    val appAccentArgb: Int? = null
 )
