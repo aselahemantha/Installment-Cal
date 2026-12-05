@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -328,11 +329,16 @@ fun InsightsScreen(
                     val cardColorOrder = state.cardBreakdowns.mapIndexed { idx, item ->
                         item.card.id to chartColors[idx % chartColors.size]
                     }
+                    val safeSelectedIndex = selectedChartMonth.coerceIn(
+                        0,
+                        state.projectionPoints.lastIndex.coerceAtLeast(0)
+                    )
+                    val selectedPoint = state.projectionPoints.getOrNull(safeSelectedIndex)
 
                     CommitmentProjectionChart(
                         points = state.projectionPoints,
                         cardColorOrder = cardColorOrder,
-                        selectedIndex = selectedChartMonth,
+                        selectedIndex = safeSelectedIndex,
                         onSelectMonth = { selectedChartMonth = it },
                         currencyCode = state.currencyCode
                     )
@@ -340,6 +346,14 @@ fun InsightsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.cardBreakdowns.forEachIndexed { idx, item ->
                             val dotColor = chartColors[idx % chartColors.size]
+                            val monthAmountCents = selectedPoint?.let {
+                                it.byCardCents[item.card.id] ?: 0L
+                            } ?: item.monthlyAmountCents
+                            val monthPlanCount = selectedPoint?.let {
+                                it.byCardPlanCounts[item.card.id] ?: 0
+                            } ?: item.activePlanCount
+                            val hasCharge = monthAmountCents > 0L
+
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = pulseColors.puttyWell,
@@ -348,6 +362,7 @@ fun InsightsScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .alpha(if (hasCharge) 1f else 0.55f)
                                         .padding(10.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
@@ -371,21 +386,29 @@ fun InsightsScreen(
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Text(
-                                                text = stringResource(
-                                                    R.string.insights_card_plans_caption,
-                                                    item.card.last4,
-                                                    item.activePlanCount
-                                                ),
+                                                text = when (monthPlanCount) {
+                                                    0 -> stringResource(
+                                                        R.string.insights_card_plans_none_due,
+                                                        item.card.last4
+                                                    )
+                                                    1 -> stringResource(
+                                                        R.string.insights_card_plans_due_one,
+                                                        item.card.last4,
+                                                        monthPlanCount
+                                                    )
+                                                    else -> stringResource(
+                                                        R.string.insights_card_plans_due_many,
+                                                        item.card.last4,
+                                                        monthPlanCount
+                                                    )
+                                                },
                                                 style = MaterialTheme.typography.labelSmall.monoTabular(),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
                                     Text(
-                                        text = stringResource(
-                                            R.string.plans_metric_monthly_value,
-                                            Formatters.formatMoney(item.monthlyAmountCents, item.card.currency, showCents = false)
-                                        ),
+                                        text = Formatters.formatMoney(monthAmountCents, item.card.currency),
                                         style = MaterialTheme.typography.titleSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold
                                     )

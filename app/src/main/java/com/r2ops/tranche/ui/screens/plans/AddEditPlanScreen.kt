@@ -21,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -124,6 +126,9 @@ fun AddEditPlanScreen(
             }
         )
     }
+    var includeFeeInInstallments by remember(existingPlan) {
+        mutableStateOf(existingPlan?.includeFeeInInstallments ?: false)
+    }
     var customMonthlyText by remember(existingPlan) {
         mutableStateOf(
             if (existingPlan != null) {
@@ -154,11 +159,17 @@ fun AddEditPlanScreen(
     val principalCents = ((principalText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong()
     val interestRate = interestRateText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
     val feeCents = ((processingFeeText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong()
-    val calculatedMonthlyCents = remember(principalCents, tenureMonths, interestRate) {
-        AmortizationCalculator.calculateMonthlyAmount(principalCents, tenureMonths, interestRate)
+    val safeFeeCents = feeCents.coerceAtLeast(0L)
+    val financedAmountCents = if (includeFeeInInstallments) {
+        principalCents + safeFeeCents
+    } else {
+        principalCents
+    }
+    val calculatedMonthlyCents = remember(financedAmountCents, tenureMonths, interestRate) {
+        AmortizationCalculator.calculateMonthlyAmount(financedAmountCents, tenureMonths, interestRate)
     }
 
-    LaunchedEffect(principalCents, tenureMonths, interestRate) {
+    LaunchedEffect(financedAmountCents, tenureMonths, interestRate) {
         if (existingPlan == null && principalCents > 0L) {
             customMonthlyText = String.format(Locale.US, "%.2f", calculatedMonthlyCents / 100.0)
         }
@@ -456,6 +467,56 @@ fun AddEditPlanScreen(
                 )
             }
 
+            val onToggleIncludeFee: (Boolean) -> Unit = { checked ->
+                includeFeeInInstallments = checked
+                if (principalCents > 0L) {
+                    val base = if (checked) principalCents + safeFeeCents else principalCents
+                    val recomputed = AmortizationCalculator.calculateMonthlyAmount(base, tenureMonths, interestRate)
+                    customMonthlyText = String.format(Locale.US, "%.2f", recomputed / 100.0)
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (includeFeeInInstallments) pulseColors.yellowHighlight else pulseColors.cardSurface,
+                border = BorderStroke(1.5.dp, pulseColors.outlineInk),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onToggleIncludeFee(!includeFeeInInstallments) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Checkbox(
+                        checked = includeFeeInInstallments,
+                        onCheckedChange = onToggleIncludeFee,
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = pulseColors.yellow,
+                            checkmarkColor = pulseColors.onFabContainer,
+                            uncheckedColor = pulseColors.outlineInk
+                        )
+                    )
+                    Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                        Text(
+                            text = stringResource(R.string.plan_form_include_fee_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.plan_form_include_fee_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
             // Start Date Picker Row
             TactileCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -530,6 +591,17 @@ fun AddEditPlanScreen(
                         style = MaterialTheme.typography.titleSmall.monoTabular(),
                         fontWeight = FontWeight.Bold
                     )
+                    if (includeFeeInInstallments && safeFeeCents > 0L) {
+                        Text(
+                            text = stringResource(
+                                R.string.plan_form_preview_includes_fee,
+                                Formatters.formatMoney(safeFeeCents, currency),
+                                tenureMonths
+                            ),
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     Text(
                         text = stringResource(
                             R.string.plans_metric_ends_date,
@@ -577,7 +649,8 @@ fun AddEditPlanScreen(
                                     monthlyAmount = effectiveMonthlyCents,
                                     tenureMonths = tenureMonths,
                                     interestRate = interestRate,
-                                    processingFee = feeCents.coerceAtLeast(0L),
+                                    processingFee = safeFeeCents,
+                                    includeFeeInInstallments = includeFeeInInstallments,
                                     startDate = startDate,
                                     status = existingPlan?.status ?: PlanStatus.ACTIVE,
                                     notes = notes.trim().ifBlank { null }

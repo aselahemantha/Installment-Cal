@@ -88,7 +88,6 @@ class InsightsViewModel(
             (it.totalCostCents - it.plan.principal).coerceAtLeast(0L)
         }
         val waiverPotential = settlementOptions.sumOf { it.estimatedSavingsCents }
-            .takeIf { it > 0L } ?: totalInterestAndFees
 
         val plansByCard = activePlans.groupBy { it.plan.cardId }
         val breakdowns = activeCards.map { card ->

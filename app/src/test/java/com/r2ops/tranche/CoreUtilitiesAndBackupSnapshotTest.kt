@@ -63,7 +63,8 @@ class CoreUtilitiesAndBackupSnapshotTest {
                     monthlyAmount = 20_000L,
                     tenureMonths = 12,
                     interestRate = 0.0,
-                    processingFee = 0L,
+                    processingFee = 500L,
+                    includeFeeInInstallments = true,
                     startDateEpochDay = 20_750L,
                     status = PlanStatus.ACTIVE.name,
                     notes = "0% promo split"
@@ -105,6 +106,11 @@ class CoreUtilitiesAndBackupSnapshotTest {
         val decoded = json.decodeFromString<BackupSnapshot>(decryptedJson)
 
         assertEquals(original, decoded)
+        assertTrue(decoded.plans.first().includeFeeInInstallments)
+
+        val legacyJsonWithoutFlag = encodedJson.replace(""",\s*"includeFeeInInstallments":\s*true""".toRegex(), "")
+        val legacyDecoded = json.decodeFromString<BackupSnapshot>(legacyJsonWithoutFlag)
+        assertFalse(legacyDecoded.plans.first().includeFeeInInstallments)
     }
 
     @Test

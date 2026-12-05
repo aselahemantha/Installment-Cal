@@ -29,6 +29,7 @@ data class InstallmentPlan(
     val tenureMonths: Int,
     val interestRate: Double,
     val processingFee: Long,
+    val includeFeeInInstallments: Boolean = false,
     val startDate: LocalDate,
     val status: PlanStatus = PlanStatus.ACTIVE,
     val notes: String? = null
@@ -93,7 +94,11 @@ data class PlanWithDetails(
         }
 
     val totalCostCents: Long
-        get() = installments.sumOf { it.amount } + plan.processingFee
+        get() = if (plan.includeFeeInInstallments) {
+            installments.sumOf { it.amount }
+        } else {
+            installments.sumOf { it.amount } + plan.processingFee
+        }
 
     val progressFraction: Float
         get() = if (totalCount > 0) paidCount.toFloat() / totalCount.toFloat() else 0f
@@ -142,7 +147,8 @@ data class CardBreakdownItem(
 data class MonthlyProjectionPoint(
     val month: YearMonth,
     val totalCents: Long,
-    val byCardCents: Map<Long, Long>
+    val byCardCents: Map<Long, Long>,
+    val byCardPlanCounts: Map<Long, Int> = emptyMap()
 )
 
 data class CategorySpending(

@@ -68,6 +68,7 @@ data class BackupPlan(
     val tenureMonths: Int,
     val interestRate: Double,
     val processingFee: Long,
+    val includeFeeInInstallments: Boolean = false,
     val startDateEpochDay: Long,
     val status: String,
     val notes: String?
@@ -492,6 +493,7 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                     tenureMonths = it.tenureMonths,
                     interestRate = it.interestRate,
                     processingFee = it.processingFee,
+                    includeFeeInInstallments = it.includeFeeInInstallments,
                     startDateEpochDay = it.startDate.toEpochDay(),
                     status = it.status.name,
                     notes = it.notes
@@ -558,6 +560,7 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                 tenureMonths = old.tenureMonths,
                 interestRate = old.interestRate,
                 processingFee = old.processingFee,
+                includeFeeInInstallments = old.includeFeeInInstallments,
                 startDate = LocalDate.ofEpochDay(old.startDateEpochDay),
                 status = PlanStatus.valueOf(old.status),
                 notes = old.notes

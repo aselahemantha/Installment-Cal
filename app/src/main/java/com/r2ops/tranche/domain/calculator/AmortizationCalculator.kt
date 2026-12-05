@@ -42,14 +42,19 @@ object AmortizationCalculator {
      */
     fun generateSchedule(plan: InstallmentPlan): List<Installment> {
         if (plan.tenureMonths <= 0) return emptyList()
-        val expectedZeroAprMonthly = (plan.principal.toDouble() / plan.tenureMonths).roundToLong()
+        val financedBase = if (plan.includeFeeInInstallments) {
+            plan.principal + plan.processingFee
+        } else {
+            plan.principal
+        }
+        val expectedZeroAprMonthly = (financedBase.toDouble() / plan.tenureMonths).roundToLong()
         val adjustLastForRounding = plan.interestRate == 0.0 &&
             abs(plan.monthlyAmount - expectedZeroAprMonthly) <= 1L &&
-            plan.principal > 0L
+            financedBase > 0L
 
         val baseSum = plan.monthlyAmount * (plan.tenureMonths - 1)
         val finalAmount = if (adjustLastForRounding) {
-            (plan.principal - baseSum).coerceAtLeast(1L)
+            (financedBase - baseSum).coerceAtLeast(1L)
         } else {
             plan.monthlyAmount
         }
@@ -74,9 +79,14 @@ object AmortizationCalculator {
         principalCents: Long,
         monthlyAmountCents: Long,
         tenureMonths: Int,
-        processingFeeCents: Long
+        processingFeeCents: Long,
+        includeFeeInInstallments: Boolean = false
     ): Double {
-        val netDisbursed = (principalCents - processingFeeCents).coerceAtLeast(1L)
+        val netDisbursed = if (includeFeeInInstallments) {
+            principalCents.coerceAtLeast(1L)
+        } else {
+            (principalCents - processingFeeCents).coerceAtLeast(1L)
+        }
         if (tenureMonths <= 0 || monthlyAmountCents <= 0L) return 0.0
         val totalPaid = monthlyAmountCents * tenureMonths
         if (totalPaid <= netDisbursed) return 0.0
@@ -119,7 +129,12 @@ object AmortizationCalculator {
         } else {
             0.0
         }
-        val totalInterestScheduled = (totalScheduledCents - plan.principal).coerceAtLeast(0L)
+        val financedBase = if (plan.includeFeeInInstallments) {
+            plan.principal + plan.processingFee
+        } else {
+            plan.principal
+        }
+        val totalInterestScheduled = (totalScheduledCents - financedBase).coerceAtLeast(0L)
         val estimatedRemainingInterest = if (plan.interestRate > 0.0) {
             (totalInterestScheduled * ratioRemaining).roundToLong()
         } else {
@@ -159,17 +174,20 @@ object AmortizationCalculator {
         return (0 until months).map { offset ->
             val ym = startMonth.plusMonths(offset.toLong())
             val byCard = mutableMapOf<Long, Long>()
+            val byCardPlanIds = mutableMapOf<Long, MutableSet<Long>>()
             installments.forEach { inst ->
                 val plan = activePlanById[inst.planId] ?: return@forEach
                 if (inst.status == InstallmentStatus.PAID) return@forEach
                 if (YearMonth.from(inst.dueDate) == ym && plan.cardId in cardIds) {
                     byCard[plan.cardId] = (byCard[plan.cardId] ?: 0L) + inst.amount
+                    byCardPlanIds.getOrPut(plan.cardId) { mutableSetOf() }.add(plan.id)
                 }
             }
             MonthlyProjectionPoint(
                 month = ym,
                 totalCents = byCard.values.sum(),
-                byCardCents = byCard
+                byCardCents = byCard,
+                byCardPlanCounts = byCardPlanIds.mapValues { it.value.size }
             )
         }
     }

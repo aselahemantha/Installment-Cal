@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.r2ops.tranche.data.security.KeystorePassphraseProvider
 import com.r2ops.tranche.domain.parser.MessageParserEngine
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -17,7 +19,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         DetectedMessageEntity::class,
         ParserTemplateEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -30,6 +32,14 @@ abstract class TrancheDatabase : RoomDatabase() {
 
     companion object {
         private const val DB_NAME = "tranche_encrypted.db"
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE plans ADD COLUMN includeFeeInInstallments INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
 
         fun create(
             context: Context,
@@ -44,6 +54,7 @@ abstract class TrancheDatabase : RoomDatabase() {
                 DB_NAME
             )
                 .openHelperFactory(factory)
+                .addMigrations(MIGRATION_2_3)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
         }

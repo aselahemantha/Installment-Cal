@@ -6,6 +6,7 @@ import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.model.PlanStatus
+import com.r2ops.tranche.domain.model.PlanWithDetails
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -229,5 +230,184 @@ class AmortizationCalculatorTest {
             startDate = LocalDate.of(2026, 1, 1)
         )
         assertTrue(AmortizationCalculator.generateSchedule(invalidPlan).isEmpty())
+    }
+
+    @Test
+    fun monthlyProjectionTracksPerCardAmountsAndPlanCountsAcrossMonths() {
+        val cardA = CreditCard(
+            id = 1L,
+            nickname = "Sapphire",
+            bank = "Chase",
+            network = CardNetwork.VISA,
+            last4 = "1111",
+            creditLimit = 500_000L,
+            statementDay = 1,
+            dueDay = 15,
+            colorArgb = 0xFF1D4ED8.toInt()
+        )
+        val cardB = CreditCard(
+            id = 2L,
+            nickname = "Amex Gold",
+            bank = "Amex",
+            network = CardNetwork.AMEX,
+            last4 = "2222",
+            creditLimit = 500_000L,
+            statementDay = 5,
+            dueDay = 20,
+            colorArgb = 0xFF0F766E.toInt()
+        )
+
+        val planA1 = InstallmentPlan(
+            id = 10L,
+            cardId = 1L,
+            title = "Headphones",
+            merchant = "Sony",
+            category = "Electronics",
+            principal = 20_000L,
+            monthlyAmount = 10_000L,
+            tenureMonths = 2,
+            interestRate = 0.0,
+            processingFee = 0L,
+            startDate = LocalDate.of(2026, 12, 1),
+            status = PlanStatus.ACTIVE
+        )
+        val planA2 = InstallmentPlan(
+            id = 11L,
+            cardId = 1L,
+            title = "Laptop",
+            merchant = "Apple",
+            category = "Electronics",
+            principal = 100_000L,
+            monthlyAmount = 25_000L,
+            tenureMonths = 4,
+            interestRate = 0.0,
+            processingFee = 0L,
+            startDate = LocalDate.of(2026, 12, 10),
+            status = PlanStatus.ACTIVE
+        )
+        val planB1 = InstallmentPlan(
+            id = 12L,
+            cardId = 2L,
+            title = "Flights",
+            merchant = "Airline",
+            category = "Travel",
+            principal = 45_000L,
+            monthlyAmount = 15_000L,
+            tenureMonths = 3,
+            interestRate = 0.0,
+            processingFee = 0L,
+            startDate = LocalDate.of(2026, 12, 15),
+            status = PlanStatus.ACTIVE
+        )
+
+        val allPlans = listOf(planA1, planA2, planB1)
+        val allInstallments = allPlans.flatMap { AmortizationCalculator.generateSchedule(it) }
+
+        val projection = AmortizationCalculator.buildMonthlyProjection(
+            plans = allPlans,
+            installments = allInstallments,
+            cards = listOf(cardA, cardB),
+            startMonth = YearMonth.of(2026, 12),
+            months = 5
+        )
+
+        // Month 0 (Dec 2026): Card A has 2 plans (35,000), Card B has 1 plan (15,000)
+        assertEquals(50_000L, projection[0].totalCents)
+        assertEquals(35_000L, projection[0].byCardCents[1L])
+        assertEquals(15_000L, projection[0].byCardCents[2L])
+        assertEquals(2, projection[0].byCardPlanCounts[1L])
+        assertEquals(1, projection[0].byCardPlanCounts[2L])
+
+        // Month 1 (Jan 2027): still 2 plans on Card A, 1 on Card B
+        assertEquals(50_000L, projection[1].totalCents)
+        assertEquals(2, projection[1].byCardPlanCounts[1L])
+
+        // Month 2 (Feb 2027): planA1 finished -> Card A drops to 1 plan (25,000), Card B has 1 (15,000)
+        assertEquals(40_000L, projection[2].totalCents)
+        assertEquals(25_000L, projection[2].byCardCents[1L])
+        assertEquals(15_000L, projection[2].byCardCents[2L])
+        assertEquals(1, projection[2].byCardPlanCounts[1L])
+        assertEquals(1, projection[2].byCardPlanCounts[2L])
+
+        // Month 3 (Mar 2027): planB1 finished -> Card A has 1 plan (25,000), Card B has none
+        assertEquals(25_000L, projection[3].totalCents)
+        assertEquals(25_000L, projection[3].byCardCents[1L])
+        assertEquals(null, projection[3].byCardCents[2L])
+        assertEquals(1, projection[3].byCardPlanCounts[1L])
+        assertEquals(null, projection[3].byCardPlanCounts[2L])
+
+        // Month 4 (Apr 2027): all plans finished
+        assertEquals(0L, projection[4].totalCents)
+        assertTrue(projection[4].byCardPlanCounts.isEmpty())
+    }
+
+    @Test
+    fun zeroInterestPlanWithUpfrontProcessingFeeHasZeroEarlySettlementSavings() {
+        val plan = InstallmentPlan(
+            id = 20L,
+            cardId = 1L,
+            title = "Insurance",
+            merchant = "PolicyCo",
+            category = "Insurance",
+            principal = 120_000L,
+            monthlyAmount = 10_000L,
+            tenureMonths = 12,
+            interestRate = 0.0,
+            processingFee = 5_000L,
+            startDate = LocalDate.of(2026, 12, 1),
+            status = PlanStatus.ACTIVE
+        )
+        val schedule = AmortizationCalculator.generateSchedule(plan)
+        val settlement = AmortizationCalculator.calculateEarlySettlement(plan, schedule)
+
+        assertEquals(0L, settlement.estimatedSavingsCents)
+        assertEquals(120_000L, settlement.netSettlementCents)
+    }
+
+    @Test
+    fun capitalizedProcessingFeeSplitsAcrossInstallmentsWithoutDoubleCountingCostOrApr() {
+        val principalCents = 100_000L
+        val feeCents = 5_000L
+        val monthlyCents = AmortizationCalculator.calculateMonthlyAmount(
+            principalCents = principalCents + feeCents,
+            tenureMonths = 12,
+            annualInterestRatePct = 0.0
+        )
+        assertEquals(8_750L, monthlyCents)
+
+        val plan = InstallmentPlan(
+            id = 21L,
+            cardId = 1L,
+            title = "Vehicle Service",
+            merchant = "AutoCare",
+            category = "Automotive",
+            principal = principalCents,
+            monthlyAmount = monthlyCents,
+            tenureMonths = 12,
+            interestRate = 0.0,
+            processingFee = feeCents,
+            includeFeeInInstallments = true,
+            startDate = LocalDate.of(2026, 12, 1),
+            status = PlanStatus.ACTIVE
+        )
+
+        val schedule = AmortizationCalculator.generateSchedule(plan)
+        assertEquals(12, schedule.size)
+        assertEquals(principalCents + feeCents, schedule.sumOf { it.amount })
+
+        val details = PlanWithDetails(plan = plan, card = null, installments = schedule)
+        assertEquals(principalCents + feeCents, details.totalCostCents)
+
+        val apr = AmortizationCalculator.calculateEffectiveAnnualRate(
+            principalCents = principalCents,
+            monthlyAmountCents = monthlyCents,
+            tenureMonths = 12,
+            processingFeeCents = feeCents,
+            includeFeeInInstallments = true
+        )
+        assertTrue("Expected positive reasonable APR for 5% split fee, got $apr", apr in 5.0..15.0)
+
+        val settlement = AmortizationCalculator.calculateEarlySettlement(plan, schedule)
+        assertEquals(0L, settlement.estimatedSavingsCents)
     }
 }

@@ -56,6 +56,7 @@ data class PlanEntity(
     val tenureMonths: Int,
     val interestRate: Double,
     val processingFee: Long,
+    val includeFeeInInstallments: Boolean = false,
     val startDate: LocalDate,
     val status: PlanStatus,
     val notes: String?
@@ -148,6 +149,7 @@ fun PlanEntity.toDomain() = InstallmentPlan(
     tenureMonths = tenureMonths,
     interestRate = interestRate,
     processingFee = processingFee,
+    includeFeeInInstallments = includeFeeInInstallments,
     startDate = startDate,
     status = status,
     notes = notes
@@ -164,6 +166,7 @@ fun InstallmentPlan.toEntity() = PlanEntity(
     tenureMonths = tenureMonths,
     interestRate = interestRate,
     processingFee = processingFee,
+    includeFeeInInstallments = includeFeeInInstallments,
     startDate = startDate,
     status = status,
     notes = notes

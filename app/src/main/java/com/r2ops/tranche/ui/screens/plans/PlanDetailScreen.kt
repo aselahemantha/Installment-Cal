@@ -145,7 +145,8 @@ fun PlanDetailScreen(
                 principalCents = plan.principal,
                 monthlyAmountCents = plan.monthlyAmount,
                 tenureMonths = plan.tenureMonths,
-                processingFeeCents = plan.processingFee
+                processingFeeCents = plan.processingFee,
+                includeFeeInInstallments = plan.includeFeeInInstallments
             )
         }
         val settlementPreview = remember(planWithDetails) {

@@ -302,6 +302,9 @@
     <string name="plan_form_interest_label" formatted="false">Interest Rate (% p.a.)</string>
     <string name="plan_form_zero_percent">0%</string>
     <string name="plan_form_processing_fee_label">Processing Fee</string>
+    <string name="plan_form_include_fee_title">Add processing fee to installments</string>
+    <string name="plan_form_include_fee_subtitle">Split principal + fee across monthly payments instead of paying upfront</string>
+    <string name="plan_form_preview_includes_fee">Includes %1$s processing fee split across %2$d months</string>
     <string name="plan_form_first_deduction_date">FIRST DEDUCTION DATE</string>
     <string name="cd_select_date">Select date</string>
     <string name="plan_form_notes_label">Notes (optional)</string>
@@ -485,7 +488,7 @@
     <string name="insights_delta_up">+%1$s next cycle</string>
     <string name="insights_delta_steady">Steady next cycle</string>
     <string name="insights_stat_interest_fees">INTEREST &amp; FEES</string>
-    <string name="insights_stat_foreclosure_savings">Foreclosure savings</string>
+    <string name="insights_stat_foreclosure_savings">Total financing cost</string>
     <string name="insights_stat_active_cards">ACTIVE CARDS</string>
     <string name="insights_stat_split_plans">%1$d split plans total</string>
     <string name="insights_stat_freedom_date">FREEDOM DATE</string>
@@ -494,6 +497,9 @@
     <string name="insights_projection_title">Commitment Projection</string>
     <string name="insights_projection_subtitle">12-month payoff trajectory</string>
     <string name="insights_card_plans_caption">•••• %1$s · %2$d active plans</string>
+    <string name="insights_card_plans_due_one">•••• %1$s · %2$d plan due</string>
+    <string name="insights_card_plans_due_many">•••• %1$s · %2$d plans due</string>
+    <string name="insights_card_plans_none_due">•••• %1$s · No dues</string>
     <string name="insights_category_title">Spending by Category</string>
     <string name="insights_category_subtitle">Converted into recurring plans</string>
     <string name="insights_range_ytd">YTD</string>
