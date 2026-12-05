@@ -15,8 +15,8 @@ android {
         applicationId = "com.r2ops.tranche"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.5"
+        versionCode = 6
+        versionName = "1.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
