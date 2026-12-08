@@ -619,4 +619,38 @@
     <string name="teach_parser_field_value">%1$s: %2$s</string>
     <string name="teach_parser_error_missing_tokens">Please select both an Amount token and a Card Last 4 token.</string>
     <string name="teach_parser_save_cta">Save Custom Template</string>
+
+    <!-- Home Screen Glance Widget -->
+    <string name="widget_label">Tranche Summary</string>
+    <string name="widget_description">Shows your next installment deduction and this month\'s total at a glance.</string>
+    <string name="widget_next_deduction">NEXT DEDUCTION</string>
+    <string name="widget_this_month">THIS MONTH</string>
+    <string name="widget_this_month_total">This Month\'s Total</string>
+    <string name="widget_empty_title">No upcoming deductions</string>
+    <string name="widget_empty_subtitle">Add an installment plan in Tranche</string>
+    <string name="widget_due_overdue_short">%1$dd overdue</string>
+    <string name="widget_due_today_short">Due today</string>
+    <string name="widget_due_tomorrow_short">In 1 day</string>
+    <string name="widget_due_in_days_short">In %1$d days</string>
+    <string name="widget_card_short">%1$s ••%2$s</string>
+    <string name="widget_inst_progress">%1$d/%2$d</string>
+    <string name="widget_plans_due_one">1 plan due</string>
+    <string name="widget_plans_due_many">%1$d plans due</string>
+    <string name="widget_remaining_short">%1$s left</string>
+    <string name="cd_widget_refresh">Refresh widget</string>
+    <string name="widget_next_up">NEXT UP</string>
+    <string name="widget_month_total_short">%1$s TOTAL</string>
+    <string name="widget_upcoming_deductions">UPCOMING DEDUCTIONS</string>
+    <string name="widget_all_settled">All paid this month</string>
+    <string name="widget_active_plans_count">%1$d active</string>
+    <string name="widget_due_overdue_compact">%1$dd late</string>
+    <string name="widget_due_today_compact">Today</string>
+    <string name="widget_due_in_days_compact">In %1$dd</string>
+    <string name="widget_preview_sample_plan">MacBook Pro 14"</string>
+    <string name="widget_preview_sample_card">Sapphire ••4892</string>
+    <string name="widget_preview_sample_amount">$220.00</string>
+    <string name="widget_preview_sample_month_total">$640.00</string>
+    <string name="widget_preview_sample_left">$360.00 left</string>
+    <string name="widget_preview_sample_meta">4/12 · Dec 12</string>
+    <string name="widget_preview_sample_month">DEC TOTAL</string>
 </resources>

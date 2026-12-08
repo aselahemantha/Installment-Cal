@@ -31,3 +31,14 @@
 # Compile-time annotation referenced by Okio (Lottie transitive dependency)
 -dontwarn javax.annotation.Nullable
 
+# Keep Jetpack Glance widget components instantiated via reflection
+-keep class com.r2ops.tranche.widget.TrancheSummaryWidgetReceiver {
+    public <init>();
+}
+-keep class com.r2ops.tranche.widget.TrancheSummaryWidget {
+    public <init>();
+}
+-keep class com.r2ops.tranche.widget.RefreshWidgetAction {
+    public <init>();
+}
+

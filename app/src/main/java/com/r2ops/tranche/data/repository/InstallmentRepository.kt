@@ -93,7 +93,10 @@ data class BackupTemplate(
     val regex: String
 )
 
-class InstallmentRepository(private val db: TrancheDatabase) {
+class InstallmentRepository(
+    private val db: TrancheDatabase,
+    private val onDataChanged: () -> Unit = {}
+) {
 
     private val cardDao = db.cardDao()
     private val planDao = db.planDao()
@@ -178,25 +181,29 @@ class InstallmentRepository(private val db: TrancheDatabase) {
             statementDay = card.statementDay.coerceIn(1, 31),
             dueDay = card.dueDay.coerceIn(1, 31)
         )
-        return if (safeCard.id == 0L) {
+        val savedId = if (safeCard.id == 0L) {
             cardDao.insert(safeCard.toEntity())
         } else {
             cardDao.update(safeCard.toEntity())
             safeCard.id
         }
+        onDataChanged()
+        return savedId
     }
 
     suspend fun setCardArchived(cardId: Long, archived: Boolean) {
         val existing = cardDao.getById(cardId) ?: return
         cardDao.update(existing.copy(archived = archived))
+        onDataChanged()
     }
 
     suspend fun deleteCard(cardId: Long) {
         cardDao.deleteById(cardId)
+        onDataChanged()
     }
 
     suspend fun savePlanAndGenerateSchedule(plan: InstallmentPlan): Long {
-        return db.withTransaction {
+        val savedPlanId = db.withTransaction {
             val isNew = plan.id == 0L
             val planId = if (isNew) {
                 planDao.insert(plan.toEntity())
@@ -249,9 +256,12 @@ class InstallmentRepository(private val db: TrancheDatabase) {
             }
             planId
         }
+        onDataChanged()
+        return savedPlanId
     }
 
     suspend fun setInstallmentPaid(installmentId: Long, paid: Boolean) {
+        var mutated = false
         db.withTransaction {
             val entity = installmentDao.getById(installmentId) ?: return@withTransaction
             val updated = entity.copy(
@@ -259,6 +269,7 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                 paidDate = if (paid) LocalDate.now() else null
             )
             installmentDao.update(updated)
+            mutated = true
 
             val allForPlan = installmentDao.getByPlanId(entity.planId)
             val allPaid = allForPlan.isNotEmpty() && allForPlan.all { it.status == InstallmentStatus.PAID }
@@ -270,11 +281,14 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                 }
             }
         }
+        if (mutated) onDataChanged()
     }
 
     suspend fun foreclosePlan(planId: Long, settlementAmountCents: Long) {
+        var mutated = false
         db.withTransaction {
             val plan = planDao.getById(planId) ?: return@withTransaction
+            mutated = true
             val currency = cardDao.getById(plan.cardId)?.currency ?: "USD"
             val noteSuffix = "Settled early for ${Formatters.formatMoney(settlementAmountCents, currency)}"
             val updatedNotes = listOfNotNull(plan.notes?.takeIf { it.isNotBlank() }, noteSuffix)
@@ -295,10 +309,12 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                 )
             }
         }
+        if (mutated) onDataChanged()
     }
 
     suspend fun deletePlan(planId: Long) {
         planDao.deleteById(planId)
+        onDataChanged()
     }
 
     suspend fun ingestMessage(
@@ -333,7 +349,7 @@ class InstallmentRepository(private val db: TrancheDatabase) {
             ReviewStatus.PENDING
         }
 
-        return db.withTransaction {
+        val result = db.withTransaction {
             val insertedId = messageDao.insert(
                 DetectedMessage(
                     source = source,
@@ -378,9 +394,14 @@ class InstallmentRepository(private val db: TrancheDatabase) {
 
             messageDao.getById(insertedId)!!.toDomain()
         }
+        if (shouldAutoMatch || match?.isAmountMismatch == true) {
+            onDataChanged()
+        }
+        return result
     }
 
     suspend fun confirmMessage(messageId: Long, matchInstallmentId: Long? = null) {
+        var installmentUpdated = false
         db.withTransaction {
             val msg = messageDao.getById(messageId) ?: return@withTransaction
             messageDao.updateReviewStatus(messageId, ReviewStatus.CONFIRMED)
@@ -393,12 +414,14 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                         matchedMessageId = messageId
                     )
                 )
+                installmentUpdated = true
                 val planInsts = installmentDao.getByPlanId(inst.planId)
                 if (planInsts.all { it.status == InstallmentStatus.PAID }) {
                     planDao.updateStatus(inst.planId, PlanStatus.COMPLETED)
                 }
             }
         }
+        if (installmentUpdated) onDataChanged()
     }
 
     suspend fun ignoreMessage(messageId: Long) {
@@ -610,6 +633,7 @@ class InstallmentRepository(private val db: TrancheDatabase) {
                 installmentDao.insertAll(restoredInsts)
             }
         }
+        onDataChanged()
     }
 
     suspend fun clearAllUserData() {
@@ -619,6 +643,7 @@ class InstallmentRepository(private val db: TrancheDatabase) {
             cardDao.deleteAll()
             messageDao.deleteAll()
         }
+        onDataChanged()
     }
 
     private fun csvEscape(value: String): String {

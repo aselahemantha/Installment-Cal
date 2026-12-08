@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tranche Widget Preview Colors (Espresso Dark) -->
+    <color name="widget_preview_canvas">#FF141210</color>
+    <color name="widget_preview_card">#FF221E1B</color>
+    <color name="widget_preview_accent_card">#FF3B3117</color>
+    <color name="widget_preview_accent">#FFF5C833</color>
+    <color name="widget_preview_ink">#FFF7F2EA</color>
+    <color name="widget_preview_ink_muted">#FFC9BFB3</color>
+    <color name="widget_preview_on_accent">#FF1A1614</color>
+    <color name="widget_preview_track">#FF312B26</color>
+    <color name="widget_preview_card_dot">#FF79AAE4</color>
+</resources>

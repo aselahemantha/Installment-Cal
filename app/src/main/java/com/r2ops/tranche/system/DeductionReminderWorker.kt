@@ -10,6 +10,7 @@ import com.r2ops.tranche.TrancheApplication
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.util.Formatters
+import com.r2ops.tranche.widget.TrancheWidgetUpdater
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.LocalTime
@@ -27,6 +28,7 @@ class DeductionReminderWorker(
         val prefs = container.preferencesRepository.preferencesFlow.first()
 
         if (prefs.quietHoursEnabled && isInQuietHours(LocalTime.now().hour, prefs.quietStartHour, prefs.quietEndHour)) {
+            runCatching { TrancheWidgetUpdater.updateAll(applicationContext) }
             return Result.success()
         }
 
@@ -90,6 +92,7 @@ class DeductionReminderWorker(
             }
         }
 
+        runCatching { TrancheWidgetUpdater.updateAll(applicationContext) }
         return Result.success()
     }
 

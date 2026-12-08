@@ -7,4 +7,15 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Tranche Widget Preview Colors (Warm Light) -->
+    <color name="widget_preview_canvas">#FFF3ECE1</color>
+    <color name="widget_preview_card">#FFFFFEFA</color>
+    <color name="widget_preview_accent_card">#FFF9E498</color>
+    <color name="widget_preview_accent">#FFF5C833</color>
+    <color name="widget_preview_ink">#FF231F1C</color>
+    <color name="widget_preview_ink_muted">#FF5D564E</color>
+    <color name="widget_preview_on_accent">#FF1A1614</color>
+    <color name="widget_preview_track">#FFE7DEC9</color>
+    <color name="widget_preview_card_dot">#FF182238</color>
 </resources>

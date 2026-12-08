@@ -15,7 +15,10 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "tranche_user_prefs")
 
-class UserPreferencesRepository(private val context: Context) {
+class UserPreferencesRepository(
+    private val context: Context,
+    private val onPrefsChanged: () -> Unit = {}
+) {
 
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
@@ -90,6 +93,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setThemeMode(mode: AppThemeMode) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+        onPrefsChanged()
     }
 
     suspend fun setDynamicColorEnabled(enabled: Boolean) {
@@ -98,6 +102,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setDefaultCurrency(currency: String) {
         context.dataStore.edit { it[Keys.DEFAULT_CURRENCY] = currency }
+        onPrefsChanged()
     }
 
     suspend fun setAppAccentArgb(argb: Int?) {
@@ -108,5 +113,6 @@ class UserPreferencesRepository(private val context: Context) {
                 prefs[Keys.APP_ACCENT_ARGB] = argb
             }
         }
+        onPrefsChanged()
     }
 }
