@@ -7,7 +7,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.r2ops.tranche.data.preferences.UserPreferencesRepository
 import com.r2ops.tranche.data.repository.InstallmentRepository
+import com.r2ops.tranche.domain.calculator.BudgetCapEvaluator
+import com.r2ops.tranche.domain.calculator.BudgetCapSeverity
+import com.r2ops.tranche.domain.calculator.BudgetCapStatus
 import com.r2ops.tranche.domain.model.CardBreakdownItem
+import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.domain.model.DetectedMessage
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.InstallmentStatus
@@ -44,6 +48,9 @@ data class DashboardUiState(
     val activeCardCount: Int = 0,
     val cardBreakdowns: List<CardBreakdownItem> = emptyList(),
     val upcomingDeductions: List<UpcomingDeductionItem> = emptyList(),
+    val overallBudgetStatus: BudgetCapStatus? = null,
+    val cardBudgetStatuses: Map<Long, BudgetCapStatus> = emptyMap(),
+    val overCapCards: List<Pair<CreditCard, BudgetCapStatus>> = emptyList(),
     val isLoading: Boolean = true
 )
 
@@ -109,6 +116,26 @@ class DashboardViewModel(
             else -> "Good evening"
         }
 
+        val overallBudgetStatus = BudgetCapEvaluator.evaluateCap(
+            currentCents = monthlyTotal,
+            additionalCents = 0L,
+            capCents = prefs.monthlyBudgetCapCents
+        )
+        val cardBudgetStatuses = activeCards.mapNotNull { card ->
+            val cardMonthly = plansByCard[card.id].orEmpty().sumOf { it.plan.monthlyAmount }
+            val status = BudgetCapEvaluator.evaluateCap(
+                currentCents = cardMonthly,
+                additionalCents = 0L,
+                capCents = card.monthlyBudgetCap,
+                label = card.nickname
+            ) ?: return@mapNotNull null
+            card.id to status
+        }.toMap()
+        val overCapCards = activeCards.mapNotNull { card ->
+            val status = cardBudgetStatuses[card.id] ?: return@mapNotNull null
+            if (status.severity == BudgetCapSeverity.NONE) null else (card to status)
+        }
+
         DashboardUiState(
             greetingLabel = greeting,
             userName = prefs.userName,
@@ -123,6 +150,9 @@ class DashboardViewModel(
             activeCardCount = activeCards.size,
             cardBreakdowns = breakdowns,
             upcomingDeductions = upcomingList,
+            overallBudgetStatus = overallBudgetStatus,
+            cardBudgetStatuses = cardBudgetStatuses,
+            overCapCards = overCapCards,
             isLoading = false
         )
     }.stateIn(

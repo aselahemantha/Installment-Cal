@@ -15,7 +15,8 @@ data class CreditCard(
     val statementDay: Int,
     val dueDay: Int,
     val colorArgb: Int,
-    val archived: Boolean = false
+    val archived: Boolean = false,
+    val monthlyBudgetCap: Long? = null
 )
 
 data class InstallmentPlan(
@@ -181,5 +182,6 @@ data class UserPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val dynamicColorEnabled: Boolean = false,
     val defaultCurrency: String = "USD",
-    val appAccentArgb: Int? = null
+    val appAccentArgb: Int? = null,
+    val monthlyBudgetCapCents: Long? = null
 )

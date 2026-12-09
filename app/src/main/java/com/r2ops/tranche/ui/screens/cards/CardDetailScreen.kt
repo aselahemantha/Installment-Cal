@@ -3,6 +3,8 @@ package com.r2ops.tranche.ui.screens.cards
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +22,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Contactless
@@ -35,6 +40,8 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +50,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,10 +63,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.r2ops.tranche.R
+import com.r2ops.tranche.domain.calculator.BudgetCapEvaluator
+import com.r2ops.tranche.domain.calculator.BudgetCapSeverity
+import com.r2ops.tranche.domain.calculator.StatementCycleCalculator
+import com.r2ops.tranche.domain.calculator.StatementReconciliationSummary
 import com.r2ops.tranche.domain.model.CardWithSummary
 import com.r2ops.tranche.domain.model.DetectedMessage
 import com.r2ops.tranche.domain.model.InstallmentStatus
@@ -91,10 +107,13 @@ fun CardDetailScreen(
     onToggleArchive: (Long, Boolean) -> Unit,
     onAddPlanForCard: (Long) -> Unit,
     onOpenPlanDetail: (Long) -> Unit,
+    onToggleInstallmentPaid: (Long, Boolean) -> Unit,
+    onMarkStatementPaid: (List<Long>) -> Unit,
     onOpenSettings: () -> Unit,
     isLoading: Boolean = false
 ) {
     val pulseColors = PulseTheme.colors
+    var cycleOffset by remember(summary?.card?.id) { mutableIntStateOf(0) }
 
     Scaffold(
         containerColor = pulseColors.canvas,
@@ -270,8 +289,16 @@ fun CardDetailScreen(
                         }
 
                         // Status Pills
+                        val cardCapStatus = BudgetCapEvaluator.evaluateCap(
+                            currentCents = summary.monthlyCommitmentCents,
+                            additionalCents = 0L,
+                            capCents = card.monthlyBudgetCap,
+                            label = card.nickname
+                        )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             StatusPillBadge(
@@ -291,6 +318,22 @@ fun CardDetailScreen(
                                 text = stringResource(R.string.cards_due_ordinal, Formatters.formatOrdinal(card.dueDay)),
                                 tone = BadgeTone.UPCOMING
                             )
+                            if (cardCapStatus != null && cardCapStatus.severity != BudgetCapSeverity.NONE) {
+                                StatusPillBadge(
+                                    text = stringResource(
+                                        if (cardCapStatus.severity == BudgetCapSeverity.EXCEEDED) {
+                                            R.string.card_detail_over_cap_badge
+                                        } else {
+                                            R.string.card_detail_near_cap_badge
+                                        }
+                                    ),
+                                    tone = if (cardCapStatus.severity == BudgetCapSeverity.EXCEEDED) {
+                                        BadgeTone.ERROR
+                                    } else {
+                                        BadgeTone.PENDING
+                                    }
+                                )
+                            }
                         }
 
                         // Installment Allocation Bar
@@ -354,6 +397,27 @@ fun CardDetailScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+
+            // Statement Reconciliation Checklist
+            item {
+                val allCardPlans = summary.activePlans + summary.completedPlans
+                val reconciliation = remember(card, allCardPlans, cycleOffset) {
+                    StatementCycleCalculator.buildChecklist(
+                        card = card,
+                        plans = allCardPlans,
+                        cycleOffset = cycleOffset
+                    )
+                }
+                StatementReconciliationCard(
+                    currencyCode = card.currency,
+                    reconciliation = reconciliation,
+                    onPreviousCycle = { cycleOffset -= 1 },
+                    onNextCycle = { cycleOffset += 1 },
+                    onToggleInstallmentPaid = onToggleInstallmentPaid,
+                    onOpenPlanDetail = onOpenPlanDetail,
+                    onMarkStatementPaid = onMarkStatementPaid
+                )
             }
 
             // Active & Completed Plans on This Card
@@ -478,6 +542,15 @@ fun CardDetailScreen(
                                 Icons.Rounded.CreditScore,
                                 stringResource(R.string.card_detail_spec_limit),
                                 card.creditLimit?.let { Formatters.formatMoney(it, card.currency) } ?: stringResource(R.string.label_not_set)
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                color = pulseColors.outlineInk.copy(alpha = 0.35f)
+                            )
+                            SpecRow(
+                                Icons.Rounded.Calculate,
+                                stringResource(R.string.card_detail_spec_monthly_cap),
+                                card.monthlyBudgetCap?.let { Formatters.formatMoney(it, card.currency) } ?: stringResource(R.string.label_not_set)
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 8.dp),
@@ -913,5 +986,287 @@ private fun SpecRow(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
+}
+
+@Composable
+private fun StatementReconciliationCard(
+    currencyCode: String,
+    reconciliation: StatementReconciliationSummary,
+    onPreviousCycle: () -> Unit,
+    onNextCycle: () -> Unit,
+    onToggleInstallmentPaid: (Long, Boolean) -> Unit,
+    onOpenPlanDetail: (Long) -> Unit,
+    onMarkStatementPaid: (List<Long>) -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    val cycleRangeText = stringResource(
+        R.string.card_detail_reconcile_cycle_range,
+        Formatters.formatShortDate(reconciliation.cycle.startDate),
+        Formatters.formatShortDate(reconciliation.cycle.endDate)
+    )
+    val dueText = stringResource(
+        R.string.card_detail_reconcile_due,
+        Formatters.formatShortDate(reconciliation.cycle.paymentDueDate)
+    )
+
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 18.dp,
+        shadowOffset = 3.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    TactileIconSquare(
+                        containerColor = pulseColors.yellowSoft,
+                        size = 36.dp,
+                        cornerRadius = 10.dp,
+                        shadowOffset = 2.dp
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                            contentDescription = null,
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.card_detail_reconcile_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "$cycleRangeText · $dueText",
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onPreviousCycle,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = stringResource(R.string.cd_prev_cycle),
+                            tint = pulseColors.borderInk
+                        )
+                    }
+                    IconButton(
+                        onClick = onNextCycle,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.cd_next_cycle),
+                            tint = pulseColors.borderInk
+                        )
+                    }
+                }
+            }
+
+            if (reconciliation.items.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = pulseColors.canvas,
+                    border = BorderStroke(1.dp, pulseColors.outlineInk.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.card_detail_reconcile_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = Formatters.formatMoney(reconciliation.totalStatementCents, currencyCode),
+                        style = MaterialTheme.typography.titleLarge.monoTabular(),
+                        fontWeight = FontWeight.Bold
+                    )
+                    StatusPillBadge(
+                        text = if (reconciliation.isFullyReconciled) {
+                            stringResource(R.string.card_detail_reconcile_all_paid)
+                        } else {
+                            stringResource(
+                                R.string.card_detail_reconcile_progress,
+                                reconciliation.paidCount,
+                                reconciliation.items.size
+                            )
+                        },
+                        tone = if (reconciliation.isFullyReconciled) BadgeTone.SUCCESS else BadgeTone.PRIMARY_SOFT
+                    )
+                }
+
+                AnimatedPulseProgressBar(
+                    progress = reconciliation.progressFraction,
+                    color = pulseColors.sage,
+                    trackColor = pulseColors.puttyWell,
+                    height = 10.dp
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    reconciliation.items.forEach { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (item.isPaid) pulseColors.sageSoft.copy(alpha = 0.45f) else pulseColors.canvas
+                                )
+                                .border(
+                                    1.dp,
+                                    pulseColors.outlineInk.copy(alpha = 0.55f),
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable { onToggleInstallmentPaid(item.installmentId, !item.isPaid) }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Checkbox(
+                                checked = item.isPaid,
+                                onCheckedChange = { checked ->
+                                    onToggleInstallmentPaid(item.installmentId, checked)
+                                },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = pulseColors.borderInk,
+                                    uncheckedColor = pulseColors.outlineInk,
+                                    checkmarkColor = pulseColors.cardSurface
+                                ),
+                                modifier = Modifier.size(22.dp)
+                            )
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { onOpenPlanDetail(item.planId) }
+                            ) {
+                                Text(
+                                    text = item.planTitle,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textDecoration = if (item.isPaid) TextDecoration.LineThrough else TextDecoration.None,
+                                    color = if (item.isPaid) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.card_detail_reconcile_inst_meta,
+                                        item.installmentNumber,
+                                        item.totalInstallments,
+                                        Formatters.formatShortDate(item.dueDate)
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Text(
+                                text = Formatters.formatMoney(item.amountCents, currencyCode),
+                                style = MaterialTheme.typography.labelLarge.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                textDecoration = if (item.isPaid) TextDecoration.LineThrough else TextDecoration.None,
+                                color = if (item.isPaid) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        }
+                    }
+                }
+
+                if (reconciliation.unpaidCount > 0) {
+                    val unpaidIds = reconciliation.items.filter { !it.isPaid }.map { it.installmentId }
+                    TactileButton(
+                        onClick = { onMarkStatementPaid(unpaidIds) },
+                        containerColor = pulseColors.yellow,
+                        contentColor = pulseColors.onFabContainer,
+                        cornerRadius = 12.dp,
+                        shadowOffset = 2.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = if (reconciliation.unpaidCount == 1) {
+                                stringResource(
+                                    R.string.card_detail_reconcile_mark_one,
+                                    Formatters.formatMoney(reconciliation.unpaidCents, currencyCode)
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.card_detail_reconcile_mark_many,
+                                    reconciliation.unpaidCount,
+                                    Formatters.formatMoney(reconciliation.unpaidCents, currencyCode)
+                                )
+                            },
+                            style = MaterialTheme.typography.labelLarge.monoTabular(),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else if (reconciliation.isFullyReconciled) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = pulseColors.sageSoft,
+                        border = BorderStroke(1.dp, pulseColors.outlineInk),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = pulseColors.borderInk,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.card_detail_reconcile_settled_banner),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

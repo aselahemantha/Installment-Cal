@@ -86,6 +86,22 @@ class CardsViewModel(
         }
     }
 
+    fun toggleInstallmentPaid(installmentId: Long, paid: Boolean) {
+        viewModelScope.launch {
+            repository.setInstallmentPaid(installmentId, paid)
+        }
+    }
+
+    fun markStatementPaid(installmentIds: List<Long>, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val distinctIds = installmentIds.distinct()
+            if (distinctIds.isNotEmpty()) {
+                repository.markInstallmentsPaid(distinctIds)
+                onDone(distinctIds.size)
+            }
+        }
+    }
+
     companion object {
         fun factory(
             repository: InstallmentRepository,

@@ -22,10 +22,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Favorite
@@ -66,9 +68,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToLong
 import com.airbnb.lottie.LottieProperty
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -80,6 +84,7 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.AppThemeMode
 import com.r2ops.tranche.domain.model.UserPreferences
+import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileColorPickerDialog
@@ -104,6 +109,7 @@ fun SettingsScreen(
     onOpenMessageDisclosure: () -> Unit,
     onUpdateThemeMode: (AppThemeMode) -> Unit,
     onUpdateAppAccent: (Int?) -> Unit,
+    onUpdateMonthlyBudgetCap: (Long?) -> Unit,
     onUpdateCurrency: (String) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onExportCsv: () -> Unit,
@@ -114,6 +120,7 @@ fun SettingsScreen(
 ) {
     val pulseColors = PulseTheme.colors
     var showNameDialog by remember { mutableStateOf(false) }
+    var showBudgetCapDialog by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
     var showAccentPickerDialog by remember { mutableStateOf(false) }
 
@@ -139,6 +146,24 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_display_name),
                         subtitle = prefs.userName.ifBlank { stringResource(R.string.settings_display_name_empty) },
                         onClick = { showNameDialog = true }
+                    )
+                }
+            }
+
+            // Budget & Safe-Spend Cap
+            item(key = "budget") {
+                SettingsGroup(title = stringResource(R.string.settings_section_budget)) {
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Calculate,
+                        iconBg = pulseColors.sageSoft,
+                        title = stringResource(R.string.settings_monthly_cap_title),
+                        subtitle = prefs.monthlyBudgetCapCents?.let { cap ->
+                            stringResource(
+                                R.string.settings_monthly_cap_value,
+                                Formatters.formatMoney(cap, prefs.defaultCurrency, showCents = false)
+                            )
+                        } ?: stringResource(R.string.settings_monthly_cap_empty),
+                        onClick = { showBudgetCapDialog = true }
                     )
                 }
             }
@@ -569,6 +594,69 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showNameDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    if (showBudgetCapDialog) {
+        var capInput by remember(prefs.monthlyBudgetCapCents) {
+            mutableStateOf(
+                prefs.monthlyBudgetCapCents?.let { (it / 100L).toString() }.orEmpty()
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { showBudgetCapDialog = false },
+            containerColor = pulseColors.cardSurface,
+            title = { Text(stringResource(R.string.settings_monthly_cap_dialog_title), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_monthly_cap_dialog_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = capInput,
+                        onValueChange = { capInput = it },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        label = {
+                            Text(stringResource(R.string.settings_monthly_cap_field_label, prefs.defaultCurrency))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (prefs.monthlyBudgetCapCents != null) {
+                        TextButton(
+                            onClick = {
+                                onUpdateMonthlyBudgetCap(null)
+                                showBudgetCapDialog = false
+                            },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_clear_cap),
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val capCents = capInput.toDoubleOrNull()
+                        ?.takeIf { it > 0.0 }
+                        ?.let { (it * 100.0).roundToLong() }
+                    onUpdateMonthlyBudgetCap(capCents)
+                    showBudgetCapDialog = false
+                }) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBudgetCapDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }

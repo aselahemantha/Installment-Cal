@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.r2ops.tranche.R
+import com.r2ops.tranche.domain.calculator.BudgetCapSeverity
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -80,6 +82,7 @@ fun DashboardScreen(
     onAddCard: () -> Unit,
     onAddPlan: () -> Unit,
     onOpenAffordabilitySimulator: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenPlansTab: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -483,9 +486,15 @@ fun DashboardScreen(
                 DashboardStatTile(
                     label = stringResource(R.string.dashboard_stat_monthly),
                     value = Formatters.formatMoney(state.monthlyCommitmentCents, state.currencyCode, showCents = false),
-                    caption = stringResource(R.string.dashboard_stat_commitment),
+                    caption = state.overallBudgetStatus?.let { capStatus ->
+                        stringResource(R.string.budget_tile_percent_cap, capStatus.utilizationPercent)
+                    } ?: stringResource(R.string.dashboard_stat_commitment),
                     icon = Icons.Rounded.CalendarToday,
-                    badgeColor = pulseColors.yellow,
+                    badgeColor = when (state.overallBudgetStatus?.severity) {
+                        BudgetCapSeverity.EXCEEDED -> pulseColors.coral
+                        BudgetCapSeverity.APPROACHING -> pulseColors.peach
+                        else -> pulseColors.yellow
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 DashboardStatTile(
@@ -504,6 +513,121 @@ fun DashboardScreen(
                     badgeColor = pulseColors.sage,
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        val overallCap = state.overallBudgetStatus
+        val hasBudgetWarning = (overallCap != null && overallCap.severity != BudgetCapSeverity.NONE) ||
+            state.overCapCards.isNotEmpty()
+        if (!state.isLoading && hasBudgetWarning) {
+            item(key = "budget_cap_alert") {
+                val anyExceeded = overallCap?.severity == BudgetCapSeverity.EXCEEDED ||
+                    state.overCapCards.any { it.second.severity == BudgetCapSeverity.EXCEEDED }
+                TactileCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
+                    containerColor = if (anyExceeded) pulseColors.coralSoft else pulseColors.peachSoft,
+                    cornerRadius = 18.dp,
+                    shadowOffset = 3.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                TactileIconSquare(
+                                    containerColor = if (anyExceeded) pulseColors.coral else pulseColors.peach,
+                                    size = 34.dp,
+                                    cornerRadius = 9.dp,
+                                    shadowOffset = 2.dp
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Warning,
+                                        contentDescription = null,
+                                        tint = pulseColors.inkOnAccent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(
+                                        if (anyExceeded) R.string.budget_alert_over_title else R.string.budget_alert_near_title
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = pulseColors.borderInk
+                                )
+                            }
+                            TactileButton(
+                                onClick = onOpenSettings,
+                                containerColor = pulseColors.cardSurface,
+                                contentColor = pulseColors.borderInk,
+                                borderWidth = 1.dp,
+                                shadowOffset = 1.dp,
+                                cornerRadius = 10.dp,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.budget_alert_adjust_cap),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (overallCap != null && overallCap.severity != BudgetCapSeverity.NONE) {
+                            Text(
+                                text = if (overallCap.severity == BudgetCapSeverity.EXCEEDED) {
+                                    stringResource(
+                                        R.string.budget_alert_overall_over,
+                                        Formatters.formatMoney(overallCap.projectedCents, state.currencyCode, showCents = false),
+                                        Formatters.formatMoney(overallCap.capCents, state.currencyCode, showCents = false),
+                                        Formatters.formatMoney(overallCap.overByCents, state.currencyCode, showCents = false)
+                                    )
+                                } else {
+                                    stringResource(
+                                        R.string.budget_alert_overall_near,
+                                        Formatters.formatMoney(overallCap.projectedCents, state.currencyCode, showCents = false),
+                                        Formatters.formatMoney(overallCap.capCents, state.currencyCode, showCents = false),
+                                        overallCap.utilizationPercent
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall.monoTabular(),
+                                fontWeight = FontWeight.SemiBold,
+                                color = pulseColors.borderInk
+                            )
+                            AnimatedPulseProgressBar(
+                                progress = overallCap.utilizationFraction,
+                                color = if (overallCap.severity == BudgetCapSeverity.EXCEEDED) pulseColors.coral else pulseColors.peach,
+                                trackColor = pulseColors.cardSurface,
+                                height = 10.dp
+                            )
+                        }
+
+                        state.overCapCards.forEach { (card, status) ->
+                            Text(
+                                text = stringResource(
+                                    R.string.budget_alert_card_over,
+                                    card.nickname,
+                                    card.last4,
+                                    Formatters.formatMoney(status.projectedCents, card.currency, showCents = false),
+                                    Formatters.formatMoney(status.capCents, card.currency, showCents = false)
+                                ),
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                color = pulseColors.borderInk
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -659,8 +783,21 @@ fun DashboardScreen(
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
+                                        val cardCapSeverity = state.cardBudgetStatuses[item.card.id]?.severity
+                                        if (cardCapSeverity == BudgetCapSeverity.EXCEEDED) {
+                                            StatusPillBadge(
+                                                text = stringResource(R.string.card_detail_over_cap_badge),
+                                                tone = BadgeTone.ERROR
+                                            )
+                                        } else if (cardCapSeverity == BudgetCapSeverity.APPROACHING) {
+                                            StatusPillBadge(
+                                                text = stringResource(R.string.card_detail_near_cap_badge),
+                                                tone = BadgeTone.PENDING
+                                            )
+                                        }
                                     }
 
                                     Row(

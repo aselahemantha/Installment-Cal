@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
@@ -52,12 +53,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.calculator.AmortizationCalculator
+import com.r2ops.tranche.domain.calculator.BudgetCapEvaluator
+import com.r2ops.tranche.domain.calculator.BudgetCapSeverity
 import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.PlanCategory
 import com.r2ops.tranche.domain.model.PlanStatus
+import com.r2ops.tranche.domain.model.PlanWithDetails
 import com.r2ops.tranche.domain.util.Formatters
+import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseStackTopBar
+import com.r2ops.tranche.ui.components.StatusPillBadge
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.theme.PulseTheme
@@ -82,6 +88,8 @@ fun AddEditPlanScreen(
     prefillInterestRateText: String? = null,
     prefillProcessingFeeCents: Long = 0L,
     prefillIncludeFeeInInstallments: Boolean = false,
+    existingPlans: List<PlanWithDetails> = emptyList(),
+    overallMonthlyCapCents: Long? = null,
     onBack: () -> Unit,
     onAddCardFirst: () -> Unit,
     onSavePlan: (InstallmentPlan) -> Unit
@@ -623,6 +631,99 @@ fun AddEditPlanScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            val budgetCheck = remember(existingPlans, existingPlan?.id, selectedCard, effectiveMonthlyCents, overallMonthlyCapCents) {
+                BudgetCapEvaluator.evaluatePlanImpact(
+                    existingPlans = existingPlans,
+                    editingPlanId = existingPlan?.id,
+                    targetCard = selectedCard,
+                    newMonthlyCents = effectiveMonthlyCents,
+                    overallCapCents = overallMonthlyCapCents
+                )
+            }
+            if (effectiveMonthlyCents > 0L && budgetCheck.hasWarning) {
+                TactileCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = if (budgetCheck.isExceeded) pulseColors.coralSoft else pulseColors.peachSoft,
+                    cornerRadius = 16.dp,
+                    shadowOffset = 3.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Warning,
+                                contentDescription = null,
+                                tint = pulseColors.borderInk,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            StatusPillBadge(
+                                text = stringResource(
+                                    if (budgetCheck.isExceeded) {
+                                        R.string.plan_form_cap_warning_over_title
+                                    } else {
+                                        R.string.plan_form_cap_warning_near_title
+                                    }
+                                ),
+                                tone = if (budgetCheck.isExceeded) BadgeTone.ERROR else BadgeTone.PENDING
+                            )
+                        }
+
+                        budgetCheck.overallStatus?.takeIf { it.severity != BudgetCapSeverity.NONE }?.let { overall ->
+                            Text(
+                                text = if (overall.severity == BudgetCapSeverity.EXCEEDED) {
+                                    stringResource(
+                                        R.string.plan_form_cap_warning_overall_over,
+                                        Formatters.formatMoney(overall.projectedCents, currency),
+                                        Formatters.formatMoney(overall.overByCents, currency),
+                                        Formatters.formatMoney(overall.capCents, currency)
+                                    )
+                                } else {
+                                    stringResource(
+                                        R.string.plan_form_cap_warning_overall_near,
+                                        Formatters.formatMoney(overall.projectedCents, currency),
+                                        overall.utilizationPercent,
+                                        Formatters.formatMoney(overall.capCents, currency)
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = pulseColors.borderInk
+                            )
+                        }
+
+                        budgetCheck.cardStatus?.takeIf { it.severity != BudgetCapSeverity.NONE }?.let { cardCap ->
+                            Text(
+                                text = if (cardCap.severity == BudgetCapSeverity.EXCEEDED) {
+                                    stringResource(
+                                        R.string.plan_form_cap_warning_card_over,
+                                        cardCap.label,
+                                        Formatters.formatMoney(cardCap.projectedCents, currency),
+                                        Formatters.formatMoney(cardCap.overByCents, currency),
+                                        Formatters.formatMoney(cardCap.capCents, currency)
+                                    )
+                                } else {
+                                    stringResource(
+                                        R.string.plan_form_cap_warning_card_near,
+                                        cardCap.label,
+                                        Formatters.formatMoney(cardCap.projectedCents, currency),
+                                        cardCap.utilizationPercent,
+                                        Formatters.formatMoney(cardCap.capCents, currency)
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = pulseColors.borderInk
+                            )
+                        }
+                    }
                 }
             }
 

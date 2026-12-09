@@ -703,4 +703,47 @@
     <string name="simulator_freedom_new_note">Starts a new %1$d-month payoff horizon through %2$s.</string>
     <string name="simulator_cta_create_plan">Create This Plan</string>
     <string name="simulator_cta_add_card">Add a Card to Save Plan</string>
+
+    <!-- Monthly Budget / Safe-Spend Cap -->
+    <string name="settings_section_budget">Budget &amp; Safe-Spend</string>
+    <string name="settings_monthly_cap_title">Monthly EMI Safe-Spend Cap</string>
+    <string name="settings_monthly_cap_value">%1$s / mo safe-spend ceiling</string>
+    <string name="settings_monthly_cap_empty">Not set — tap to add an overall monthly limit</string>
+    <string name="settings_monthly_cap_dialog_title">Monthly EMI Safe-Spend Cap</string>
+    <string name="settings_monthly_cap_dialog_desc">Get an alert on Dashboard and Add Plan whenever your active monthly installments approach or cross this ceiling.</string>
+    <string name="settings_monthly_cap_field_label">Monthly EMI cap (%1$s)</string>
+    <string name="action_clear_cap">Clear Cap</string>
+    <string name="card_form_monthly_cap_label">Monthly EMI Cap (optional)</string>
+    <string name="card_form_monthly_cap_placeholder">e.g. 500</string>
+    <string name="card_detail_spec_monthly_cap">Monthly EMI Cap</string>
+    <string name="card_detail_over_cap_badge">Over cap</string>
+    <string name="card_detail_near_cap_badge">Near cap</string>
+    <string name="budget_alert_over_title">Over Monthly Safe-Spend Cap</string>
+    <string name="budget_alert_near_title">Near Monthly Safe-Spend Cap</string>
+    <string name="budget_alert_overall_over">%1$s / %2$s cap (+%3$s over)</string>
+    <string name="budget_alert_overall_near">%1$s / %2$s cap (%3$d%% used)</string>
+    <string name="budget_alert_card_over">%1$s ••%2$s: %3$s / %4$s cap</string>
+    <string name="budget_alert_adjust_cap">Adjust Cap</string>
+    <string name="budget_tile_percent_cap">%1$d%% of cap</string>
+    <string name="plan_form_cap_warning_over_title">Exceeds Monthly Safe-Spend Cap</string>
+    <string name="plan_form_cap_warning_near_title">Approaching Monthly Safe-Spend Cap</string>
+    <string name="plan_form_cap_warning_overall_over">Overall monthly EMIs will reach %1$s (%2$s over your %3$s cap).</string>
+    <string name="plan_form_cap_warning_overall_near">Overall monthly EMIs will reach %1$s (%2$d%% of your %3$s cap).</string>
+    <string name="plan_form_cap_warning_card_over">%1$s monthly EMIs will reach %2$s (%3$s over its %4$s cap).</string>
+    <string name="plan_form_cap_warning_card_near">%1$s monthly EMIs will reach %2$s (%3$d%% of its %4$s cap).</string>
+
+    <!-- Per-Card Statement Reconciliation Checklist -->
+    <string name="card_detail_reconcile_title">Statement Reconciliation</string>
+    <string name="card_detail_reconcile_cycle_range">%1$s – %2$s</string>
+    <string name="card_detail_reconcile_due">Payment due %1$s</string>
+    <string name="card_detail_reconcile_progress">%1$d/%2$d paid</string>
+    <string name="card_detail_reconcile_all_paid">All paid</string>
+    <string name="card_detail_reconcile_empty">No installments scheduled in this billing cycle.</string>
+    <string name="card_detail_reconcile_inst_meta">Inst. %1$d/%2$d · %3$s</string>
+    <string name="card_detail_reconcile_mark_one">Mark Statement Paid (1 EMI · %1$s)</string>
+    <string name="card_detail_reconcile_mark_many">Mark Statement Paid (%1$d EMIs · %2$s)</string>
+    <string name="card_detail_reconcile_settled_banner">Statement reconciled — all EMIs paid</string>
+    <string name="cd_prev_cycle">Previous billing cycle</string>
+    <string name="cd_next_cycle">Next billing cycle</string>
+    <string name="snackbar_statement_marked_paid">Marked %1$d installment(s) paid for %2$s</string>
 </resources>

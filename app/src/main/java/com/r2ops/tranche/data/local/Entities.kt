@@ -30,7 +30,8 @@ data class CardEntity(
     val statementDay: Int,
     val dueDay: Int,
     val colorArgb: Int,
-    val archived: Boolean = false
+    val archived: Boolean = false,
+    val monthlyBudgetCap: Long? = null
 )
 
 @Entity(
@@ -121,7 +122,8 @@ fun CardEntity.toDomain() = CreditCard(
     statementDay = statementDay,
     dueDay = dueDay,
     colorArgb = colorArgb,
-    archived = archived
+    archived = archived,
+    monthlyBudgetCap = monthlyBudgetCap
 )
 
 fun CreditCard.toEntity() = CardEntity(
@@ -135,7 +137,8 @@ fun CreditCard.toEntity() = CardEntity(
     statementDay = statementDay,
     dueDay = dueDay,
     colorArgb = colorArgb,
-    archived = archived
+    archived = archived,
+    monthlyBudgetCap = monthlyBudgetCap
 )
 
 fun PlanEntity.toDomain() = InstallmentPlan(

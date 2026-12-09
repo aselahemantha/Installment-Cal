@@ -87,6 +87,11 @@ fun AddEditCardScreen(
             existingCard?.creditLimit?.let { String.format(Locale.US, "%.0f", it / 100.0) }.orEmpty()
         )
     }
+    var monthlyCapText by remember(existingCard) {
+        mutableStateOf(
+            existingCard?.monthlyBudgetCap?.let { String.format(Locale.US, "%.0f", it / 100.0) }.orEmpty()
+        )
+    }
     var statementDayText by remember(existingCard) {
         mutableStateOf(existingCard?.statementDay?.toString() ?: "5")
     }
@@ -377,6 +382,18 @@ fun AddEditCardScreen(
                 }
             }
 
+            OutlinedTextField(
+                value = monthlyCapText,
+                onValueChange = { monthlyCapText = it },
+                label = { Text(stringResource(R.string.card_form_monthly_cap_label)) },
+                placeholder = { Text(stringResource(R.string.card_form_monthly_cap_placeholder)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -432,6 +449,9 @@ fun AddEditCardScreen(
                         due == null || due !in 1..31 -> validationErrorRes = R.string.card_form_error_due_day
                         else -> {
                             val limitCents = limitText.toDoubleOrNull()?.let { (it * 100.0).roundToLong() }
+                            val monthlyCapCents = monthlyCapText.toDoubleOrNull()
+                                ?.takeIf { it > 0.0 }
+                                ?.let { (it * 100.0).roundToLong() }
                             onSaveCard(
                                 CreditCard(
                                     id = existingCard?.id ?: 0L,
@@ -444,7 +464,8 @@ fun AddEditCardScreen(
                                     statementDay = stmt,
                                     dueDay = due,
                                     colorArgb = colorArgb,
-                                    archived = existingCard?.archived ?: false
+                                    archived = existingCard?.archived ?: false,
+                                    monthlyBudgetCap = monthlyCapCents
                                 )
                             )
                         }

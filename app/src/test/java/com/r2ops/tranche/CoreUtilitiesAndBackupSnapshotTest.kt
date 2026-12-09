@@ -22,6 +22,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -193,5 +194,26 @@ class CoreUtilitiesAndBackupSnapshotTest {
         val darkWithNavy = DarkPulseColors.withAppAccent(deepNavy, darkTheme = true)
         assertEquals(Color(deepNavy), darkWithNavy.yellow)
         assertEquals(Color(0xFFFFFEFA), darkWithNavy.onFabContainer)
+    }
+
+    @Test
+    fun legacyBackupCardJsonWithoutMonthlyCapDeserializesCleanly() {
+        val legacyJson = """
+            {
+              "id": 1,
+              "nickname": "Classic",
+              "bank": "Chase",
+              "network": "VISA",
+              "last4": "4092",
+              "creditLimit": 1500000,
+              "currency": "USD",
+              "statementDay": 5,
+              "dueDay": 12,
+              "colorArgb": -15195592,
+              "archived": false
+            }
+        """.trimIndent()
+        val parsed = json.decodeFromString<BackupCard>(legacyJson)
+        assertNull(parsed.monthlyBudgetCap)
     }
 }

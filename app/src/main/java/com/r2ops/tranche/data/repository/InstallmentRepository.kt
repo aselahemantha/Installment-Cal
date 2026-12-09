@@ -53,7 +53,8 @@ data class BackupCard(
     val statementDay: Int,
     val dueDay: Int,
     val colorArgb: Int,
-    val archived: Boolean
+    val archived: Boolean,
+    val monthlyBudgetCap: Long? = null
 )
 
 @Serializable
@@ -284,6 +285,37 @@ class InstallmentRepository(
         if (mutated) onDataChanged()
     }
 
+    suspend fun markInstallmentsPaid(installmentIds: List<Long>) {
+        if (installmentIds.isEmpty()) return
+        var mutated = false
+        db.withTransaction {
+            val touchedPlanIds = mutableSetOf<Long>()
+            val today = LocalDate.now()
+            installmentIds.distinct().forEach { instId ->
+                val entity = installmentDao.getById(instId) ?: return@forEach
+                if (entity.status != InstallmentStatus.PAID) {
+                    installmentDao.update(
+                        entity.copy(
+                            status = InstallmentStatus.PAID,
+                            paidDate = today
+                        )
+                    )
+                    touchedPlanIds.add(entity.planId)
+                    mutated = true
+                }
+            }
+            touchedPlanIds.forEach { planId ->
+                val allForPlan = installmentDao.getByPlanId(planId)
+                val allPaid = allForPlan.isNotEmpty() && allForPlan.all { it.status == InstallmentStatus.PAID }
+                val plan = planDao.getById(planId)
+                if (allPaid && plan != null && plan.status != PlanStatus.FORECLOSED && plan.status != PlanStatus.COMPLETED) {
+                    planDao.updateStatus(plan.id, PlanStatus.COMPLETED)
+                }
+            }
+        }
+        if (mutated) onDataChanged()
+    }
+
     suspend fun foreclosePlan(planId: Long, settlementAmountCents: Long) {
         var mutated = false
         db.withTransaction {
@@ -501,7 +533,8 @@ class InstallmentRepository(
                     statementDay = it.statementDay,
                     dueDay = it.dueDay,
                     colorArgb = it.colorArgb,
-                    archived = it.archived
+                    archived = it.archived,
+                    monthlyBudgetCap = it.monthlyBudgetCap
                 )
             },
             plans = planDao.getAll().map {
@@ -569,7 +602,8 @@ class InstallmentRepository(
                 statementDay = old.statementDay.coerceIn(1, 31),
                 dueDay = old.dueDay.coerceIn(1, 31),
                 colorArgb = old.colorArgb,
-                archived = old.archived
+                archived = old.archived,
+                monthlyBudgetCap = old.monthlyBudgetCap
             ).toEntity()
         }
         val preparedPlans = snapshot.plans.map { old ->

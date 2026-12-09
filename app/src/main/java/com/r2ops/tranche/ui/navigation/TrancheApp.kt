@@ -354,6 +354,7 @@ fun TrancheApp(
                         onAddCard = { navController.navigate(AddEditCardRoute()) },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
                         onOpenAffordabilitySimulator = { navController.navigate(AffordabilitySimulatorRoute) },
+                        onOpenSettings = { navController.navigate(SettingsRoute) },
                         onOpenPlansTab = {
                             navController.navigate(PlansRoute) {
                                 popUpTo(DashboardRoute) { saveState = true }
@@ -483,6 +484,20 @@ fun TrancheApp(
                             navController.navigate(AddEditPlanRoute(cardId = cardId))
                         },
                         onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
+                        onToggleInstallmentPaid = vm::toggleInstallmentPaid,
+                        onMarkStatementPaid = { instIds ->
+                            vm.markStatementPaid(instIds) { count ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        resources.getString(
+                                            R.string.snackbar_statement_marked_paid,
+                                            count,
+                                            summary?.card?.nickname.orEmpty()
+                                        )
+                                    )
+                                }
+                            }
+                        },
                         onOpenSettings = { navController.navigate(SettingsRoute) },
                         isLoading = uiState.isLoading
                     )
@@ -561,6 +576,8 @@ fun TrancheApp(
                         prefillInterestRateText = route.prefillInterestRateText,
                         prefillProcessingFeeCents = route.prefillProcessingFeeCents,
                         prefillIncludeFeeInInstallments = route.prefillIncludeFeeInInstallments,
+                        existingPlans = allPlansWithDetails,
+                        overallMonthlyCapCents = prefs.monthlyBudgetCapCents,
                         onBack = { navController.popBackStack() },
                         onAddCardFirst = { navController.navigate(AddEditCardRoute()) },
                         onSavePlan = { plan ->
@@ -723,6 +740,9 @@ fun TrancheApp(
                         },
                         onUpdateAppAccent = { argb ->
                             scope.launch { container.preferencesRepository.setAppAccentArgb(argb) }
+                        },
+                        onUpdateMonthlyBudgetCap = { capCents ->
+                            scope.launch { container.preferencesRepository.setMonthlyBudgetCapCents(capCents) }
                         },
                         onUpdateCurrency = { code ->
                             scope.launch { container.preferencesRepository.setDefaultCurrency(code) }

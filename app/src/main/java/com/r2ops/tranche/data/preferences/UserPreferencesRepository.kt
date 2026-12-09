@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.r2ops.tranche.domain.model.AppThemeMode
@@ -34,6 +35,7 @@ class UserPreferencesRepository(
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
         val APP_ACCENT_ARGB = intPreferencesKey("app_accent_argb")
+        val MONTHLY_BUDGET_CAP_CENTS = longPreferencesKey("monthly_budget_cap_cents")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -52,7 +54,8 @@ class UserPreferencesRepository(
             } ?: AppThemeMode.SYSTEM,
             dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
             defaultCurrency = prefs[Keys.DEFAULT_CURRENCY] ?: "USD",
-            appAccentArgb = prefs[Keys.APP_ACCENT_ARGB]
+            appAccentArgb = prefs[Keys.APP_ACCENT_ARGB],
+            monthlyBudgetCapCents = prefs[Keys.MONTHLY_BUDGET_CAP_CENTS]
         )
     }
 
@@ -114,5 +117,15 @@ class UserPreferencesRepository(
             }
         }
         onPrefsChanged()
+    }
+
+    suspend fun setMonthlyBudgetCapCents(capCents: Long?) {
+        context.dataStore.edit { prefs ->
+            if (capCents == null || capCents <= 0L) {
+                prefs.remove(Keys.MONTHLY_BUDGET_CAP_CENTS)
+            } else {
+                prefs[Keys.MONTHLY_BUDGET_CAP_CENTS] = capCents
+            }
+        }
     }
 }
