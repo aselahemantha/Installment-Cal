@@ -78,6 +78,10 @@ fun AddEditPlanScreen(
     prefillTitle: String?,
     prefillMerchant: String?,
     prefillAmountCents: Long?,
+    prefillTenureMonths: Int = 0,
+    prefillInterestRateText: String? = null,
+    prefillProcessingFeeCents: Long = 0L,
+    prefillIncludeFeeInInstallments: Boolean = false,
     onBack: () -> Unit,
     onAddCardFirst: () -> Unit,
     onSavePlan: (InstallmentPlan) -> Unit
@@ -111,23 +115,32 @@ fun AddEditPlanScreen(
             }
         )
     }
-    var tenureMonths by remember(existingPlan) {
-        mutableIntStateOf(existingPlan?.tenureMonths ?: 12)
+    var tenureMonths by remember(existingPlan, prefillTenureMonths) {
+        mutableIntStateOf(
+            existingPlan?.tenureMonths
+                ?: prefillTenureMonths.takeIf { it > 0 }
+                ?: 12
+        )
     }
-    var interestRateText by remember(existingPlan) {
-        mutableStateOf(existingPlan?.interestRate?.toString() ?: "0.0")
-    }
-    var processingFeeText by remember(existingPlan) {
+    var interestRateText by remember(existingPlan, prefillInterestRateText) {
         mutableStateOf(
-            if (existingPlan != null && existingPlan.processingFee > 0L) {
-                String.format(Locale.US, "%.2f", existingPlan.processingFee / 100.0)
+            existingPlan?.interestRate?.toString()
+                ?: prefillInterestRateText?.takeIf { it.isNotBlank() }
+                ?: "0.0"
+        )
+    }
+    var processingFeeText by remember(existingPlan, prefillProcessingFeeCents) {
+        val initialFeeCents = existingPlan?.processingFee ?: prefillProcessingFeeCents
+        mutableStateOf(
+            if (initialFeeCents > 0L) {
+                String.format(Locale.US, "%.2f", initialFeeCents / 100.0)
             } else {
                 "0.00"
             }
         )
     }
-    var includeFeeInInstallments by remember(existingPlan) {
-        mutableStateOf(existingPlan?.includeFeeInInstallments ?: false)
+    var includeFeeInInstallments by remember(existingPlan, prefillIncludeFeeInInstallments) {
+        mutableStateOf(existingPlan?.includeFeeInInstallments ?: prefillIncludeFeeInInstallments)
     }
     var customMonthlyText by remember(existingPlan) {
         mutableStateOf(

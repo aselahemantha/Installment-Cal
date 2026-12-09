@@ -84,6 +84,8 @@ import com.r2ops.tranche.ui.screens.plans.PlansScreen
 import com.r2ops.tranche.ui.screens.plans.PlansViewModel
 import com.r2ops.tranche.ui.screens.settings.MessageDisclosureScreen
 import com.r2ops.tranche.ui.screens.settings.SettingsScreen
+import com.r2ops.tranche.ui.screens.simulator.AffordabilitySimulatorScreen
+import com.r2ops.tranche.ui.screens.simulator.AffordabilitySimulatorViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -351,6 +353,7 @@ fun TrancheApp(
                         onOpenCards = { navController.navigate(CardsRoute) },
                         onAddCard = { navController.navigate(AddEditCardRoute()) },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
+                        onOpenAffordabilitySimulator = { navController.navigate(AffordabilitySimulatorRoute) },
                         onOpenPlansTab = {
                             navController.navigate(PlansRoute) {
                                 popUpTo(DashboardRoute) { saveState = true }
@@ -416,6 +419,7 @@ fun TrancheApp(
                         onSelectCategoryRange = insightsVm::setCategoryRangeMode,
                         onOpenCards = { navController.navigate(CardsRoute) },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
+                        onOpenAffordabilitySimulator = { navController.navigate(AffordabilitySimulatorRoute) },
                         onExecuteForeclosure = { selected ->
                             insightsVm.executeForeclosure(selected) {
                                 scope.launch {
@@ -553,6 +557,10 @@ fun TrancheApp(
                         prefillTitle = route.prefillTitle,
                         prefillMerchant = route.prefillMerchant,
                         prefillAmountCents = route.prefillAmountCents,
+                        prefillTenureMonths = route.prefillTenureMonths,
+                        prefillInterestRateText = route.prefillInterestRateText,
+                        prefillProcessingFeeCents = route.prefillProcessingFeeCents,
+                        prefillIncludeFeeInInstallments = route.prefillIncludeFeeInInstallments,
                         onBack = { navController.popBackStack() },
                         onAddCardFirst = { navController.navigate(AddEditCardRoute()) },
                         onSavePlan = { plan ->
@@ -560,6 +568,40 @@ fun TrancheApp(
                                 container.repository.savePlanAndGenerateSchedule(plan)
                                 navController.popBackStack()
                             }
+                        }
+                    )
+                }
+
+                composable<AffordabilitySimulatorRoute> {
+                    val simVm: AffordabilitySimulatorViewModel = viewModel(
+                        factory = AffordabilitySimulatorViewModel.factory(
+                            container.repository,
+                            container.preferencesRepository
+                        )
+                    )
+                    val simState by simVm.uiState.collectAsStateWithLifecycle()
+                    AffordabilitySimulatorScreen(
+                        state = simState,
+                        onBack = { navController.popBackStack() },
+                        onPriceChange = simVm::updatePrice,
+                        onSelectCard = simVm::selectCard,
+                        onSelectTenure = simVm::selectTenure,
+                        onAprChange = simVm::updateApr,
+                        onFeeChange = simVm::updateFee,
+                        onIncludeFeeInInstallmentsChange = simVm::setIncludeFeeInInstallments,
+                        onReset = simVm::reset,
+                        onAddCardFirst = { navController.navigate(AddEditCardRoute()) },
+                        onCreatePlanFromSimulation = { cardId, priceCents, tenureMonths, aprText, feeCents, includeFee ->
+                            navController.navigate(
+                                AddEditPlanRoute(
+                                    cardId = cardId,
+                                    prefillAmountCents = priceCents,
+                                    prefillTenureMonths = tenureMonths,
+                                    prefillInterestRateText = aprText,
+                                    prefillProcessingFeeCents = feeCents,
+                                    prefillIncludeFeeInInstallments = includeFee
+                                )
+                            )
                         }
                     )
                 }

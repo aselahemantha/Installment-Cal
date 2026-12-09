@@ -80,6 +80,7 @@ fun InsightsScreen(
     onSelectCategoryRange: (CategoryRangeMode) -> Unit,
     onOpenCards: () -> Unit,
     onAddPlan: () -> Unit,
+    onOpenAffordabilitySimulator: () -> Unit,
     onExecuteForeclosure: (List<EarlySettlementPlanOption>) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -158,6 +159,9 @@ fun InsightsScreen(
                     secondaryActionLabel = stringResource(R.string.insights_empty_secondary),
                     onSecondaryAction = onOpenCards
                 )
+            }
+            item {
+                AffordabilitySimulatorPromoCard(onClick = onOpenAffordabilitySimulator)
             }
             return@LazyColumn
         }
@@ -544,6 +548,11 @@ fun InsightsScreen(
                     }
                 }
             }
+        }
+
+        // Pre-Purchase EMI Simulator Banner
+        item {
+            AffordabilitySimulatorPromoCard(onClick = onOpenAffordabilitySimulator)
         }
 
         // Early Settlement Quick Calculator Banner
@@ -955,5 +964,65 @@ private fun RangeChipButton(
             fontWeight = FontWeight.Bold,
             color = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun AffordabilitySimulatorPromoCard(
+    onClick: () -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = pulseColors.sageSoft,
+        cornerRadius = 20.dp,
+        shadowOffset = 3.dp,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TactileIconSquare(
+                containerColor = pulseColors.sage,
+                size = 42.dp,
+                cornerRadius = 11.dp,
+                shadowOffset = 2.dp
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Calculate,
+                    contentDescription = null,
+                    tint = pulseColors.inkOnAccent,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.simulator_promo_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.simulator_promo_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            StatusPillBadge(
+                text = stringResource(R.string.simulator_promo_cta),
+                tone = BadgeTone.PRIMARY_SOFT
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = pulseColors.borderInk,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }

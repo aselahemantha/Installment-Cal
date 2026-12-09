@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AddCard
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Event
@@ -78,6 +79,7 @@ fun DashboardScreen(
     onOpenCards: () -> Unit,
     onAddCard: () -> Unit,
     onAddPlan: () -> Unit,
+    onOpenAffordabilitySimulator: () -> Unit,
     onOpenPlansTab: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -502,6 +504,62 @@ fun DashboardScreen(
                     badgeColor = pulseColors.sage,
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        // Quick Launch: Can I Afford This? Simulator
+        if (!state.isLoading) {
+            item(key = "affordability_simulator_banner") {
+                TactileCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
+                    containerColor = pulseColors.sageSoft,
+                    cornerRadius = 18.dp,
+                    shadowOffset = 3.dp,
+                    onClick = onOpenAffordabilitySimulator
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TactileIconSquare(
+                            containerColor = pulseColors.sage,
+                            size = 40.dp,
+                            cornerRadius = 11.dp,
+                            shadowOffset = 2.dp
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Calculate,
+                                contentDescription = null,
+                                tint = pulseColors.inkOnAccent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.simulator_promo_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.simulator_promo_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
 
