@@ -340,6 +340,8 @@
     <string name="plan_detail_delete_body">This will permanently remove \"%1$s\" and all its scheduled installments.</string>
     <string name="plan_detail_inst_row_title">Installment %1$d of %2$d</string>
     <string name="plan_detail_paid_date">Paid %1$s</string>
+    <string name="plan_detail_jump_to_current">Jump to #%1$d</string>
+    <string name="plan_detail_current_due_badge">Next due</string>
     <string name="cd_mark_unpaid">Mark unpaid</string>
     <string name="cd_mark_paid">Mark paid</string>
 

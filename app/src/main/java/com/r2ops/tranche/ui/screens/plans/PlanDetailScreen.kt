@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,12 +42,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,8 +75,36 @@ import com.r2ops.tranche.ui.components.TactileIconSquare
 import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
+import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToLong
+
+private const val PLAN_DETAIL_HEADER_ITEMS = 3
+
+/**
+ * Finds the index in [installments] of the earliest-due unpaid installment (the active item to complete next),
+ * or -1 if the schedule is empty or all installments are already paid.
+ */
+internal fun findCurrentInstallmentIndex(installments: List<Installment>): Int {
+    val targetId = installments
+        .filter { it.status != InstallmentStatus.PAID }
+        .minByOrNull { it.dueDate }
+        ?.id
+        ?: return -1
+    return installments.indexOfFirst { it.id == targetId }
+}
+
+/**
+ * Returns the LazyColumn item index to scroll to when opening a plan with already-completed rows,
+ * positioning the preceding completed installment at the top for context, or null when no auto-scroll is needed.
+ */
+internal fun computeScheduleScrollTargetIndex(
+    headerItemCount: Int,
+    currentInstallmentIndex: Int
+): Int? {
+    if (currentInstallmentIndex <= 0) return null
+    return (headerItemCount + currentInstallmentIndex - 1).coerceAtLeast(0)
+}
 
 @Composable
 fun PlanDetailScreen(
@@ -152,8 +185,41 @@ fun PlanDetailScreen(
         val settlementPreview = remember(planWithDetails) {
             AmortizationCalculator.calculateEarlySettlement(plan, planWithDetails.installments)
         }
+        val listState = rememberLazyListState()
+        val coroutineScope = rememberCoroutineScope()
+        val currentInstIndex = remember(planWithDetails.installments) {
+            findCurrentInstallmentIndex(planWithDetails.installments)
+        }
+        val currentInstallment = planWithDetails.installments.getOrNull(currentInstIndex)
+
+        var hasAutoScrolled by rememberSaveable(plan.id) { mutableStateOf(false) }
+        LaunchedEffect(plan.id, planWithDetails.installments.isNotEmpty()) {
+            if (!hasAutoScrolled && planWithDetails.installments.isNotEmpty()) {
+                hasAutoScrolled = true
+                computeScheduleScrollTargetIndex(PLAN_DETAIL_HEADER_ITEMS, currentInstIndex)?.let { target ->
+                    listState.animateScrollToItem(index = target)
+                }
+            }
+        }
+
+        var pendingAdvanceScroll by remember(plan.id) { mutableStateOf(false) }
+        LaunchedEffect(currentInstIndex, pendingAdvanceScroll) {
+            if (pendingAdvanceScroll) {
+                pendingAdvanceScroll = false
+                if (currentInstIndex >= 0) {
+                    val itemIndex = PLAN_DETAIL_HEADER_ITEMS + currentInstIndex
+                    val visibleIndices = listState.layoutInfo.visibleItemsInfo.map { it.index }
+                    val needsScroll = itemIndex !in visibleIndices || visibleIndices.lastOrNull() == itemIndex
+                    if (needsScroll) {
+                        val scrollTarget = (itemIndex - 1).coerceAtLeast(PLAN_DETAIL_HEADER_ITEMS - 1)
+                        listState.animateScrollToItem(index = scrollTarget)
+                    }
+                }
+            }
+        }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -362,21 +428,58 @@ fun PlanDetailScreen(
 
             // Installment Schedule Header
             item {
-                Text(
-                    text = stringResource(R.string.plan_detail_schedule_header),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.plan_detail_schedule_header),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (currentInstallment != null && currentInstIndex > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = pulseColors.yellowSoft,
+                            border = BorderStroke(1.dp, pulseColors.outlineInk),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable {
+                                    val target = computeScheduleScrollTargetIndex(
+                                        PLAN_DETAIL_HEADER_ITEMS,
+                                        currentInstIndex
+                                    ) ?: (PLAN_DETAIL_HEADER_ITEMS - 1)
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(index = target)
+                                    }
+                                }
+                        ) {
+                            Text(
+                                text = stringResource(R.string.plan_detail_jump_to_current, currentInstallment.number),
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = pulseColors.borderInk,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
             }
 
-            items(planWithDetails.installments, key = { it.id }) { inst ->
+            itemsIndexed(planWithDetails.installments, key = { _, inst -> inst.id }) { idx, inst ->
                 InstallmentRow(
                     installment = inst,
                     totalCount = planWithDetails.totalCount,
                     currencyCode = currency,
                     isPlanEditable = plan.status != PlanStatus.FORECLOSED,
+                    isCurrentDue = idx == currentInstIndex,
                     onTogglePaid = {
-                        onToggleInstallmentPaid(inst.id, inst.status != InstallmentStatus.PAID)
+                        val markingPaid = inst.status != InstallmentStatus.PAID
+                        if (markingPaid) {
+                            pendingAdvanceScroll = true
+                        }
+                        onToggleInstallmentPaid(inst.id, markingPaid)
                     }
                 )
             }
@@ -482,17 +585,26 @@ private fun InstallmentRow(
     totalCount: Int,
     currencyCode: String,
     isPlanEditable: Boolean,
+    isCurrentDue: Boolean = false,
     onTogglePaid: () -> Unit
 ) {
     val pulseColors = PulseTheme.colors
     val isPaid = installment.status == InstallmentStatus.PAID
     val rowBg by animateColorAsState(
-        targetValue = if (isPaid) pulseColors.sageSoft.copy(alpha = 0.45f) else pulseColors.cardSurface,
+        targetValue = when {
+            isPaid -> pulseColors.sageSoft.copy(alpha = 0.45f)
+            isCurrentDue -> pulseColors.yellowHighlight
+            else -> pulseColors.cardSurface
+        },
         animationSpec = tween(250),
         label = "inst_row_bg"
     )
     val squareBg by animateColorAsState(
-        targetValue = if (isPaid) pulseColors.sage else pulseColors.puttyWell,
+        targetValue = when {
+            isPaid -> pulseColors.sage
+            isCurrentDue -> pulseColors.yellow
+            else -> pulseColors.puttyWell
+        },
         animationSpec = tween(250),
         label = "inst_circle_bg"
     )
@@ -500,8 +612,10 @@ private fun InstallmentRow(
     TactileCard(
         modifier = Modifier.fillMaxWidth(),
         containerColor = rowBg,
+        borderColor = if (isCurrentDue && !isPaid) pulseColors.borderInk else pulseColors.outlineInk,
+        borderWidth = if (isCurrentDue && !isPaid) 2.dp else 1.5.dp,
         cornerRadius = 14.dp,
-        shadowOffset = 2.dp,
+        shadowOffset = if (isCurrentDue && !isPaid) 3.dp else 2.dp,
         onClick = if (isPlanEditable) onTogglePaid else null
     ) {
         Row(
@@ -560,11 +674,18 @@ private fun InstallmentRow(
                     )
                     val tone = when (installment.status) {
                         InstallmentStatus.PAID -> BadgeTone.SUCCESS
-                        InstallmentStatus.UPCOMING -> BadgeTone.UPCOMING
+                        InstallmentStatus.UPCOMING -> if (isCurrentDue) BadgeTone.PRIMARY_SOFT else BadgeTone.UPCOMING
                         InstallmentStatus.MISSED -> BadgeTone.ERROR
                         InstallmentStatus.MISMATCH -> BadgeTone.PENDING
                     }
-                    StatusPillBadge(text = stringResource(installment.status.labelRes()), tone = tone)
+                    StatusPillBadge(
+                        text = if (isCurrentDue && installment.status == InstallmentStatus.UPCOMING) {
+                            stringResource(R.string.plan_detail_current_due_badge)
+                        } else {
+                            stringResource(installment.status.labelRes())
+                        },
+                        tone = tone
+                    )
                 }
 
                 if (isPlanEditable) {
