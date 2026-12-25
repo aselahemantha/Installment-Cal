@@ -533,7 +533,18 @@
     <string name="settings_remind_days_subtitle">%1$d days before due date</string>
     <string name="settings_days_short">%1$dd</string>
     <string name="settings_quiet_hours">Quiet Hours (10 PM – 7 AM)</string>
+    <string name="settings_quiet_hours_range">Quiet Hours (%1$s – %2$s)</string>
     <string name="settings_quiet_hours_subtitle">Silence background reminders overnight</string>
+    <string name="settings_quiet_hours_window_title">Quiet Hours Schedule</string>
+    <string name="settings_quiet_hours_window_subtitle">%1$s – %2$s · Tap to customize</string>
+    <string name="settings_quiet_hours_dialog_title">Quiet Hours Schedule</string>
+    <string name="settings_quiet_hours_dialog_desc">Background deduction reminders will be silenced during this window.</string>
+    <string name="settings_quiet_hours_start_label">Starts</string>
+    <string name="settings_quiet_hours_end_label">Ends</string>
+    <string name="settings_quiet_hours_duration_overnight">Silences reminders for %1$d hours overnight</string>
+    <string name="settings_quiet_hours_duration_daytime">Silences reminders for %1$d hours</string>
+    <string name="settings_quiet_hours_same_error">Start and end hours must be different.</string>
+    <string name="settings_quiet_hours_presets">Quick presets</string>
     <string name="settings_test_reminder">Send Test Reminder</string>
     <string name="settings_test_reminder_subtitle">Verify notification channel delivery</string>
     <string name="settings_section_security">SECURITY &amp; PRIVACY</string>
@@ -675,7 +686,16 @@
     <string name="simulator_empty_subtitle">Enter a price above to see how much your monthly bill rises, whether your card limit holds, and how your Freedom Date shifts.</string>
     <string name="simulator_verdict_comfortable">Comfortable fit</string>
     <string name="simulator_verdict_tight">Tight budget impact</string>
+    <string name="simulator_verdict_over_budget">Over safe-spend cap</string>
     <string name="simulator_verdict_over_limit">Exceeds credit limit</string>
+    <string name="simulator_cap_title">Monthly Safe-Spend Cap</string>
+    <string name="simulator_cap_fits">Within cap</string>
+    <string name="simulator_cap_near">Near cap</string>
+    <string name="simulator_cap_over">Over cap</string>
+    <string name="simulator_cap_overall_label">Overall monthly cap</string>
+    <string name="simulator_cap_card_label">%1$s cap</string>
+    <string name="simulator_cap_over_detail">Projected %1$s — %2$s over your %3$s cap</string>
+    <string name="simulator_cap_headroom_detail">Projected %1$s / %2$s (%3$s headroom left)</string>
     <string name="simulator_effective_apr">Eff. APR %1$.1f%%</string>
     <string name="simulator_per_month">%1$s/mo</string>
     <string name="simulator_total_cost_summary">Total %1$s · Extra interest/fee %2$s</string>
@@ -748,4 +768,11 @@
     <string name="cd_prev_cycle">Previous billing cycle</string>
     <string name="cd_next_cycle">Next billing cycle</string>
     <string name="snackbar_statement_marked_paid">Marked %1$d installment(s) paid for %2$s</string>
+
+    <!-- Overdue Alert Notifications -->
+    <string name="notification_overdue_title">Overdue deduction: %1$s</string>
+    <string name="notification_overdue_body_single">%1$s was due %2$s on %3$s (•••• %4$s). Mark paid or check your statement.</string>
+    <string name="notification_overdue_body_multi">%1$d overdue payments (%2$s total, oldest %3$s) on %4$s (•••• %5$s).</string>
+    <string name="notification_overdue_yesterday">yesterday</string>
+    <string name="notification_overdue_days_ago">%1$d days ago</string>
 </resources>

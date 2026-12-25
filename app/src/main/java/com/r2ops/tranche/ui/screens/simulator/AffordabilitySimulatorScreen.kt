@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -53,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.calculator.AffordabilitySimulationResult
 import com.r2ops.tranche.domain.calculator.AffordabilityVerdict
+import com.r2ops.tranche.domain.calculator.BudgetCapSeverity
+import com.r2ops.tranche.domain.calculator.BudgetCapStatus
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseStackTopBar
@@ -362,6 +365,10 @@ fun AffordabilitySimulatorScreen(
 
                 MonthlyJumpCard(result = result)
 
+                if (result.budgetCapCheck.overallStatus != null || result.budgetCapCheck.cardStatus != null) {
+                    SafeSpendCapImpactCard(result = result)
+                }
+
                 if (result.selectedCard != null) {
                     CreditLimitImpactCard(result = result)
                 }
@@ -473,6 +480,8 @@ private fun VerdictHeroCard(
             Triple(pulseColors.sageSoft, BadgeTone.SUCCESS, R.string.simulator_verdict_comfortable)
         AffordabilityVerdict.TIGHT ->
             Triple(pulseColors.peachSoft, BadgeTone.PENDING, R.string.simulator_verdict_tight)
+        AffordabilityVerdict.OVER_BUDGET ->
+            Triple(pulseColors.coralSoft, BadgeTone.ERROR, R.string.simulator_verdict_over_budget)
         AffordabilityVerdict.OVER_LIMIT ->
             Triple(pulseColors.coralSoft, BadgeTone.ERROR, R.string.simulator_verdict_over_limit)
     }
@@ -558,12 +567,12 @@ private fun MonthlyJumpCard(result: AffordabilitySimulationResult) {
     }
 
     val deltaTone = when (result.verdict) {
-        AffordabilityVerdict.OVER_LIMIT -> BadgeTone.ERROR
+        AffordabilityVerdict.OVER_LIMIT, AffordabilityVerdict.OVER_BUDGET -> BadgeTone.ERROR
         AffordabilityVerdict.TIGHT -> BadgeTone.PENDING
         AffordabilityVerdict.COMFORTABLE -> BadgeTone.PRIMARY_SOFT
     }
     val incrementColor = when (result.verdict) {
-        AffordabilityVerdict.OVER_LIMIT -> pulseColors.coral
+        AffordabilityVerdict.OVER_LIMIT, AffordabilityVerdict.OVER_BUDGET -> pulseColors.coral
         AffordabilityVerdict.TIGHT -> pulseColors.peach
         AffordabilityVerdict.COMFORTABLE -> pulseColors.yellow
     }
@@ -682,6 +691,198 @@ private fun MonthlyJumpCard(result: AffordabilitySimulationResult) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SafeSpendCapImpactCard(result: AffordabilitySimulationResult) {
+    val pulseColors = PulseTheme.colors
+    val capCheck = result.budgetCapCheck
+    val overall = capCheck.overallStatus
+    val cardCap = capCheck.cardStatus
+    if (overall == null && cardCap == null) return
+
+    val (badgeText, badgeTone) = when {
+        capCheck.isExceeded -> stringResource(R.string.simulator_cap_over) to BadgeTone.ERROR
+        capCheck.hasWarning -> stringResource(R.string.simulator_cap_near) to BadgeTone.PENDING
+        else -> stringResource(R.string.simulator_cap_fits) to BadgeTone.SUCCESS
+    }
+
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 18.dp,
+        shadowOffset = 3.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    TactileIconSquare(
+                        containerColor = pulseColors.sageSoft,
+                        size = 32.dp,
+                        cornerRadius = 9.dp,
+                        shadowOffset = 1.dp
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Calculate,
+                            contentDescription = null,
+                            tint = pulseColors.borderInk,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.simulator_cap_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                StatusPillBadge(text = badgeText, tone = badgeTone)
+            }
+
+            if (overall != null) {
+                BudgetCapBreakdownRow(
+                    title = stringResource(R.string.simulator_cap_overall_label),
+                    status = overall,
+                    currencyCode = result.currencyCode
+                )
+            }
+
+            if (overall != null && cardCap != null) {
+                HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.25f))
+            }
+
+            if (cardCap != null) {
+                BudgetCapBreakdownRow(
+                    title = stringResource(R.string.simulator_cap_card_label, cardCap.label),
+                    status = cardCap,
+                    currencyCode = result.currencyCode
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetCapBreakdownRow(
+    title: String,
+    status: BudgetCapStatus,
+    currencyCode: String
+) {
+    val pulseColors = PulseTheme.colors
+    val capFloat = status.capCents.coerceAtLeast(1L).toFloat()
+    val existingFrac = (status.currentCents.toFloat() / capFloat).coerceIn(0f, 1f)
+    val addedCents = (status.projectedCents - status.currentCents).coerceAtLeast(0L)
+    val addedFrac = (addedCents.toFloat() / capFloat).coerceIn(0f, 1f - existingFrac)
+    val emptyFrac = (1f - existingFrac - addedFrac).coerceAtLeast(0f)
+    val addedColor = when (status.severity) {
+        BudgetCapSeverity.EXCEEDED -> pulseColors.coral
+        BudgetCapSeverity.APPROACHING -> pulseColors.peach
+        BudgetCapSeverity.NONE -> pulseColors.sage
+    }
+    val barShape = RoundedCornerShape(999.dp)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            )
+            Text(
+                text = stringResource(R.string.budget_tile_percent_cap, status.utilizationPercent),
+                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                fontWeight = FontWeight.Bold,
+                color = if (status.severity == BudgetCapSeverity.EXCEEDED) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(barShape)
+                .background(pulseColors.puttyWell)
+                .border(1.dp, pulseColors.outlineInk, barShape)
+        ) {
+            if (existingFrac > 0.005f) {
+                Box(
+                    modifier = Modifier
+                        .weight(existingFrac)
+                        .fillMaxHeight()
+                        .background(pulseColors.blue)
+                )
+            }
+            if (addedFrac > 0.005f) {
+                Box(
+                    modifier = Modifier
+                        .weight(addedFrac)
+                        .fillMaxHeight()
+                        .background(addedColor)
+                )
+            }
+            if (emptyFrac > 0.005f) {
+                Spacer(modifier = Modifier.weight(emptyFrac))
+            }
+        }
+
+        if (status.severity == BudgetCapSeverity.EXCEEDED) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = stringResource(
+                        R.string.simulator_cap_over_detail,
+                        Formatters.formatMoney(status.projectedCents, currencyCode),
+                        Formatters.formatMoney(status.overByCents, currencyCode),
+                        Formatters.formatMoney(status.capCents, currencyCode)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        } else {
+            Text(
+                text = stringResource(
+                    R.string.simulator_cap_headroom_detail,
+                    Formatters.formatMoney(status.projectedCents, currencyCode),
+                    Formatters.formatMoney(status.capCents, currencyCode),
+                    Formatters.formatMoney(status.remainingCents, currencyCode)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -13,6 +13,7 @@ import kotlin.math.roundToInt
 enum class AffordabilityVerdict {
     COMFORTABLE,
     TIGHT,
+    OVER_BUDGET,
     OVER_LIMIT
 }
 
@@ -59,6 +60,8 @@ data class AffordabilitySimulationResult(
     val projectedFreedomMonth: YearMonth,
     val freedomShiftMonths: Int,
     val hadExistingFreedomDate: Boolean,
+    // Safe-Spend Cap Impact
+    val budgetCapCheck: PlanBudgetCheckResult = PlanBudgetCheckResult(null, null),
     // Summary Verdict
     val verdict: AffordabilityVerdict,
     val currencyCode: String
@@ -70,7 +73,8 @@ object AffordabilitySimulator {
         input: AffordabilitySimulationInput,
         existingCards: List<CardWithSummary>,
         existingPlans: List<PlanWithDetails>,
-        defaultCurrency: String
+        defaultCurrency: String,
+        overallMonthlyBudgetCapCents: Long? = null
     ): AffordabilitySimulationResult? {
         if (input.purchasePriceCents <= 0L || input.tenureMonths <= 0) return null
 
@@ -191,9 +195,19 @@ object AffordabilitySimulator {
             input.tenureMonths
         }
 
+        val budgetCapCheck = BudgetCapEvaluator.evaluatePlanImpact(
+            existingPlans = existingPlans,
+            editingPlanId = null,
+            targetCard = selectedCard,
+            newMonthlyCents = monthlyEmiCents,
+            overallCapCents = overallMonthlyBudgetCapCents
+        )
+
         val verdict = when {
             exceedsCreditLimit -> AffordabilityVerdict.OVER_LIMIT
-            (projectedUtilizationPercent != null && projectedUtilizationPercent >= 80) ||
+            budgetCapCheck.isExceeded -> AffordabilityVerdict.OVER_BUDGET
+            budgetCapCheck.hasWarning ||
+                (projectedUtilizationPercent != null && projectedUtilizationPercent >= 80) ||
                 (monthlyJumpPercent != null && monthlyJumpPercent >= 50) ||
                 (currentFreedomMonth != null && freedomShiftMonths >= 12) -> AffordabilityVerdict.TIGHT
             else -> AffordabilityVerdict.COMFORTABLE
@@ -230,6 +244,7 @@ object AffordabilitySimulator {
             projectedFreedomMonth = projectedFreedomMonth,
             freedomShiftMonths = freedomShiftMonths,
             hadExistingFreedomDate = currentFreedomMonth != null,
+            budgetCapCheck = budgetCapCheck,
             verdict = verdict,
             currencyCode = currencyCode
         )

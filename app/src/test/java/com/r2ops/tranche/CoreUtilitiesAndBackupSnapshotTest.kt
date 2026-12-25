@@ -216,4 +216,14 @@ class CoreUtilitiesAndBackupSnapshotTest {
         val parsed = json.decodeFromString<BackupCard>(legacyJson)
         assertNull(parsed.monthlyBudgetCap)
     }
+
+    @Test
+    fun formatHourOfDayFormatsAndClampsBounds() {
+        assertEquals("12 AM", Formatters.formatHourOfDay(0))
+        assertEquals("7 AM", Formatters.formatHourOfDay(7))
+        assertEquals("12 PM", Formatters.formatHourOfDay(12))
+        assertEquals("10 PM", Formatters.formatHourOfDay(22))
+        assertEquals("12 AM", Formatters.formatHourOfDay(-1))
+        assertEquals("11 PM", Formatters.formatHourOfDay(25))
+    }
 }

@@ -7,6 +7,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.r2ops.tranche.R
 import com.r2ops.tranche.TrancheApplication
 import com.r2ops.tranche.domain.calculator.ReminderPolicy
 import com.r2ops.tranche.domain.util.Formatters
@@ -25,6 +26,10 @@ class DeductionReminderWorker(
         val app = applicationContext as? TrancheApplication ?: return Result.success()
         val container = app.container
         val prefs = container.preferencesRepository.preferencesFlow.first()
+        val today = LocalDate.now()
+
+        // Always transition past-due UPCOMING installments to MISSED, even during quiet hours.
+        container.repository.markOverdueInstallments(today)
 
         if (prefs.quietHoursEnabled && isInQuietHours(LocalTime.now().hour, prefs.quietStartHour, prefs.quietEndHour)) {
             runCatching { TrancheWidgetUpdater.updateAll(applicationContext) }
@@ -32,11 +37,10 @@ class DeductionReminderWorker(
         }
 
         val (cards, plansWithDetails) = container.repository.getAllAllPlansAndCardsForWorker()
-        val today = LocalDate.now()
         val dedupPrefs = applicationContext.getSharedPreferences(PREFS_DEDUP, Context.MODE_PRIVATE)
         pruneOldDedupEntries(dedupPrefs, today)
 
-        // 1. Check upcoming plan deductions within reminderDaysBefore (at most once per day)
+        // 1. Check upcoming and overdue plan deductions (at most once per day)
         plansWithDetails.forEach { pwd ->
             val decision = ReminderPolicy.evaluatePlanReminder(
                 planWithDetails = pwd,
@@ -44,40 +48,103 @@ class DeductionReminderWorker(
                 today = today
             )
             if (decision == null) {
-                NotificationHelper.cancelPlanReminders(applicationContext, pwd.plan.id)
-                return@forEach
-            }
-
-            val next = pwd.nextUpcomingInstallment ?: return@forEach
-            val planDedupKey = "plan_${decision.planId}_${decision.installmentId}"
-            if (shouldPostOnceToday(dedupPrefs, planDedupKey, today)) {
-                val dayText = when (decision.daysUntil) {
-                    0 -> "today"
-                    1 -> "tomorrow"
-                    else -> "in ${decision.daysUntil} days"
-                }
-                val amountText = Formatters.formatMoney(next.amount, pwd.card?.currency ?: prefs.defaultCurrency)
-                NotificationHelper.postNotification(
-                    context = applicationContext,
-                    channelId = NotificationHelper.CHANNEL_REMINDERS,
-                    notificationId = NotificationHelper.planDeductionNotificationId(pwd.plan.id),
-                    title = "Deduction due $dayText: ${pwd.plan.title}",
-                    body = "$amountText on ${pwd.card?.nickname ?: "Card"} (•••• ${pwd.card?.last4 ?: "----"})"
+                NotificationHelper.cancelNotification(
+                    applicationContext,
+                    NotificationHelper.planDeductionNotificationId(pwd.plan.id)
                 )
-                markPostedToday(dedupPrefs, planDedupKey, today)
+                NotificationHelper.cancelNotification(
+                    applicationContext,
+                    NotificationHelper.planFinalNotificationId(pwd.plan.id)
+                )
+            } else {
+                val next = pwd.nextUpcomingInstallment
+                if (next != null) {
+                    val planDedupKey = "plan_${decision.planId}_${decision.installmentId}"
+                    if (shouldPostOnceToday(dedupPrefs, planDedupKey, today)) {
+                        val dayText = when (decision.daysUntil) {
+                            0 -> "today"
+                            1 -> "tomorrow"
+                            else -> "in ${decision.daysUntil} days"
+                        }
+                        val amountText = Formatters.formatMoney(next.amount, pwd.card?.currency ?: prefs.defaultCurrency)
+                        NotificationHelper.postNotification(
+                            context = applicationContext,
+                            channelId = NotificationHelper.CHANNEL_REMINDERS,
+                            notificationId = NotificationHelper.planDeductionNotificationId(pwd.plan.id),
+                            title = "Deduction due $dayText: ${pwd.plan.title}",
+                            body = "$amountText on ${pwd.card?.nickname ?: "Card"} (•••• ${pwd.card?.last4 ?: "----"})"
+                        )
+                        markPostedToday(dedupPrefs, planDedupKey, today)
+                    }
+
+                    if (decision.isFinalInstallment) {
+                        val finalDedupKey = "final_${decision.planId}_${decision.installmentId}"
+                        if (shouldPostOnceToday(dedupPrefs, finalDedupKey, today)) {
+                            NotificationHelper.postNotification(
+                                context = applicationContext,
+                                channelId = NotificationHelper.CHANNEL_REMINDERS,
+                                notificationId = NotificationHelper.planFinalNotificationId(pwd.plan.id),
+                                title = "Final installment approaching!",
+                                body = "${pwd.plan.title} has only 1 payment left (${Formatters.formatShortDate(next.dueDate)})."
+                            )
+                            markPostedToday(dedupPrefs, finalDedupKey, today)
+                        }
+                    }
+                }
             }
 
-            if (decision.isFinalInstallment) {
-                val finalDedupKey = "final_${decision.planId}_${decision.installmentId}"
-                if (shouldPostOnceToday(dedupPrefs, finalDedupKey, today)) {
+            val overdueDecision = ReminderPolicy.evaluateOverduePlanAlert(
+                planWithDetails = pwd,
+                today = today
+            )
+            if (overdueDecision == null) {
+                NotificationHelper.cancelNotification(
+                    applicationContext,
+                    NotificationHelper.planOverdueNotificationId(pwd.plan.id)
+                )
+            } else {
+                val overdueDedupKey = "overdue_${overdueDecision.planId}_${overdueDecision.installmentId}"
+                if (shouldPostOnceToday(dedupPrefs, overdueDedupKey, today)) {
+                    val daysAgoText = if (overdueDecision.daysOverdue == 1) {
+                        applicationContext.getString(R.string.notification_overdue_yesterday)
+                    } else {
+                        applicationContext.getString(
+                            R.string.notification_overdue_days_ago,
+                            overdueDecision.daysOverdue
+                        )
+                    }
+                    val amountText = Formatters.formatMoney(
+                        overdueDecision.overdueTotalCents,
+                        pwd.card?.currency ?: prefs.defaultCurrency
+                    )
+                    val cardName = pwd.card?.nickname ?: applicationContext.getString(R.string.label_card_fallback)
+                    val last4 = pwd.card?.last4 ?: "----"
+                    val body = if (overdueDecision.overdueCount == 1) {
+                        applicationContext.getString(
+                            R.string.notification_overdue_body_single,
+                            amountText,
+                            daysAgoText,
+                            cardName,
+                            last4
+                        )
+                    } else {
+                        applicationContext.getString(
+                            R.string.notification_overdue_body_multi,
+                            overdueDecision.overdueCount,
+                            amountText,
+                            daysAgoText,
+                            cardName,
+                            last4
+                        )
+                    }
                     NotificationHelper.postNotification(
                         context = applicationContext,
-                        channelId = NotificationHelper.CHANNEL_REMINDERS,
-                        notificationId = NotificationHelper.planFinalNotificationId(pwd.plan.id),
-                        title = "Final installment approaching!",
-                        body = "${pwd.plan.title} has only 1 payment left (${Formatters.formatShortDate(next.dueDate)})."
+                        channelId = NotificationHelper.CHANNEL_ALERTS,
+                        notificationId = NotificationHelper.planOverdueNotificationId(pwd.plan.id),
+                        title = applicationContext.getString(R.string.notification_overdue_title, pwd.plan.title),
+                        body = body
                     )
-                    markPostedToday(dedupPrefs, finalDedupKey, today)
+                    markPostedToday(dedupPrefs, overdueDedupKey, today)
                 }
             }
         }

@@ -9,6 +9,7 @@ import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.ReviewStatus
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 @Dao
 interface CardDao {
@@ -86,6 +87,17 @@ interface InstallmentDao {
 
     @Query("UPDATE installments SET status = :status, paidDate = NULL WHERE planId = :planId AND status != 'PAID'")
     suspend fun markRemainingAsStatus(planId: Long, status: InstallmentStatus)
+
+    @Query(
+        """
+        UPDATE installments
+        SET status = 'MISSED'
+        WHERE status = 'UPCOMING'
+          AND dueDate < :today
+          AND planId IN (SELECT id FROM plans WHERE status = 'ACTIVE')
+        """
+    )
+    suspend fun markOverdueUpcomingAsMissed(today: LocalDate): Int
 
     @Query("DELETE FROM installments WHERE planId = :planId")
     suspend fun deleteByPlanId(planId: Long)

@@ -287,6 +287,7 @@ fun DashboardScreen(
                     onClick = { onOpenPlanDetail(heroPlan.plan.id) }
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
+                        val isHeroOverdue = heroInstallment.status == InstallmentStatus.MISSED || state.heroDaysUntilDue < 0
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -295,7 +296,7 @@ fun DashboardScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(pulseColors.blueSoft)
+                                    .background(if (isHeroOverdue) pulseColors.coralSoft else pulseColors.blueSoft)
                                     .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(999.dp))
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -316,9 +317,9 @@ fun DashboardScreen(
 
                             StatusPillBadge(
                                 text = stringResource(
-                                    if (state.heroDaysUntilDue < 0) R.string.installment_status_missed else R.string.installment_status_upcoming
+                                    if (isHeroOverdue) R.string.installment_status_missed else R.string.installment_status_upcoming
                                 ),
-                                tone = if (state.heroDaysUntilDue < 0) BadgeTone.ERROR else BadgeTone.UPCOMING
+                                tone = if (isHeroOverdue) BadgeTone.ERROR else BadgeTone.UPCOMING
                             )
                         }
 
@@ -943,6 +944,8 @@ fun DashboardScreen(
                                 val (badgeText, badgeTone) = when {
                                     inst.status == InstallmentStatus.MISMATCH ->
                                         stringResource(InstallmentStatus.MISMATCH.labelRes()) to BadgeTone.ERROR
+                                    inst.status == InstallmentStatus.MISSED || item.daysUntilDue < 0L ->
+                                        stringResource(InstallmentStatus.MISSED.labelRes()) to BadgeTone.ERROR
                                     item.daysUntilDue <= 2L ->
                                         stringResource(R.string.dashboard_status_pending) to BadgeTone.PENDING
                                     else ->

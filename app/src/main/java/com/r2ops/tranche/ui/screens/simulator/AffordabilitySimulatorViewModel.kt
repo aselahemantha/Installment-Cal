@@ -81,7 +81,8 @@ class AffordabilitySimulatorViewModel(
             ),
             existingCards = activeCards,
             existingPlans = plansWithDetails,
-            defaultCurrency = prefs.defaultCurrency
+            defaultCurrency = prefs.defaultCurrency,
+            overallMonthlyBudgetCapCents = prefs.monthlyBudgetCapCents
         )
 
         val displayCurrency = activeCards.firstOrNull { it.card.id == resolvedCardId }

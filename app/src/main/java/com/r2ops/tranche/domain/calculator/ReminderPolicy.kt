@@ -14,6 +14,15 @@ data class PlanReminderDecision(
     val isFinalInstallment: Boolean
 )
 
+data class OverduePlanAlertDecision(
+    val planId: Long,
+    val installmentId: Long,
+    val overdueCount: Int,
+    val overdueTotalCents: Long,
+    val daysOverdue: Int,
+    val oldestDueDate: LocalDate
+)
+
 data class CardDueReminderDecision(
     val cardId: Long,
     val dueDate: LocalDate,
@@ -41,6 +50,29 @@ object ReminderPolicy {
             installmentId = next.id,
             daysUntil = daysUntil,
             isFinalInstallment = isFinal
+        )
+    }
+
+    fun evaluateOverduePlanAlert(
+        planWithDetails: PlanWithDetails,
+        today: LocalDate
+    ): OverduePlanAlertDecision? {
+        if (planWithDetails.plan.status != PlanStatus.ACTIVE) return null
+        val overdue = planWithDetails.installments
+            .filter { inst ->
+                inst.status == InstallmentStatus.MISSED ||
+                    (inst.status == InstallmentStatus.UPCOMING && inst.dueDate.isBefore(today))
+            }
+            .sortedBy { it.dueDate }
+        val oldest = overdue.firstOrNull() ?: return null
+        val daysOverdue = ChronoUnit.DAYS.between(oldest.dueDate, today).toInt().coerceAtLeast(1)
+        return OverduePlanAlertDecision(
+            planId = planWithDetails.plan.id,
+            installmentId = oldest.id,
+            overdueCount = overdue.size,
+            overdueTotalCents = overdue.sumOf { it.amount },
+            daysOverdue = daysOverdue,
+            oldestDueDate = oldest.dueDate
         )
     }
 

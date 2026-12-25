@@ -716,6 +716,9 @@ fun TrancheApp(
                         onToggleQuietHours = { enabled ->
                             scope.launch { container.preferencesRepository.setQuietHoursEnabled(enabled) }
                         },
+                        onUpdateQuietHoursRange = { startHour, endHour ->
+                            scope.launch { container.preferencesRepository.setQuietHoursRange(startHour, endHour) }
+                        },
                         onSendTestReminder = {
                             NotificationHelper.postNotification(
                                 context = context,

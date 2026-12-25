@@ -3,6 +3,7 @@ package com.r2ops.tranche.domain.util
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -17,6 +18,7 @@ object Formatters {
     private val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
     private val shortMonthYearFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
     private val dateTimeFormatter = DateTimeFormatter.ofPattern("MMM dd, hh:mm a", Locale.getDefault())
+    private val hourFormatter = DateTimeFormatter.ofPattern("h a", Locale.US)
 
     fun formatMoney(
         cents: Long,
@@ -69,6 +71,9 @@ object Formatters {
 
     fun formatTimestamp(instant: Instant): String =
         instant.atZone(ZoneId.systemDefault()).format(dateTimeFormatter)
+
+    fun formatHourOfDay(hour: Int): String =
+        LocalTime.of(hour.coerceIn(0, 23), 0).format(hourFormatter)
 
     fun sanitizeLast4Input(input: String): String =
         input.filter { it.isDigit() }.take(4)

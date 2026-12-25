@@ -22,6 +22,7 @@ object NotificationHelper {
     fun planDeductionNotificationId(planId: Long): Int = 1000 + planId.toInt()
     fun planFinalNotificationId(planId: Long): Int = 2000 + planId.toInt()
     fun cardDueNotificationId(cardId: Long): Int = 3000 + cardId.toInt()
+    fun planOverdueNotificationId(planId: Long): Int = 4000 + planId.toInt()
 
     fun cancelNotification(context: Context, notificationId: Int) {
         NotificationManagerCompat.from(context).cancel(notificationId)
@@ -31,6 +32,7 @@ object NotificationHelper {
         val manager = NotificationManagerCompat.from(context)
         manager.cancel(planDeductionNotificationId(planId))
         manager.cancel(planFinalNotificationId(planId))
+        manager.cancel(planOverdueNotificationId(planId))
     }
 
     fun cancelCardReminder(context: Context, cardId: Long) {

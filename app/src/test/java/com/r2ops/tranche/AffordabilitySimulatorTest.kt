@@ -3,6 +3,7 @@ package com.r2ops.tranche
 import com.r2ops.tranche.domain.calculator.AffordabilitySimulationInput
 import com.r2ops.tranche.domain.calculator.AffordabilitySimulator
 import com.r2ops.tranche.domain.calculator.AffordabilityVerdict
+import com.r2ops.tranche.domain.calculator.BudgetCapSeverity
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.CardWithSummary
 import com.r2ops.tranche.domain.model.CreditCard
@@ -298,5 +299,97 @@ class AffordabilitySimulatorTest {
         assertNull(fresh.currentFreedomMonth)
         assertNotNull(fresh.projectedFreedomMonth)
         assertEquals(12, fresh.freedomShiftMonths)
+    }
+
+    @Test
+    fun `safe-spend caps drive comfortable, tight, over budget, and credit limit keeps precedence`() {
+        val c = card(limitCents = 1_000_000L)
+        val existing = activePlanWithInstallments(id = 1L, card = c, monthlyCents = 30_000L, monthsRemaining = 10)
+        val summary = CardWithSummary(c, listOf(existing), emptyList(), 30_000L, 300_000L)
+
+        // Overall cap 60,000; +10,000 => 40,000 (67%) -> COMFORTABLE
+        val underCap = AffordabilitySimulator.simulate(
+            input = AffordabilitySimulationInput(
+                purchasePriceCents = 100_000L,
+                tenureMonths = 10,
+                selectedCardId = c.id,
+                startDate = startDate
+            ),
+            existingCards = listOf(summary),
+            existingPlans = listOf(existing),
+            defaultCurrency = "USD",
+            overallMonthlyBudgetCapCents = 60_000L
+        )!!
+        assertEquals(AffordabilityVerdict.COMFORTABLE, underCap.verdict)
+        assertEquals(BudgetCapSeverity.NONE, underCap.budgetCapCheck.overallStatus?.severity)
+
+        // Overall cap 45,000; +10,000 => 40,000 (89%) -> TIGHT
+        val nearCap = AffordabilitySimulator.simulate(
+            input = AffordabilitySimulationInput(
+                purchasePriceCents = 100_000L,
+                tenureMonths = 10,
+                selectedCardId = c.id,
+                startDate = startDate
+            ),
+            existingCards = listOf(summary),
+            existingPlans = listOf(existing),
+            defaultCurrency = "USD",
+            overallMonthlyBudgetCapCents = 45_000L
+        )!!
+        assertEquals(AffordabilityVerdict.TIGHT, nearCap.verdict)
+        assertEquals(BudgetCapSeverity.APPROACHING, nearCap.budgetCapCheck.overallStatus?.severity)
+
+        // Overall cap 35,000; +10,000 => 40,000 (114%) -> OVER_BUDGET
+        val overOverallCap = AffordabilitySimulator.simulate(
+            input = AffordabilitySimulationInput(
+                purchasePriceCents = 100_000L,
+                tenureMonths = 10,
+                selectedCardId = c.id,
+                startDate = startDate
+            ),
+            existingCards = listOf(summary),
+            existingPlans = listOf(existing),
+            defaultCurrency = "USD",
+            overallMonthlyBudgetCapCents = 35_000L
+        )!!
+        assertEquals(AffordabilityVerdict.OVER_BUDGET, overOverallCap.verdict)
+        assertEquals(BudgetCapSeverity.EXCEEDED, overOverallCap.budgetCapCheck.overallStatus?.severity)
+
+        // Per-card cap 35,000; +10,000 => 40,000 -> OVER_BUDGET even without overall cap
+        val cappedCard = c.copy(monthlyBudgetCap = 35_000L)
+        val cappedSummary = CardWithSummary(cappedCard, listOf(existing), emptyList(), 30_000L, 300_000L)
+        val overCardCap = AffordabilitySimulator.simulate(
+            input = AffordabilitySimulationInput(
+                purchasePriceCents = 100_000L,
+                tenureMonths = 10,
+                selectedCardId = cappedCard.id,
+                startDate = startDate
+            ),
+            existingCards = listOf(cappedSummary),
+            existingPlans = listOf(existing),
+            defaultCurrency = "USD",
+            overallMonthlyBudgetCapCents = null
+        )!!
+        assertEquals(AffordabilityVerdict.OVER_BUDGET, overCardCap.verdict)
+        assertEquals(BudgetCapSeverity.EXCEEDED, overCardCap.budgetCapCheck.cardStatus?.severity)
+
+        // Exceeding BOTH credit limit and budget cap returns OVER_LIMIT
+        val lowLimitCard = c.copy(creditLimit = 350_000L, monthlyBudgetCap = 35_000L)
+        val lowLimitSummary = CardWithSummary(lowLimitCard, listOf(existing), emptyList(), 30_000L, 300_000L)
+        val overBoth = AffordabilitySimulator.simulate(
+            input = AffordabilitySimulationInput(
+                purchasePriceCents = 100_000L,
+                tenureMonths = 10,
+                selectedCardId = lowLimitCard.id,
+                startDate = startDate
+            ),
+            existingCards = listOf(lowLimitSummary),
+            existingPlans = listOf(existing),
+            defaultCurrency = "USD",
+            overallMonthlyBudgetCapCents = 35_000L
+        )!!
+        assertEquals(AffordabilityVerdict.OVER_LIMIT, overBoth.verdict)
+        assertTrue(overBoth.exceedsCreditLimit)
+        assertTrue(overBoth.budgetCapCheck.isExceeded)
     }
 }

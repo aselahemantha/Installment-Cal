@@ -27,6 +27,7 @@ class AppContainer(context: Context) {
 
     suspend fun ensureSeeded() {
         DatabaseSeeder.seedIfEmpty(database)
+        repository.markOverdueInstallments()
         runCatching { TrancheWidgetUpdater.updateAll(appContext) }
     }
 }

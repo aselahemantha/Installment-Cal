@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -103,6 +104,7 @@ fun SettingsScreen(
     onUpdateUserName: (String) -> Unit,
     onUpdateReminderDays: (Int) -> Unit,
     onToggleQuietHours: (Boolean) -> Unit,
+    onUpdateQuietHoursRange: (Int, Int) -> Unit,
     onSendTestReminder: () -> Unit,
     onToggleBiometricLock: (Boolean) -> Unit,
     onToggleFlagSecure: (Boolean) -> Unit,
@@ -121,6 +123,7 @@ fun SettingsScreen(
     val pulseColors = PulseTheme.colors
     var showNameDialog by remember { mutableStateOf(false) }
     var showBudgetCapDialog by remember { mutableStateOf(false) }
+    var showQuietHoursDialog by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
     var showAccentPickerDialog by remember { mutableStateOf(false) }
 
@@ -237,14 +240,30 @@ fun SettingsScreen(
                         }
                     }
                     HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
+                    val quietStartLabel = Formatters.formatHourOfDay(prefs.quietStartHour)
+                    val quietEndLabel = Formatters.formatHourOfDay(prefs.quietEndHour)
                     SettingsSwitchRow(
                         icon = Icons.Rounded.NotificationsActive,
                         iconBg = pulseColors.lavenderSoft,
-                        title = stringResource(R.string.settings_quiet_hours),
+                        title = stringResource(R.string.settings_quiet_hours_range, quietStartLabel, quietEndLabel),
                         subtitle = stringResource(R.string.settings_quiet_hours_subtitle),
                         checked = prefs.quietHoursEnabled,
                         onCheckedChange = onToggleQuietHours
                     )
+                    if (prefs.quietHoursEnabled) {
+                        HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
+                        SettingsNavRow(
+                            icon = Icons.Rounded.Schedule,
+                            iconBg = pulseColors.lavenderSoft,
+                            title = stringResource(R.string.settings_quiet_hours_window_title),
+                            subtitle = stringResource(
+                                R.string.settings_quiet_hours_window_subtitle,
+                                quietStartLabel,
+                                quietEndLabel
+                            ),
+                            onClick = { showQuietHoursDialog = true }
+                        )
+                    }
                     HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.NotificationsActive,
@@ -663,6 +682,124 @@ fun SettingsScreen(
         )
     }
 
+    if (showQuietHoursDialog) {
+        var startHour by remember(prefs.quietStartHour) { mutableStateOf(prefs.quietStartHour) }
+        var endHour by remember(prefs.quietEndHour) { mutableStateOf(prefs.quietEndHour) }
+        val isInvalidRange = startHour == endHour
+        val durationHours = if (startHour < endHour) endHour - startHour else (24 - startHour) + endHour
+        val presets = listOf(22 to 7, 23 to 8, 21 to 6)
+
+        AlertDialog(
+            onDismissRequest = { showQuietHoursDialog = false },
+            containerColor = pulseColors.cardSurface,
+            title = {
+                Text(
+                    stringResource(R.string.settings_quiet_hours_dialog_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_quiet_hours_dialog_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_quiet_hours_presets),
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            presets.forEach { (presetStart, presetEnd) ->
+                                val selected = startHour == presetStart && endHour == presetEnd
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) pulseColors.yellow else pulseColors.puttyWell,
+                                    border = BorderStroke(1.2.dp, pulseColors.outlineInk),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            startHour = presetStart
+                                            endHour = presetEnd
+                                        }
+                                ) {
+                                    Text(
+                                        text = "${Formatters.formatHourOfDay(presetStart)} – ${Formatters.formatHourOfDay(presetEnd)}",
+                                        style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    QuietHourStepperRow(
+                        label = stringResource(R.string.settings_quiet_hours_start_label),
+                        hour = startHour,
+                        onDecrement = { startHour = (startHour + 23) % 24 },
+                        onIncrement = { startHour = (startHour + 1) % 24 }
+                    )
+
+                    QuietHourStepperRow(
+                        label = stringResource(R.string.settings_quiet_hours_end_label),
+                        hour = endHour,
+                        onDecrement = { endHour = (endHour + 23) % 24 },
+                        onIncrement = { endHour = (endHour + 1) % 24 }
+                    )
+
+                    if (isInvalidRange) {
+                        Text(
+                            text = stringResource(R.string.settings_quiet_hours_same_error),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(
+                                if (startHour > endHour) {
+                                    R.string.settings_quiet_hours_duration_overnight
+                                } else {
+                                    R.string.settings_quiet_hours_duration_daytime
+                                },
+                                durationHours
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isInvalidRange,
+                    onClick = {
+                        onUpdateQuietHoursRange(startHour, endHour)
+                        showQuietHoursDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showQuietHoursDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
     if (showAccentPickerDialog) {
         TactileColorPickerDialog(
             title = stringResource(R.string.settings_app_accent_title),
@@ -705,6 +842,59 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun QuietHourStepperRow(
+    label: String,
+    hour: Int,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = pulseColors.puttyWell,
+        border = BorderStroke(1.dp, pulseColors.outlineInk),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onDecrement) {
+                    Icon(
+                        imageVector = Icons.Rounded.Remove,
+                        contentDescription = stringResource(R.string.cd_decrease),
+                        tint = pulseColors.borderInk
+                    )
+                }
+                Text(
+                    text = Formatters.formatHourOfDay(hour),
+                    style = MaterialTheme.typography.titleSmall.monoTabular(),
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                IconButton(onClick = onIncrement) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.cd_increase),
+                        tint = pulseColors.borderInk
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -8,6 +8,7 @@ import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
+import com.r2ops.tranche.system.DeductionReminderWorker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -139,5 +140,73 @@ class ReminderPolicyTest {
         assertEquals(2, decision!!.daysUntilDue)
         assertEquals(1, decision.unpaidCount)
         assertEquals(12_000L, decision.unpaidTotalCents)
+    }
+
+    @Test
+    fun `overdue plan alert detects missed and past-due upcoming while ignoring paid, due today, and closed plans`() {
+        val c = card()
+        val overduePlan = planWithDetails(
+            id = 10L,
+            card = c,
+            installments = listOf(
+                Installment(1L, 10L, 1, today.minusDays(20), 5_000L, InstallmentStatus.PAID, paidDate = today.minusDays(19)),
+                Installment(2L, 10L, 2, today.minusDays(5), 10_000L, InstallmentStatus.MISSED),
+                Installment(3L, 10L, 3, today.minusDays(1), 15_000L, InstallmentStatus.UPCOMING),
+                Installment(4L, 10L, 4, today, 20_000L, InstallmentStatus.UPCOMING)
+            )
+        )
+        val decision = ReminderPolicy.evaluateOverduePlanAlert(overduePlan, today = today)
+        assertNotNull(decision)
+        assertEquals(10L, decision!!.planId)
+        assertEquals(2L, decision.installmentId)
+        assertEquals(2, decision.overdueCount)
+        assertEquals(25_000L, decision.overdueTotalCents)
+        assertEquals(5, decision.daysOverdue)
+        assertEquals(today.minusDays(5), decision.oldestDueDate)
+
+        // Due today is NOT overdue
+        val dueTodayOnly = planWithDetails(
+            id = 11L,
+            card = c,
+            installments = listOf(
+                Installment(5L, 11L, 1, today, 10_000L, InstallmentStatus.UPCOMING)
+            )
+        )
+        assertNull(ReminderPolicy.evaluateOverduePlanAlert(dueTodayOnly, today = today))
+
+        // Closed plans never trigger overdue alerts
+        val completedPlan = planWithDetails(
+            id = 12L,
+            card = c,
+            status = PlanStatus.COMPLETED,
+            installments = listOf(
+                Installment(6L, 12L, 1, today.minusDays(3), 10_000L, InstallmentStatus.MISSED)
+            )
+        )
+        val foreclosedPlan = completedPlan.copy(plan = completedPlan.plan.copy(status = PlanStatus.FORECLOSED))
+        assertNull(ReminderPolicy.evaluateOverduePlanAlert(completedPlan, today = today))
+        assertNull(ReminderPolicy.evaluateOverduePlanAlert(foreclosedPlan, today = today))
+    }
+
+    @Test
+    fun `isInQuietHours handles custom overnight and daytime windows with boundary semantics`() {
+        // Overnight: 22:00 .. 07:00 (22 inclusive, 7 exclusive)
+        assertTrue(DeductionReminderWorker.isInQuietHours(22, 22, 7))
+        assertTrue(DeductionReminderWorker.isInQuietHours(0, 22, 7))
+        assertTrue(DeductionReminderWorker.isInQuietHours(6, 22, 7))
+        assertFalse(DeductionReminderWorker.isInQuietHours(7, 22, 7))
+        assertFalse(DeductionReminderWorker.isInQuietHours(21, 22, 7))
+
+        // Overnight custom: 23:00 .. 06:00
+        assertTrue(DeductionReminderWorker.isInQuietHours(23, 23, 6))
+        assertTrue(DeductionReminderWorker.isInQuietHours(5, 23, 6))
+        assertFalse(DeductionReminderWorker.isInQuietHours(6, 23, 6))
+        assertFalse(DeductionReminderWorker.isInQuietHours(22, 23, 6))
+
+        // Daytime: 09:00 .. 17:00 (9 inclusive, 17 exclusive)
+        assertTrue(DeductionReminderWorker.isInQuietHours(9, 9, 17))
+        assertTrue(DeductionReminderWorker.isInQuietHours(16, 9, 17))
+        assertFalse(DeductionReminderWorker.isInQuietHours(17, 9, 17))
+        assertFalse(DeductionReminderWorker.isInQuietHours(8, 9, 17))
     }
 }

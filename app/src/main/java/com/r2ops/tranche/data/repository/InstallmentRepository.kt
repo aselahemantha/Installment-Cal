@@ -263,15 +263,28 @@ class InstallmentRepository(
         return savedPlanId
     }
 
+    suspend fun markOverdueInstallments(today: LocalDate = LocalDate.now()): Int {
+        val updated = installmentDao.markOverdueUpcomingAsMissed(today)
+        if (updated > 0) {
+            onDataChanged()
+        }
+        return updated
+    }
+
     suspend fun setInstallmentPaid(installmentId: Long, paid: Boolean) {
         var mutated = false
         var touchedPlanId: Long? = null
         var touchedCardId: Long? = null
         db.withTransaction {
             val entity = installmentDao.getById(installmentId) ?: return@withTransaction
+            val today = LocalDate.now()
             val updated = entity.copy(
-                status = if (paid) InstallmentStatus.PAID else InstallmentStatus.UPCOMING,
-                paidDate = if (paid) LocalDate.now() else null
+                status = when {
+                    paid -> InstallmentStatus.PAID
+                    entity.dueDate.isBefore(today) -> InstallmentStatus.MISSED
+                    else -> InstallmentStatus.UPCOMING
+                },
+                paidDate = if (paid) today else null
             )
             installmentDao.update(updated)
             mutated = true
