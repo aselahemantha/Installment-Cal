@@ -3,6 +3,7 @@ package com.r2ops.tranche.domain.model
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.roundToLong
 
 data class CreditCard(
     val id: Long = 0,
@@ -31,10 +32,24 @@ data class InstallmentPlan(
     val interestRate: Double,
     val processingFee: Long,
     val includeFeeInInstallments: Boolean = false,
+    val interestType: InterestType = InterestType.REDUCING_BALANCE,
+    val frequency: PaymentFrequency = PaymentFrequency.MONTHLY,
     val startDate: LocalDate,
     val status: PlanStatus = PlanStatus.ACTIVE,
-    val notes: String? = null
-)
+    val notes: String? = null,
+    val warrantyExpiryDate: LocalDate? = null,
+    val returnWindowDate: LocalDate? = null,
+    val receiptFileName: String? = null,
+    val receiptMimeType: String? = null,
+    val receiptDisplayName: String? = null
+) {
+    val monthlyEquivalentCents: Long
+        get() = if (frequency == PaymentFrequency.MONTHLY) {
+            monthlyAmount
+        } else {
+            (monthlyAmount.toDouble() * (frequency.periodsPerYear / 12.0)).roundToLong()
+        }
+}
 
 data class Installment(
     val id: Long = 0,
@@ -114,8 +129,13 @@ data class PlanWithDetails(
 
     val expectedEndDate: LocalDate
         get() = installments.maxOfOrNull { it.dueDate }
-            ?: plan.startDate.plusMonths((plan.tenureMonths - 1).coerceAtLeast(0).toLong())
+            ?: plan.frequency.expectedEndDate(plan.startDate, plan.tenureMonths)
 }
+
+data class CurrencyAmount(
+    val currencyCode: String,
+    val amountCents: Long
+)
 
 data class CardWithSummary(
     val card: CreditCard,
@@ -183,5 +203,10 @@ data class UserPreferences(
     val dynamicColorEnabled: Boolean = false,
     val defaultCurrency: String = "USD",
     val appAccentArgb: Int? = null,
-    val monthlyBudgetCapCents: Long? = null
+    val monthlyBudgetCapCents: Long? = null,
+    val autoBackupEnabled: Boolean = false,
+    val autoBackupTreeUri: String? = null,
+    val autoBackupFolderLabel: String? = null,
+    val autoBackupLastRunEpochMs: Long? = null,
+    val autoBackupLastStatus: String? = null
 )

@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.r2ops.tranche.ui.components.AppStartupShimmer
 import com.r2ops.tranche.ui.components.PulseLogo
 import com.r2ops.tranche.ui.components.TactileButton
+import com.r2ops.tranche.ui.navigation.AppDeepLink
 import com.r2ops.tranche.ui.navigation.TrancheApp
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.TrancheTheme
@@ -45,6 +46,7 @@ import com.r2ops.tranche.ui.theme.TrancheTheme
 class MainActivity : FragmentActivity() {
 
     private var sharedSmsText by mutableStateOf<String?>(null)
+    private var pendingDeepLink by mutableStateOf<AppDeepLink?>(null)
     private var isUnlocked by mutableStateOf(false)
     private var authErrorText by mutableStateOf<String?>(null)
 
@@ -52,6 +54,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         extractSharedText(intent)
+        extractDeepLink(intent)
 
         val appContainer = (application as TrancheApplication).container
 
@@ -98,7 +101,9 @@ class MainActivity : FragmentActivity() {
                             container = appContainer,
                             prefs = prefs,
                             sharedSmsText = sharedSmsText,
-                            onConsumeSharedText = { sharedSmsText = null }
+                            onConsumeSharedText = { sharedSmsText = null },
+                            pendingDeepLink = pendingDeepLink,
+                            onConsumeDeepLink = { pendingDeepLink = null }
                         )
                     }
                 }
@@ -110,6 +115,13 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         extractSharedText(intent)
+        extractDeepLink(intent)
+    }
+
+    private fun extractDeepLink(intent: Intent?) {
+        AppDeepLink.fromIntent(intent)?.let { deepLink ->
+            pendingDeepLink = deepLink
+        }
     }
 
     private fun extractSharedText(intent: Intent?) {

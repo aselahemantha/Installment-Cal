@@ -5,9 +5,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -40,6 +43,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -63,6 +67,7 @@ import com.r2ops.tranche.ui.components.IntroHeroIllustration
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.SegmentedCardBreakdownBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
+import com.r2ops.tranche.ui.components.SwipeToMarkPaidContainer
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileIconSquare
@@ -76,6 +81,8 @@ fun DashboardScreen(
     state: DashboardUiState,
     onOpenReviewQueue: () -> Unit,
     onDismissAlerts: () -> Unit,
+    onSelectCurrency: (String?) -> Unit = {},
+    onMarkInstallmentPaid: (Long, String) -> Unit = { _, _ -> },
     onOpenPlanDetail: (Long) -> Unit,
     onOpenCardDetail: (Long) -> Unit,
     onOpenCards: () -> Unit,
@@ -222,6 +229,66 @@ fun DashboardScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Multi-Currency Filter Chips (shown only when cards span 2+ currencies)
+        if (state.hasMultipleCurrencies) {
+            item(key = "currency_filter_chips") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val allSelected = state.selectedCurrency == null
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (allSelected) pulseColors.yellow else pulseColors.cardSurface,
+                        border = BorderStroke(1.5.dp, pulseColors.outlineInk),
+                        modifier = Modifier
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onSelectCurrency(null) }
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.currency_filter_all),
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = if (allSelected) pulseColors.onFabContainer else pulseColors.borderInk
+                            )
+                        }
+                    }
+                    state.availableCurrencies.forEach { code ->
+                        val selected = state.selectedCurrency == code
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                            border = BorderStroke(1.5.dp, pulseColors.outlineInk),
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onSelectCurrency(code) }
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    text = code,
+                                    style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
+                                )
                             }
                         }
                     }
@@ -487,7 +554,9 @@ fun DashboardScreen(
                 DashboardStatTile(
                     label = stringResource(R.string.dashboard_stat_monthly),
                     value = Formatters.formatMoney(state.monthlyCommitmentCents, state.currencyCode, showCents = false),
-                    caption = state.overallBudgetStatus?.let { capStatus ->
+                    caption = state.monthlySecondarySummary?.let {
+                        stringResource(R.string.currency_secondary_summary, it)
+                    } ?: state.overallBudgetStatus?.let { capStatus ->
                         stringResource(R.string.budget_tile_percent_cap, capStatus.utilizationPercent)
                     } ?: stringResource(R.string.dashboard_stat_commitment),
                     icon = Icons.Rounded.CalendarToday,
@@ -501,7 +570,9 @@ fun DashboardScreen(
                 DashboardStatTile(
                     label = stringResource(R.string.dashboard_stat_seven_days),
                     value = Formatters.formatMoney(state.next7DaysCents, state.currencyCode, showCents = false),
-                    caption = stringResource(R.string.dashboard_stat_due_soon),
+                    caption = state.next7DaysSecondarySummary?.let {
+                        stringResource(R.string.currency_secondary_summary, it)
+                    } ?: stringResource(R.string.dashboard_stat_due_soon),
                     icon = Icons.Rounded.Bolt,
                     badgeColor = pulseColors.blue,
                     modifier = Modifier.weight(1f)
@@ -898,16 +969,19 @@ fun DashboardScreen(
                 val currency = pwd.card?.currency ?: state.currencyCode
                 val iconTileColor = itemBadgeColors[idx % itemBadgeColors.size]
 
-                TactileCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(),
-                    containerColor = pulseColors.cardSurface,
-                    borderWidth = 1.5.dp,
-                    shadowOffset = 2.dp,
-                    cornerRadius = 16.dp,
-                    onClick = { onOpenPlanDetail(pwd.plan.id) }
+                SwipeToMarkPaidContainer(
+                    enabled = inst.status != InstallmentStatus.PAID,
+                    onMarkPaid = { onMarkInstallmentPaid(inst.id, pwd.plan.title) },
+                    modifier = Modifier.animateItem()
                 ) {
+                    TactileCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = pulseColors.cardSurface,
+                        borderWidth = 1.5.dp,
+                        shadowOffset = 2.dp,
+                        cornerRadius = 16.dp,
+                        onClick = { onOpenPlanDetail(pwd.plan.id) }
+                    ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1039,6 +1113,7 @@ fun DashboardScreen(
                             )
                         }
                     }
+                }
                 }
             }
         }

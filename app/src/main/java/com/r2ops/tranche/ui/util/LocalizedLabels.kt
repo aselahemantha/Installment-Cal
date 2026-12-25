@@ -5,8 +5,10 @@ import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.model.AppThemeMode
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
 import com.r2ops.tranche.domain.model.MessageSource
 import com.r2ops.tranche.domain.model.MessageType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanCategory
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.ReviewStatus
@@ -60,6 +62,19 @@ fun InstallmentStatus.labelRes(): Int = when (this) {
     InstallmentStatus.PAID -> R.string.installment_status_paid
     InstallmentStatus.MISSED -> R.string.installment_status_missed
     InstallmentStatus.MISMATCH -> R.string.installment_status_mismatch
+}
+
+@StringRes
+fun InterestType.labelRes(): Int = when (this) {
+    InterestType.REDUCING_BALANCE -> R.string.interest_type_reducing
+    InterestType.FLAT_RATE -> R.string.interest_type_flat
+}
+
+@StringRes
+fun PaymentFrequency.labelRes(): Int = when (this) {
+    PaymentFrequency.MONTHLY -> R.string.frequency_monthly
+    PaymentFrequency.BI_WEEKLY -> R.string.frequency_biweekly
+    PaymentFrequency.WEEKLY -> R.string.frequency_weekly
 }
 
 @StringRes

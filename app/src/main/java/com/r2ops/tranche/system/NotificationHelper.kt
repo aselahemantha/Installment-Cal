@@ -13,6 +13,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.r2ops.tranche.MainActivity
 import com.r2ops.tranche.R
+import com.r2ops.tranche.ui.navigation.AppDeepLink
+
+data class PlanNotificationActionSpec(
+    val planId: Long,
+    val installmentId: Long,
+    val snoozeKey: String
+)
 
 object NotificationHelper {
     const val CHANNEL_REMINDERS = "reminders"
@@ -23,6 +30,8 @@ object NotificationHelper {
     fun planFinalNotificationId(planId: Long): Int = 2000 + planId.toInt()
     fun cardDueNotificationId(cardId: Long): Int = 3000 + cardId.toInt()
     fun planOverdueNotificationId(planId: Long): Int = 4000 + planId.toInt()
+    fun planProtectionNotificationId(planId: Long, isWarranty: Boolean): Int =
+        (if (isWarranty) 6000 else 5500) + planId.toInt()
 
     fun cancelNotification(context: Context, notificationId: Int) {
         NotificationManagerCompat.from(context).cancel(notificationId)
@@ -83,12 +92,18 @@ object NotificationHelper {
         channelId: String,
         notificationId: Int,
         title: String,
-        body: String
+        body: String,
+        deepLink: AppDeepLink? = null,
+        planActionSpec: PlanNotificationActionSpec? = null
     ) {
         if (!hasNotificationPermission(context)) return
 
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        val intent = if (deepLink != null) {
+            AppDeepLink.toLaunchIntent(context, deepLink)
+        } else {
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -97,14 +112,54 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_tranche)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
+
+        if (planActionSpec != null) {
+            val markPaidIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+                action = NotificationActionReceiver.ACTION_MARK_PAID
+                putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                putExtra(NotificationActionReceiver.EXTRA_PLAN_ID, planActionSpec.planId)
+                putExtra(NotificationActionReceiver.EXTRA_INSTALLMENT_ID, planActionSpec.installmentId)
+            }
+            val markPaidPendingIntent = PendingIntent.getBroadcast(
+                context,
+                notificationId * 10 + 1,
+                markPaidIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(
+                0,
+                context.getString(R.string.notification_action_mark_paid),
+                markPaidPendingIntent
+            )
+
+            val snoozeIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+                action = NotificationActionReceiver.ACTION_SNOOZE_ONE_DAY
+                putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                putExtra(NotificationActionReceiver.EXTRA_PLAN_ID, planActionSpec.planId)
+                putExtra(NotificationActionReceiver.EXTRA_INSTALLMENT_ID, planActionSpec.installmentId)
+                putExtra(NotificationActionReceiver.EXTRA_SNOOZE_KEY, planActionSpec.snoozeKey)
+            }
+            val snoozePendingIntent = PendingIntent.getBroadcast(
+                context,
+                notificationId * 10 + 2,
+                snoozeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(
+                0,
+                context.getString(R.string.notification_action_snooze_1d),
+                snoozePendingIntent
+            )
+        }
+
+        val notification = builder.build()
 
         try {
             NotificationManagerCompat.from(context).notify(notificationId, notification)

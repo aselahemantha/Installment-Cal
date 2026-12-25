@@ -62,6 +62,7 @@ import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.CalendarLoadingSkeleton
 import com.r2ops.tranche.ui.components.PulseEmptyStateCard
 import com.r2ops.tranche.ui.components.StatusPillBadge
+import com.r2ops.tranche.ui.components.SwipeToMarkPaidContainer
 import com.r2ops.tranche.ui.components.TactileButton
 import com.r2ops.tranche.ui.components.TactileCard
 import com.r2ops.tranche.ui.components.TactileIconSquare
@@ -88,6 +89,7 @@ fun CalendarScreen(
     onExportCsv: () -> Unit,
     onAddPlan: () -> Unit,
     onOpenPlanDetail: (Long) -> Unit,
+    onMarkInstallmentPaid: (Long, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val pulseColors = PulseTheme.colors
@@ -320,6 +322,29 @@ fun CalendarScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 4.dp)
                                 )
+                            }
+                            if (state.monthlyTotalsByCurrency.size > 1) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    state.monthlyTotalsByCurrency.forEach { entry ->
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = pulseColors.cardSurface,
+                                            border = BorderStroke(1.dp, pulseColors.outlineInk)
+                                        ) {
+                                            Text(
+                                                text = Formatters.formatMoney(entry.amountCents, entry.currencyCode),
+                                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -582,82 +607,86 @@ fun CalendarScreen(
                 val pwd = item.planWithDetails
                 val inst = item.installment
                 val currency = pwd.card?.currency ?: state.currencyCode
-                TactileCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(),
-                    containerColor = pulseColors.cardSurface,
-                    cornerRadius = 16.dp,
-                    shadowOffset = 3.dp,
-                    onClick = { onOpenPlanDetail(pwd.plan.id) }
+                SwipeToMarkPaidContainer(
+                    enabled = inst.status != InstallmentStatus.PAID,
+                    onMarkPaid = { onMarkInstallmentPaid(inst.id, pwd.plan.title) },
+                    modifier = Modifier.animateItem()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    TactileCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = pulseColors.cardSurface,
+                        cornerRadius = 16.dp,
+                        shadowOffset = 3.dp,
+                        onClick = { onOpenPlanDetail(pwd.plan.id) }
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(pulseColors.puttyWell)
-                                    .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(12.dp)),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text(
-                                    text = inst.dueDate.month.getDisplayName(TextStyle.SHORT, platformLocale).uppercase(),
-                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = inst.dueDate.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.titleMedium.monoTabular(),
-                                    fontWeight = FontWeight.Bold,
-                                    color = pulseColors.borderInk
-                                )
-                            }
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                Column(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(pulseColors.puttyWell)
+                                        .border(1.dp, pulseColors.outlineInk, RoundedCornerShape(12.dp)),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(
-                                        text = pwd.plan.title,
-                                        style = MaterialTheme.typography.titleSmall,
+                                        text = inst.dueDate.month.getDisplayName(TextStyle.SHORT, platformLocale).uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    StatusPillBadge(text = stringResource(InstallmentStatus.UPCOMING.labelRes()), tone = BadgeTone.UPCOMING)
+                                    Text(
+                                        text = inst.dueDate.dayOfMonth.toString(),
+                                        style = MaterialTheme.typography.titleMedium.monoTabular(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = pulseColors.borderInk
+                                    )
                                 }
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = pwd.plan.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        StatusPillBadge(text = stringResource(InstallmentStatus.UPCOMING.labelRes()), tone = BadgeTone.UPCOMING)
+                                    }
+                                    Text(
+                                        text = pwd.card?.nickname ?: stringResource(R.string.label_card_fallback),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = pwd.card?.nickname ?: stringResource(R.string.label_card_fallback),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = Formatters.formatMoney(inst.amount, currency),
+                                    style = MaterialTheme.typography.titleSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = stringResource(R.string.dashboard_inst_fraction, inst.number, pwd.totalCount),
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                        }
-
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = Formatters.formatMoney(inst.amount, currency),
-                                style = MaterialTheme.typography.titleSmall.monoTabular(),
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.dashboard_inst_fraction, inst.number, pwd.totalCount),
-                                style = MaterialTheme.typography.labelSmall.monoTabular(),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }
@@ -720,86 +749,90 @@ fun CalendarScreen(
                 val isPaid = inst.status == InstallmentStatus.PAID
                 val iconBg = if (isPaid) pulseColors.sageSoft else pulseColors.blueSoft
 
-                TactileCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(),
-                    containerColor = pulseColors.cardSurface,
-                    cornerRadius = 16.dp,
-                    shadowOffset = 3.dp,
-                    onClick = { onOpenPlanDetail(pwd.plan.id) }
+                SwipeToMarkPaidContainer(
+                    enabled = !isPaid,
+                    onMarkPaid = { onMarkInstallmentPaid(inst.id, pwd.plan.title) },
+                    modifier = Modifier.animateItem()
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    TactileCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = pulseColors.cardSurface,
+                        cornerRadius = 16.dp,
+                        shadowOffset = 3.dp,
+                        onClick = { onOpenPlanDetail(pwd.plan.id) }
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                TactileIconSquare(
-                                    containerColor = iconBg,
-                                    size = 40.dp,
-                                    cornerRadius = 10.dp,
-                                    shadowOffset = 2.dp
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(
-                                        imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
-                                        contentDescription = null,
-                                        tint = pulseColors.borderInk,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    TactileIconSquare(
+                                        containerColor = iconBg,
+                                        size = 40.dp,
+                                        cornerRadius = 10.dp,
+                                        shadowOffset = 2.dp
                                     ) {
-                                        Text(
-                                            text = pwd.plan.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        StatusPillBadge(
-                                            text = stringResource(
-                                                if (isPaid) InstallmentStatus.PAID.labelRes() else InstallmentStatus.UPCOMING.labelRes()
-                                            ),
-                                            tone = if (isPaid) BadgeTone.SUCCESS else BadgeTone.UPCOMING
+                                        Icon(
+                                            imageVector = planIconFor(pwd.plan.title, pwd.plan.category),
+                                            contentDescription = null,
+                                            tint = pulseColors.borderInk,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
-                                    Text(
-                                        text = stringResource(
-                                            R.string.calendar_date_and_card,
-                                            Formatters.formatFullDate(inst.dueDate),
-                                            pwd.card?.nickname ?: stringResource(R.string.label_card_fallback)
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall.monoTabular(),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = pwd.plan.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            StatusPillBadge(
+                                                text = stringResource(
+                                                    if (isPaid) InstallmentStatus.PAID.labelRes() else InstallmentStatus.UPCOMING.labelRes()
+                                                ),
+                                                tone = if (isPaid) BadgeTone.SUCCESS else BadgeTone.UPCOMING
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(
+                                                R.string.calendar_date_and_card,
+                                                Formatters.formatFullDate(inst.dueDate),
+                                                pwd.card?.nickname ?: stringResource(R.string.label_card_fallback)
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
+
+                                Text(
+                                    text = Formatters.formatMoney(inst.amount, currency),
+                                    style = MaterialTheme.typography.titleMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
 
-                            Text(
-                                text = Formatters.formatMoney(inst.amount, currency),
-                                style = MaterialTheme.typography.titleMedium.monoTabular(),
-                                fontWeight = FontWeight.Bold
+                            AnimatedPulseProgressBar(
+                                progress = pwd.progressFraction,
+                                height = 10.dp,
+                                color = if (isPaid) pulseColors.sage else pulseColors.blue
                             )
                         }
-
-                        AnimatedPulseProgressBar(
-                            progress = pwd.progressFraction,
-                            height = 10.dp,
-                            color = if (isPaid) pulseColors.sage else pulseColors.blue
-                        )
                     }
                 }
             }

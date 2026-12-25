@@ -29,6 +29,20 @@ data class MatchCandidate(
     val mismatchNote: String? = null
 )
 
+enum class AutoMatchOutcome {
+    WOULD_AUTO_MATCH,
+    PENDING_REVIEW
+}
+
+data class ParserDiagnosticReport(
+    val parsed: ParsedMessageResult,
+    val matchedTemplate: ParserTemplate?,
+    val matchCandidate: MatchCandidate?,
+    val combinedConfidence: Float?,
+    val outcome: AutoMatchOutcome,
+    val reasons: List<String>
+)
+
 object MessageParserEngine {
 
     fun builtInTemplates(): List<ParserTemplate> = listOf(
@@ -238,6 +252,89 @@ object MessageParserEngine {
         }
 
         return scored.maxByOrNull { it.confidence }
+    }
+
+    fun validateRegex(pattern: String): String? {
+        if (pattern.isBlank()) return "Pattern cannot be empty"
+        return try {
+            Regex(pattern)
+            null
+        } catch (err: Exception) {
+            err.message ?: "Invalid regex pattern"
+        }
+    }
+
+    fun diagnoseMessage(
+        sender: String,
+        body: String,
+        receivedDate: LocalDate = LocalDate.now(),
+        templates: List<ParserTemplate> = builtInTemplates(),
+        cards: List<CreditCard> = emptyList(),
+        plans: List<InstallmentPlan> = emptyList(),
+        installments: List<Installment> = emptyList()
+    ): ParserDiagnosticReport {
+        val parsed = parseMessage(sender, body, templates)
+        val matchedTemplate = parsed.matchedTemplateId?.let { id ->
+            templates.firstOrNull { it.id == id }
+        }
+        val reasons = mutableListOf<String>()
+
+        if (matchedTemplate != null) {
+            val scope = if (matchedTemplate.isBuiltIn) "built-in" else "custom"
+            reasons.add("Matched $scope template for ${matchedTemplate.bank} (${matchedTemplate.type.displayName}).")
+        } else {
+            reasons.add("No template regex matched; fell back to heuristic parser.")
+        }
+
+        if (parsed.amountCents == null || parsed.amountCents <= 0L) {
+            reasons.add("Could not extract a transaction amount.")
+        }
+        if (parsed.last4 == null) {
+            reasons.add("Could not extract the card's last 4 digits.")
+        } else if (cards.isNotEmpty() && cards.none { !it.archived && it.last4 == parsed.last4 }) {
+            reasons.add("Card ending in •••• ${parsed.last4} does not match any active card.")
+        }
+
+        val candidate = findBestMatch(parsed, receivedDate, cards, plans, installments)
+        val combined = candidate?.let { (parsed.confidence + it.confidence) / 2f }
+        val threshold = 0.85f
+
+        val outcome = when {
+            parsed.type != MessageType.DEDUCTION && parsed.type != MessageType.UNKNOWN -> {
+                reasons.add("Message type '${parsed.type.displayName}' does not auto-mark installments paid.")
+                AutoMatchOutcome.PENDING_REVIEW
+            }
+            candidate == null -> {
+                if (cards.isEmpty() || plans.isEmpty()) {
+                    reasons.add("No active installment plans available to match against.")
+                } else {
+                    reasons.add("No unpaid installment due within ±18 days of ${receivedDate}.")
+                }
+                AutoMatchOutcome.PENDING_REVIEW
+            }
+            candidate.isAmountMismatch -> {
+                reasons.add("Amount mismatch detected (${candidate.mismatchNote ?: "differs by >2%"}). Flagged for review.")
+                AutoMatchOutcome.PENDING_REVIEW
+            }
+            combined != null && combined >= threshold -> {
+                reasons.add("Combined confidence ${(combined * 100).toInt()}% meets the 85% auto-match threshold.")
+                AutoMatchOutcome.WOULD_AUTO_MATCH
+            }
+            else -> {
+                val pct = ((combined ?: 0f) * 100).toInt()
+                reasons.add("Combined confidence $pct% is below the 85% auto-match threshold.")
+                AutoMatchOutcome.PENDING_REVIEW
+            }
+        }
+
+        return ParserDiagnosticReport(
+            parsed = parsed,
+            matchedTemplate = matchedTemplate,
+            matchCandidate = candidate,
+            combinedConfidence = combined,
+            outcome = outcome,
+            reasons = reasons
+        )
     }
 
     /**

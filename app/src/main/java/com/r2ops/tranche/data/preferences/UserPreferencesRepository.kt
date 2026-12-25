@@ -36,6 +36,11 @@ class UserPreferencesRepository(
         val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
         val APP_ACCENT_ARGB = intPreferencesKey("app_accent_argb")
         val MONTHLY_BUDGET_CAP_CENTS = longPreferencesKey("monthly_budget_cap_cents")
+        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+        val AUTO_BACKUP_TREE_URI = stringPreferencesKey("auto_backup_tree_uri")
+        val AUTO_BACKUP_FOLDER_LABEL = stringPreferencesKey("auto_backup_folder_label")
+        val AUTO_BACKUP_LAST_RUN_MS = longPreferencesKey("auto_backup_last_run_ms")
+        val AUTO_BACKUP_LAST_STATUS = stringPreferencesKey("auto_backup_last_status")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -55,7 +60,12 @@ class UserPreferencesRepository(
             dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
             defaultCurrency = prefs[Keys.DEFAULT_CURRENCY] ?: "USD",
             appAccentArgb = prefs[Keys.APP_ACCENT_ARGB],
-            monthlyBudgetCapCents = prefs[Keys.MONTHLY_BUDGET_CAP_CENTS]
+            monthlyBudgetCapCents = prefs[Keys.MONTHLY_BUDGET_CAP_CENTS],
+            autoBackupEnabled = prefs[Keys.AUTO_BACKUP_ENABLED] ?: false,
+            autoBackupTreeUri = prefs[Keys.AUTO_BACKUP_TREE_URI],
+            autoBackupFolderLabel = prefs[Keys.AUTO_BACKUP_FOLDER_LABEL],
+            autoBackupLastRunEpochMs = prefs[Keys.AUTO_BACKUP_LAST_RUN_MS],
+            autoBackupLastStatus = prefs[Keys.AUTO_BACKUP_LAST_STATUS]
         )
     }
 
@@ -126,6 +136,49 @@ class UserPreferencesRepository(
             } else {
                 prefs[Keys.MONTHLY_BUDGET_CAP_CENTS] = capCents
             }
+        }
+    }
+
+    suspend fun setAutoBackupConfig(
+        enabled: Boolean,
+        treeUri: String?,
+        folderLabel: String?
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AUTO_BACKUP_ENABLED] = enabled
+            if (treeUri.isNullOrBlank()) {
+                prefs.remove(Keys.AUTO_BACKUP_TREE_URI)
+            } else {
+                prefs[Keys.AUTO_BACKUP_TREE_URI] = treeUri
+            }
+            if (folderLabel.isNullOrBlank()) {
+                prefs.remove(Keys.AUTO_BACKUP_FOLDER_LABEL)
+            } else {
+                prefs[Keys.AUTO_BACKUP_FOLDER_LABEL] = folderLabel
+            }
+        }
+    }
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AUTO_BACKUP_ENABLED] = enabled
+        }
+    }
+
+    suspend fun recordAutoBackupResult(epochMs: Long, status: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AUTO_BACKUP_LAST_RUN_MS] = epochMs
+            prefs[Keys.AUTO_BACKUP_LAST_STATUS] = status
+        }
+    }
+
+    suspend fun clearAutoBackupConfig() {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AUTO_BACKUP_ENABLED] = false
+            prefs.remove(Keys.AUTO_BACKUP_TREE_URI)
+            prefs.remove(Keys.AUTO_BACKUP_FOLDER_LABEL)
+            prefs.remove(Keys.AUTO_BACKUP_LAST_RUN_MS)
+            prefs.remove(Keys.AUTO_BACKUP_LAST_STATUS)
         }
     }
 }

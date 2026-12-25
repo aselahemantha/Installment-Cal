@@ -775,4 +775,173 @@
     <string name="notification_overdue_body_multi">%1$d overdue payments (%2$s total, oldest %3$s) on %4$s (•••• %5$s).</string>
     <string name="notification_overdue_yesterday">yesterday</string>
     <string name="notification_overdue_days_ago">%1$d days ago</string>
+
+    <!-- Interest Type, BNPL Frequencies & Deferred Start -->
+    <string name="interest_type_reducing">Reducing APR</string>
+    <string name="interest_type_flat">Flat Monthly</string>
+    <string name="frequency_monthly">Monthly</string>
+    <string name="frequency_biweekly">Bi-weekly</string>
+    <string name="frequency_weekly">Weekly</string>
+    <string name="plan_form_frequency_header">PAYMENT FREQUENCY</string>
+    <string name="plan_form_interest_type_header">INTEREST METHOD</string>
+    <string name="plan_form_flat_rate_label">Flat Rate (% / mo)</string>
+    <string name="plan_form_per_installment_label">Per-Installment</string>
+    <string name="plan_form_installment_count_header">INSTALLMENTS: %1$d</string>
+    <string name="plan_form_installment_chip">%1$dx</string>
+    <string name="plan_form_defer_today">Today</string>
+    <string name="plan_form_defer_14d">+14d</string>
+    <string name="plan_form_defer_30d">+30d</string>
+    <string name="plan_form_defer_next_statement">Next Stmt</string>
+    <string name="plan_form_preview_summary_freq">%1$d %2$s payments of %3$s</string>
+    <string name="plan_form_preview_effective_apr">Est. Eff. APR: %1$.1f%%</string>
+    <string name="plan_detail_per_installment_charge">Per-Installment</string>
+
+    <!-- Per-Installment Overrides -->
+    <string name="cd_edit_installment">Edit installment</string>
+    <string name="inst_edit_dialog_title">Edit Installment #%1$d / %2$d</string>
+    <string name="inst_edit_amount_label">Amount (%1$s)</string>
+    <string name="inst_edit_due_date_label">Due Date</string>
+    <string name="inst_edit_status_label">Status</string>
+    <string name="inst_edit_paid_date_label">Paid Date</string>
+    <string name="snackbar_installment_updated">Installment updated</string>
+
+    <!-- Multi-Currency Totals -->
+    <string name="currency_filter_all">All</string>
+    <string name="currency_secondary_summary">+%1$s</string>
+
+    <!-- Simulator Comparison & Best Card Ranker -->
+    <string name="simulator_compare_title">Compare Tenures</string>
+    <string name="simulator_compare_subtitle">Tap an option to switch your simulated plan</string>
+    <string name="simulator_compare_extra">+%1$s extra</string>
+    <string name="simulator_compare_no_extra">No extra cost</string>
+    <string name="simulator_compare_apr">APR %1$.1f%%</string>
+    <string name="simulator_compare_selected">Active</string>
+    <string name="simulator_best_card_title">Best Card to Use</string>
+    <string name="simulator_best_card_subtitle">Ranked by limit headroom, utilization &amp; float</string>
+    <string name="simulator_best_card_badge">#1 Best Fit</string>
+    <string name="simulator_best_card_float">%1$dd float</string>
+    <string name="simulator_best_card_util">%1$d%% util</string>
+    <string name="simulator_best_card_no_limit">No limit set</string>
+    <string name="simulator_best_card_headroom">%1$s left</string>
+    <string name="simulator_rank_reason_best">Best balance of headroom &amp; float</string>
+    <string name="simulator_rank_reason_low_util">Lowest credit utilization</string>
+    <string name="simulator_rank_reason_float">Furthest statement closing date</string>
+    <string name="simulator_rank_reason_no_limit">No credit limit configured</string>
+    <string name="simulator_rank_reason_over_budget">Crosses card safe-spend cap</string>
+    <string name="simulator_rank_reason_over_limit">Exceeds available credit limit</string>
+
+    <!-- Extra-Cash Payoff Optimizer (Snowball vs Avalanche) -->
+    <string name="payoff_opt_title">Extra-Cash Payoff Optimizer</string>
+    <string name="payoff_opt_subtitle">Compare Snowball (cash flow) vs. Avalanche (interest saved)</string>
+    <string name="payoff_opt_cash_label">Spare Cash (%1$s)</string>
+    <string name="payoff_opt_fee_label">Exit Fee (%)</string>
+    <string name="payoff_opt_strategy_snowball">Cash Flow First</string>
+    <string name="payoff_opt_strategy_snowball_sub">Snowball</string>
+    <string name="payoff_opt_strategy_avalanche">Interest Saver</string>
+    <string name="payoff_opt_strategy_avalanche_sub">Avalanche</string>
+    <string name="payoff_opt_freed_mo">%1$s/mo freed</string>
+    <string name="payoff_opt_saved">%1$s saved</string>
+    <string name="payoff_opt_plans_count">%1$d plan(s)</string>
+    <string name="payoff_opt_remaining_cash">Cash left over: %1$s</string>
+    <string name="payoff_opt_settlement_cost">Settle for %1$s</string>
+    <string name="payoff_opt_shortfall_title">Not enough spare cash yet</string>
+    <string name="payoff_opt_shortfall_desc">Closest plan is %1$s (%2$s). Add %3$s more to settle it early.</string>
+    <string name="payoff_opt_cta_settle">Settle Recommended Plans</string>
+    <string name="payoff_opt_confirm_title">Confirm Early Settlement</string>
+    <string name="payoff_opt_confirm_body">Foreclose %1$d plan(s) for %2$s total, freeing %3$s/mo and saving %4$s?</string>
+    <string name="payoff_opt_empty_prompt">Enter extra cash above or tap a preset to see the optimal payoff plan.</string>
+
+    <!-- Actionable Notifications, Widget Actions, Shortcuts, Swipe & Duplicate -->
+    <string name="notification_action_mark_paid">Mark Paid</string>
+    <string name="notification_action_snooze_1d">Snooze 1 day</string>
+    <string name="cd_widget_add_plan">Add installment plan</string>
+    <string name="cd_widget_simulator">Open affordability simulator</string>
+    <string name="shortcut_add_plan_short">Add Plan</string>
+    <string name="shortcut_add_plan_long">Add Installment Plan</string>
+    <string name="shortcut_simulator_short">Can I Afford?</string>
+    <string name="shortcut_simulator_long">Affordability Simulator</string>
+    <string name="shortcut_calendar_short">Calendar</string>
+    <string name="shortcut_calendar_long">Upcoming Calendar</string>
+    <string name="action_mark_paid">Mark Paid</string>
+    <string name="action_undo">Undo</string>
+    <string name="snackbar_marked_paid_title">Marked paid: %1$s</string>
+    <string name="cd_duplicate_plan">Duplicate plan</string>
+    <string name="plan_duplicate_title_format">%1$s (Copy)</string>
+
+    <!-- Custom Parser Template Manager & Test Sandbox -->
+    <string name="settings_parser_manager_title">Parser Templates &amp; Test Sandbox</string>
+    <string name="settings_parser_manager_subtitle">Manage regex rules and diagnose bank alerts</string>
+    <string name="parser_manager_title">Parser Rules &amp; Sandbox</string>
+    <string name="parser_sandbox_title">Test Sandbox</string>
+    <string name="parser_sandbox_subtitle">Paste any bank SMS/notification to inspect how rules match</string>
+    <string name="parser_sandbox_sender_label">Sender</string>
+    <string name="parser_sandbox_body_label">Sample Message</string>
+    <string name="parser_sandbox_load_sample">Load Sample</string>
+    <string name="parser_sandbox_auto_match">Would Auto-Match</string>
+    <string name="parser_sandbox_pending_review">Pending Review</string>
+    <string name="parser_sandbox_extracted">Type: %1$s · Amount: %2$s · Card: %3$s · Conf: %4$d%%</string>
+    <string name="parser_manager_custom_header">CUSTOM RULES (%1$d)</string>
+    <string name="parser_manager_builtin_header">BUILT-IN RULES (%1$d)</string>
+    <string name="parser_manager_add_rule">Add Rule</string>
+    <string name="parser_manager_empty_custom">No custom templates yet. Add a rule or use Teach Mode from the Review Queue.</string>
+    <string name="parser_dialog_add_title">Add Custom Rule</string>
+    <string name="parser_dialog_edit_title">Edit Custom Rule</string>
+    <string name="parser_dialog_bank_label">Bank Name</string>
+    <string name="parser_dialog_sender_regex_label">Sender Regex</string>
+    <string name="parser_dialog_body_regex_label">Message Regex</string>
+    <string name="parser_dialog_capture_hint">Groups: (1) amount, (2) last 4 digits, optional (3) merchant.</string>
+    <string name="parser_dialog_delete_title">Delete Custom Rule?</string>
+    <string name="parser_dialog_delete_body">Remove the custom parser rule for %1$s?</string>
+    <string name="snackbar_parser_rule_saved">Custom parser rule saved</string>
+    <string name="snackbar_parser_rule_deleted">Custom parser rule deleted</string>
+
+    <!-- Scheduled Auto-Backup -->
+    <string name="settings_auto_backup_title">Weekly Auto-Backup</string>
+    <string name="settings_auto_backup_unconfigured">Pick a local folder once for encrypted weekly snapshots</string>
+    <string name="settings_auto_backup_status">Folder: %1$s · Last: %2$s</string>
+    <string name="settings_auto_backup_never">Never run</string>
+    <string name="settings_auto_backup_run_now">Back Up Now</string>
+    <string name="settings_auto_backup_change_folder">Change Folder</string>
+    <string name="backup_dialog_auto_setup_title">Set Auto-Backup Password</string>
+    <string name="backup_dialog_auto_setup_desc">Stored encrypted in Android Keystore so weekly local backups run automatically without prompting. Keep a copy to restore on another device.</string>
+    <string name="snackbar_auto_backup_done">Auto-backup saved: %1$s</string>
+    <string name="snackbar_auto_backup_failed">Auto-backup failed: %1$s</string>
+    <string name="snackbar_auto_backup_enabled">Weekly encrypted auto-backup enabled</string>
+
+    <!-- .ics & PDF Export -->
+    <string name="settings_export_ics">Export Schedule (.ics)</string>
+    <string name="settings_export_ics_subtitle">Sync due dates, warranties &amp; returns to Calendar</string>
+    <string name="settings_export_pdf">Export PDF Summary Report</string>
+    <string name="settings_export_pdf_subtitle">Shareable A4 overview with 6-month projection</string>
+    <string name="export_ics_filename">tranche-schedule.ics</string>
+    <string name="export_pdf_filename">tranche-monthly-summary.pdf</string>
+    <string name="snackbar_ics_exported">Calendar (.ics) schedule exported</string>
+    <string name="snackbar_pdf_exported">PDF summary report exported</string>
+
+    <!-- Receipt & Warranty Tracking -->
+    <string name="plan_form_protection_header">WARRANTY &amp; RETURN WINDOW (OPTIONAL)</string>
+    <string name="plan_form_return_window_label">Return Window Deadline</string>
+    <string name="plan_form_warranty_expiry_label">Warranty Expiry Date</string>
+    <string name="plan_form_protection_none">Not set</string>
+    <string name="plan_form_protection_1yr">+1 yr</string>
+    <string name="plan_form_protection_2yr">+2 yr</string>
+    <string name="plan_detail_protection_title">Receipt &amp; Warranty</string>
+    <string name="plan_detail_return_label">Return Window</string>
+    <string name="plan_detail_warranty_label">Warranty</string>
+    <string name="plan_detail_days_left">%1$d days left</string>
+    <string name="plan_detail_expires_today">Expires today</string>
+    <string name="plan_detail_expired">Expired</string>
+    <string name="plan_detail_receipt_encrypted">Encrypted on device</string>
+    <string name="plan_detail_receipt_attach">Attach Receipt (Photo / PDF)</string>
+    <string name="plan_detail_receipt_view">View</string>
+    <string name="plan_detail_receipt_replace">Replace</string>
+    <string name="plan_detail_receipt_remove">Remove</string>
+    <string name="snackbar_receipt_saved">Receipt encrypted &amp; attached</string>
+    <string name="snackbar_receipt_removed">Receipt removed</string>
+    <string name="snackbar_receipt_error">Could not handle receipt: %1$s</string>
+    <string name="snackbar_receipt_no_viewer">No app found to open this receipt type</string>
+    <string name="notification_warranty_title">Warranty expiring soon: %1$s</string>
+    <string name="notification_warranty_body">Warranty coverage ends %1$s (%2$s). Tap to view your receipt &amp; details.</string>
+    <string name="notification_return_title">Return window closing: %1$s</string>
+    <string name="notification_return_body">Last day to return is %1$s (%2$s). Tap to inspect plan details.</string>
 </resources>

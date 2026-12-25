@@ -56,7 +56,13 @@ import com.r2ops.tranche.domain.calculator.AffordabilitySimulationResult
 import com.r2ops.tranche.domain.calculator.AffordabilityVerdict
 import com.r2ops.tranche.domain.calculator.BudgetCapSeverity
 import com.r2ops.tranche.domain.calculator.BudgetCapStatus
+import com.r2ops.tranche.domain.calculator.CardRankReason
+import com.r2ops.tranche.domain.calculator.CardRecommendation
+import com.r2ops.tranche.domain.calculator.TenureComparisonOption
+import com.r2ops.tranche.domain.model.InterestType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.util.Formatters
+import com.r2ops.tranche.ui.util.labelRes
 import com.r2ops.tranche.ui.components.BadgeTone
 import com.r2ops.tranche.ui.components.PulseStackTopBar
 import com.r2ops.tranche.ui.components.StatusPillBadge
@@ -76,6 +82,8 @@ fun AffordabilitySimulatorScreen(
     onAprChange: (String) -> Unit,
     onFeeChange: (String) -> Unit,
     onIncludeFeeInInstallmentsChange: (Boolean) -> Unit,
+    onSelectInterestType: (InterestType) -> Unit = {},
+    onSelectFrequency: (PaymentFrequency) -> Unit = {},
     onReset: () -> Unit,
     onAddCardFirst: () -> Unit,
     onCreatePlanFromSimulation: (
@@ -84,7 +92,9 @@ fun AffordabilitySimulatorScreen(
         tenureMonths: Int,
         aprText: String,
         feeCents: Long,
-        includeFeeInInstallments: Boolean
+        includeFeeInInstallments: Boolean,
+        interestType: InterestType,
+        frequency: PaymentFrequency
     ) -> Unit
 ) {
     val pulseColors = PulseTheme.colors
@@ -248,10 +258,10 @@ fun AffordabilitySimulatorScreen(
                         }
                     }
 
-                    // Tenure Chips
+                    // Frequency Chips
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = stringResource(R.string.simulator_tenure_header, state.tenureMonths),
+                            text = stringResource(R.string.plan_form_frequency_header),
                             style = MaterialTheme.typography.labelSmall.monoTabular(),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -263,7 +273,59 @@ fun AffordabilitySimulatorScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            listOf(3, 6, 10, 12, 18, 24, 36).forEach { months ->
+                            PaymentFrequency.entries.forEach { freq ->
+                                val selected = state.frequency == freq
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                                    border = BorderStroke(1.5.dp, pulseColors.outlineInk),
+                                    modifier = Modifier
+                                        .height(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onSelectFrequency(freq) }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(freq.labelRes()),
+                                            style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Tenure Chips
+                    val tenureChoices = if (state.frequency == PaymentFrequency.MONTHLY) {
+                        listOf(3, 6, 10, 12, 18, 24, 36)
+                    } else {
+                        listOf(4, 6, 8, 12)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = if (state.frequency == PaymentFrequency.MONTHLY) {
+                                stringResource(R.string.simulator_tenure_header, state.tenureMonths)
+                            } else {
+                                stringResource(R.string.plan_form_installment_count_header, state.tenureMonths)
+                            },
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            tenureChoices.forEach { months ->
                                 val selected = state.tenureMonths == months
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
@@ -279,7 +341,54 @@ fun AffordabilitySimulatorScreen(
                                         modifier = Modifier.padding(horizontal = 12.dp)
                                     ) {
                                         Text(
-                                            text = stringResource(R.string.plan_form_tenure_chip, months),
+                                            text = if (state.frequency == PaymentFrequency.MONTHLY) {
+                                                stringResource(R.string.plan_form_tenure_chip, months)
+                                            } else {
+                                                stringResource(R.string.plan_form_installment_chip, months)
+                                            },
+                                            style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Interest Method Chips
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(R.string.plan_form_interest_type_header),
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            InterestType.entries.forEach { method ->
+                                val selected = state.interestType == method
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                                    border = BorderStroke(1.5.dp, pulseColors.outlineInk),
+                                    modifier = Modifier
+                                        .height(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onSelectInterestType(method) }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(method.labelRes()),
                                             style = MaterialTheme.typography.labelMedium.monoTabular(),
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
@@ -299,7 +408,17 @@ fun AffordabilitySimulatorScreen(
                         OutlinedTextField(
                             value = state.aprText,
                             onValueChange = onAprChange,
-                            label = { Text(stringResource(R.string.simulator_apr_label)) },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (state.interestType == InterestType.FLAT_RATE) {
+                                            R.string.plan_form_flat_rate_label
+                                        } else {
+                                            R.string.simulator_apr_label
+                                        }
+                                    )
+                                )
+                            },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
@@ -375,6 +494,22 @@ fun AffordabilitySimulatorScreen(
 
                 FreedomDateImpactCard(result = result)
 
+                if (state.tenureComparisons.size >= 2) {
+                    TenureComparisonCard(
+                        options = state.tenureComparisons,
+                        frequency = state.frequency,
+                        currencyCode = result.currencyCode,
+                        onSelectTenure = onSelectTenure
+                    )
+                }
+
+                if (state.cardRecommendations.size >= 2) {
+                    BestCardRankerCard(
+                        recommendations = state.cardRecommendations,
+                        onSelectCard = onSelectCard
+                    )
+                }
+
                 TactileButton(
                     onClick = {
                         if (state.activeCards.isNotEmpty()) {
@@ -384,7 +519,9 @@ fun AffordabilitySimulatorScreen(
                                 state.tenureMonths,
                                 state.aprText.ifBlank { "0.0" },
                                 state.processingFeeCents,
-                                state.includeFeeInInstallments
+                                state.includeFeeInInstallments,
+                                state.interestType,
+                                state.frequency
                             )
                         } else {
                             onAddCardFirst()
@@ -1173,6 +1310,250 @@ private fun FreedomDateImpactCard(result: AffordabilitySimulationResult) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun TenureComparisonCard(
+    options: List<TenureComparisonOption>,
+    frequency: PaymentFrequency,
+    currencyCode: String,
+    onSelectTenure: (Int) -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 18.dp,
+        shadowOffset = 3.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.simulator_compare_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.simulator_compare_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                options.forEach { opt ->
+                    val bg = if (opt.isSelected) pulseColors.yellowHighlight else pulseColors.puttyWell
+                    val borderColor = if (opt.isSelected) pulseColors.borderInk else pulseColors.outlineInk
+                    val tone = when (opt.verdict) {
+                        AffordabilityVerdict.COMFORTABLE -> BadgeTone.SUCCESS
+                        AffordabilityVerdict.TIGHT -> BadgeTone.PENDING
+                        AffordabilityVerdict.OVER_BUDGET, AffordabilityVerdict.OVER_LIMIT -> BadgeTone.ERROR
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = bg,
+                        border = BorderStroke(if (opt.isSelected) 2.dp else 1.2.dp, borderColor),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onSelectTenure(opt.tenureMonths) }
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (frequency == PaymentFrequency.MONTHLY) {
+                                        stringResource(R.string.plan_form_tenure_chip, opt.tenureMonths)
+                                    } else {
+                                        stringResource(R.string.plan_form_installment_chip, opt.tenureMonths)
+                                    },
+                                    style = MaterialTheme.typography.labelLarge.monoTabular(),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (opt.isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(pulseColors.yellow)
+                                            .border(1.dp, pulseColors.borderInk, CircleShape)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = Formatters.formatMoney(opt.installmentAmountCents, currencyCode, showCents = false),
+                                style = MaterialTheme.typography.titleMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Text(
+                                text = if (opt.totalInterestAndFeeCents > 0L) {
+                                    stringResource(
+                                        R.string.simulator_compare_extra,
+                                        Formatters.formatCompactMoney(opt.totalInterestAndFeeCents, currencyCode)
+                                    )
+                                } else {
+                                    stringResource(R.string.simulator_compare_no_extra)
+                                },
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            if (opt.effectiveAprPct > 0.0) {
+                                Text(
+                                    text = stringResource(R.string.simulator_compare_apr, opt.effectiveAprPct),
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    color = pulseColors.borderInk,
+                                    maxLines = 1
+                                )
+                            }
+
+                            StatusPillBadge(
+                                text = Formatters.formatShortMonthYear(opt.projectedFreedomMonth),
+                                tone = tone
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BestCardRankerCard(
+    recommendations: List<CardRecommendation>,
+    onSelectCard: (Long) -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 18.dp,
+        shadowOffset = 3.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.simulator_best_card_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.simulator_best_card_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            recommendations.forEach { rec ->
+                val bg = when {
+                    rec.isRecommended -> pulseColors.sageSoft.copy(alpha = 0.65f)
+                    rec.isSelected -> pulseColors.yellowHighlight
+                    else -> pulseColors.puttyWell
+                }
+                val reasonRes = when (rec.rankReason) {
+                    CardRankReason.BEST_OVERALL -> R.string.simulator_rank_reason_best
+                    CardRankReason.LOWEST_UTILIZATION -> R.string.simulator_rank_reason_low_util
+                    CardRankReason.LONGEST_FLOAT -> R.string.simulator_rank_reason_float
+                    CardRankReason.NO_LIMIT_SET -> R.string.simulator_rank_reason_no_limit
+                    CardRankReason.OVER_BUDGET_CAP -> R.string.simulator_rank_reason_over_budget
+                    CardRankReason.OVER_CREDIT_LIMIT -> R.string.simulator_rank_reason_over_limit
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = bg,
+                    border = BorderStroke(if (rec.isSelected) 2.dp else 1.2.dp, pulseColors.outlineInk),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onSelectCard(rec.card.id) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(rec.card.colorArgb))
+                                )
+                                Text(
+                                    text = "${rec.card.nickname} ••${rec.card.last4}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (rec.isRecommended) {
+                                    StatusPillBadge(
+                                        text = stringResource(R.string.simulator_best_card_badge),
+                                        tone = BadgeTone.SUCCESS
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(reasonRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = rec.projectedUtilizationPercent?.let {
+                                    stringResource(R.string.simulator_best_card_util, it)
+                                } ?: stringResource(R.string.simulator_best_card_no_limit),
+                                style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                fontWeight = FontWeight.Bold,
+                                color = when (rec.verdict) {
+                                    AffordabilityVerdict.OVER_LIMIT, AffordabilityVerdict.OVER_BUDGET -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                            Text(
+                                text = stringResource(R.string.simulator_best_card_float, rec.daysUntilStatementClose),
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

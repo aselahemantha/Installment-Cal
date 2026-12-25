@@ -4,13 +4,17 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.r2ops.tranche.R
 import com.r2ops.tranche.TrancheApplication
+import com.r2ops.tranche.domain.calculator.ProtectionAlertKind
 import com.r2ops.tranche.domain.calculator.ReminderPolicy
 import com.r2ops.tranche.domain.util.Formatters
+import com.r2ops.tranche.ui.navigation.AppDeepLink
 import com.r2ops.tranche.widget.TrancheWidgetUpdater
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -60,7 +64,8 @@ class DeductionReminderWorker(
                 val next = pwd.nextUpcomingInstallment
                 if (next != null) {
                     val planDedupKey = "plan_${decision.planId}_${decision.installmentId}"
-                    if (shouldPostOnceToday(dedupPrefs, planDedupKey, today)) {
+                    val isPlanSnoozed = isSnoozed(dedupPrefs.getString(SNOOZE_PREFIX + planDedupKey, null), today)
+                    if (!isPlanSnoozed && shouldPostOnceToday(dedupPrefs, planDedupKey, today)) {
                         val dayText = when (decision.daysUntil) {
                             0 -> "today"
                             1 -> "tomorrow"
@@ -72,20 +77,33 @@ class DeductionReminderWorker(
                             channelId = NotificationHelper.CHANNEL_REMINDERS,
                             notificationId = NotificationHelper.planDeductionNotificationId(pwd.plan.id),
                             title = "Deduction due $dayText: ${pwd.plan.title}",
-                            body = "$amountText on ${pwd.card?.nickname ?: "Card"} (•••• ${pwd.card?.last4 ?: "----"})"
+                            body = "$amountText on ${pwd.card?.nickname ?: "Card"} (•••• ${pwd.card?.last4 ?: "----"})",
+                            deepLink = AppDeepLink.PlanDetail(pwd.plan.id),
+                            planActionSpec = PlanNotificationActionSpec(
+                                planId = pwd.plan.id,
+                                installmentId = next.id,
+                                snoozeKey = planDedupKey
+                            )
                         )
                         markPostedToday(dedupPrefs, planDedupKey, today)
                     }
 
                     if (decision.isFinalInstallment) {
                         val finalDedupKey = "final_${decision.planId}_${decision.installmentId}"
-                        if (shouldPostOnceToday(dedupPrefs, finalDedupKey, today)) {
+                        val isFinalSnoozed = isSnoozed(dedupPrefs.getString(SNOOZE_PREFIX + finalDedupKey, null), today)
+                        if (!isFinalSnoozed && shouldPostOnceToday(dedupPrefs, finalDedupKey, today)) {
                             NotificationHelper.postNotification(
                                 context = applicationContext,
                                 channelId = NotificationHelper.CHANNEL_REMINDERS,
                                 notificationId = NotificationHelper.planFinalNotificationId(pwd.plan.id),
                                 title = "Final installment approaching!",
-                                body = "${pwd.plan.title} has only 1 payment left (${Formatters.formatShortDate(next.dueDate)})."
+                                body = "${pwd.plan.title} has only 1 payment left (${Formatters.formatShortDate(next.dueDate)}).",
+                                deepLink = AppDeepLink.PlanDetail(pwd.plan.id),
+                                planActionSpec = PlanNotificationActionSpec(
+                                    planId = pwd.plan.id,
+                                    installmentId = next.id,
+                                    snoozeKey = finalDedupKey
+                                )
                             )
                             markPostedToday(dedupPrefs, finalDedupKey, today)
                         }
@@ -104,7 +122,8 @@ class DeductionReminderWorker(
                 )
             } else {
                 val overdueDedupKey = "overdue_${overdueDecision.planId}_${overdueDecision.installmentId}"
-                if (shouldPostOnceToday(dedupPrefs, overdueDedupKey, today)) {
+                val isOverdueSnoozed = isSnoozed(dedupPrefs.getString(SNOOZE_PREFIX + overdueDedupKey, null), today)
+                if (!isOverdueSnoozed && shouldPostOnceToday(dedupPrefs, overdueDedupKey, today)) {
                     val daysAgoText = if (overdueDecision.daysOverdue == 1) {
                         applicationContext.getString(R.string.notification_overdue_yesterday)
                     } else {
@@ -142,9 +161,45 @@ class DeductionReminderWorker(
                         channelId = NotificationHelper.CHANNEL_ALERTS,
                         notificationId = NotificationHelper.planOverdueNotificationId(pwd.plan.id),
                         title = applicationContext.getString(R.string.notification_overdue_title, pwd.plan.title),
-                        body = body
+                        body = body,
+                        deepLink = AppDeepLink.PlanDetail(pwd.plan.id),
+                        planActionSpec = PlanNotificationActionSpec(
+                            planId = pwd.plan.id,
+                            installmentId = overdueDecision.installmentId,
+                            snoozeKey = overdueDedupKey
+                        )
                     )
                     markPostedToday(dedupPrefs, overdueDedupKey, today)
+                }
+            }
+
+            ReminderPolicy.evaluateProtectionAlerts(pwd, today).forEach { alert ->
+                val isWarranty = alert.kind == ProtectionAlertKind.WARRANTY
+                val key = "prot_${alert.kind.name}_${alert.planId}_${alert.expiryDate}"
+                if (shouldPostOnceToday(dedupPrefs, key, today)) {
+                    val dayText = when (alert.daysRemaining) {
+                        0 -> "today"
+                        1 -> "tomorrow"
+                        else -> "in ${alert.daysRemaining} days"
+                    }
+                    val title = applicationContext.getString(
+                        if (isWarranty) R.string.notification_warranty_title else R.string.notification_return_title,
+                        pwd.plan.title
+                    )
+                    val body = applicationContext.getString(
+                        if (isWarranty) R.string.notification_warranty_body else R.string.notification_return_body,
+                        dayText,
+                        Formatters.formatShortDate(alert.expiryDate)
+                    )
+                    NotificationHelper.postNotification(
+                        context = applicationContext,
+                        channelId = NotificationHelper.CHANNEL_REMINDERS,
+                        notificationId = NotificationHelper.planProtectionNotificationId(pwd.plan.id, isWarranty),
+                        title = title,
+                        body = body,
+                        deepLink = AppDeepLink.PlanDetail(pwd.plan.id)
+                    )
+                    markPostedToday(dedupPrefs, key, today)
                 }
             }
         }
@@ -173,7 +228,8 @@ class DeductionReminderWorker(
                     channelId = NotificationHelper.CHANNEL_REMINDERS,
                     notificationId = NotificationHelper.cardDueNotificationId(card.id),
                     title = "Card payment due on ${Formatters.formatOrdinal(card.dueDay)}",
-                    body = "${card.nickname} (•••• ${card.last4}): $emiLabel ($amountText) due ${Formatters.formatShortDate(decision.dueDate)}."
+                    body = "${card.nickname} (•••• ${card.last4}): $emiLabel ($amountText) due ${Formatters.formatShortDate(decision.dueDate)}.",
+                    deepLink = AppDeepLink.CardDetail(card.id)
                 )
                 markPostedToday(dedupPrefs, cardDedupKey, today)
             }
@@ -206,7 +262,34 @@ class DeductionReminderWorker(
 
     companion object {
         private const val WORK_NAME = "tranche_deduction_reminders"
+        private const val SNOOZE_WORK_NAME = "tranche_snooze_reminder_check"
         private const val PREFS_DEDUP = "tranche_reminder_dedup"
+        internal const val SNOOZE_PREFIX = "snooze_"
+
+        internal fun isSnoozed(snoozeUntilIso: String?, today: LocalDate): Boolean {
+            if (snoozeUntilIso.isNullOrBlank()) return false
+            val until = runCatching { LocalDate.parse(snoozeUntilIso) }.getOrNull() ?: return false
+            return today.isBefore(until)
+        }
+
+        fun recordSnooze(context: Context, dedupKey: String, untilDate: LocalDate) {
+            val prefs = context.getSharedPreferences(PREFS_DEDUP, Context.MODE_PRIVATE)
+            prefs.edit()
+                .putString(SNOOZE_PREFIX + dedupKey, untilDate.toString())
+                .remove(dedupKey)
+                .apply()
+        }
+
+        fun scheduleOneShotSnoozeCheck(context: Context) {
+            val request = OneTimeWorkRequestBuilder<DeductionReminderWorker>()
+                .setInitialDelay(24, TimeUnit.HOURS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                SNOOZE_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
 
         internal fun isInQuietHours(currentHour: Int, startHour: Int, endHour: Int): Boolean {
             return if (startHour <= endHour) {

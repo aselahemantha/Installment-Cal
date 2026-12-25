@@ -22,6 +22,7 @@ import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity as actionStartIntent
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -56,6 +57,7 @@ import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.theme.DarkPulseColors
 import com.r2ops.tranche.ui.theme.LightPulseColors
 import com.r2ops.tranche.ui.theme.withAppAccent
+import com.r2ops.tranche.ui.navigation.AppDeepLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -267,6 +269,13 @@ private fun CompactWidgetBody(
                 .defaultWeight()
                 .background(palette.cardSurface)
                 .cornerRadius(14.dp)
+                .let { mod ->
+                    if (next != null) {
+                        mod.clickable(openDeepLinkAction(context, AppDeepLink.PlanDetail(next.planId)))
+                    } else {
+                        mod
+                    }
+                }
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -364,6 +373,15 @@ private fun CompactWidgetBody(
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight()
             )
+            QuickActionIconButton(
+                context = context,
+                iconRes = R.drawable.ic_widget_add,
+                contentDesc = context.getString(R.string.cd_widget_add_plan),
+                buttonBg = palette.accentBg,
+                iconTint = palette.accentInk,
+                deepLink = AppDeepLink.AddPlan
+            )
+            Spacer(modifier = GlanceModifier.width(4.dp))
             RefreshIconButton(
                 context = context,
                 palette = palette,
@@ -389,6 +407,13 @@ private fun WideWidgetBody(
                 .fillMaxHeight()
                 .background(palette.cardSurface)
                 .cornerRadius(16.dp)
+                .let { mod ->
+                    if (next != null) {
+                        mod.clickable(openDeepLinkAction(context, AppDeepLink.PlanDetail(next.planId)))
+                    } else {
+                        mod
+                    }
+                }
                 .padding(11.dp)
         ) {
             Row(
@@ -529,6 +554,15 @@ private fun WideWidgetBody(
                     maxLines = 1,
                     modifier = GlanceModifier.defaultWeight()
                 )
+                QuickActionIconButton(
+                    context = context,
+                    iconRes = R.drawable.ic_widget_add,
+                    contentDesc = context.getString(R.string.cd_widget_add_plan),
+                    buttonBg = palette.accentBg,
+                    iconTint = palette.accentInk,
+                    deepLink = AppDeepLink.AddPlan
+                )
+                Spacer(modifier = GlanceModifier.width(4.dp))
                 RefreshIconButton(
                     context = context,
                     palette = palette,
@@ -605,7 +639,25 @@ private fun LargeWidgetBody(
                 ),
                 maxLines = 1
             )
-            Spacer(modifier = GlanceModifier.width(8.dp))
+            Spacer(modifier = GlanceModifier.width(6.dp))
+            QuickActionIconButton(
+                context = context,
+                iconRes = R.drawable.ic_widget_simulator,
+                contentDesc = context.getString(R.string.cd_widget_simulator),
+                buttonBg = palette.cardSurface,
+                iconTint = palette.secondaryInk,
+                deepLink = AppDeepLink.Simulator
+            )
+            Spacer(modifier = GlanceModifier.width(4.dp))
+            QuickActionIconButton(
+                context = context,
+                iconRes = R.drawable.ic_widget_add,
+                contentDesc = context.getString(R.string.cd_widget_add_plan),
+                buttonBg = palette.accentBg,
+                iconTint = palette.accentInk,
+                deepLink = AppDeepLink.AddPlan
+            )
+            Spacer(modifier = GlanceModifier.width(4.dp))
             RefreshIconButton(
                 context = context,
                 palette = palette,
@@ -795,7 +847,10 @@ private fun UpcomingDeductionRow(
     palette: WidgetPalette
 ) {
     Row(
-        modifier = GlanceModifier.fillMaxWidth(),
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .cornerRadius(8.dp)
+            .clickable(openDeepLinkAction(context, AppDeepLink.PlanDetail(item.planId))),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CardColorBar(
@@ -965,6 +1020,36 @@ private fun SettledCheckBadge(
             contentDescription = context.getString(R.string.widget_empty_title),
             colorFilter = ColorFilter.tint(palette.successInk),
             modifier = GlanceModifier.size((sizeDp - 6).coerceAtLeast(12).dp)
+        )
+    }
+}
+
+private fun openDeepLinkAction(context: Context, deepLink: AppDeepLink) =
+    actionStartIntent(AppDeepLink.toLaunchIntent(context, deepLink))
+
+@Composable
+private fun QuickActionIconButton(
+    context: Context,
+    iconRes: Int,
+    contentDesc: String,
+    buttonBg: ColorProvider,
+    iconTint: ColorProvider,
+    deepLink: AppDeepLink
+) {
+    Box(
+        modifier = GlanceModifier
+            .size(22.dp)
+            .background(buttonBg)
+            .cornerRadius(999.dp)
+            .clickable(openDeepLinkAction(context, deepLink))
+            .semantics { contentDescription = contentDesc },
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(iconRes),
+            contentDescription = contentDesc,
+            colorFilter = ColorFilter.tint(iconTint),
+            modifier = GlanceModifier.size(13.dp)
         )
     }
 }

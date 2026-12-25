@@ -39,7 +39,11 @@ data class AddEditPlanRoute(
     val prefillTenureMonths: Int = 0,
     val prefillInterestRateText: String? = null,
     val prefillProcessingFeeCents: Long = 0L,
-    val prefillIncludeFeeInInstallments: Boolean = false
+    val prefillIncludeFeeInInstallments: Boolean = false,
+    val prefillInterestType: String? = null,
+    val prefillFrequency: String? = null,
+    val prefillCategory: String? = null,
+    val prefillNotes: String? = null
 ) : AppRoute
 
 @Serializable
@@ -50,6 +54,9 @@ data object ReviewQueueRoute : AppRoute
 
 @Serializable
 data class TeachParserRoute(val messageId: Long) : AppRoute
+
+@Serializable
+data object ParserTemplatesRoute : AppRoute
 
 @Serializable
 data object SettingsRoute : AppRoute

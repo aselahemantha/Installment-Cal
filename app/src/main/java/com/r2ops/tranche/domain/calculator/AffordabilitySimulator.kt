@@ -3,6 +3,8 @@ package com.r2ops.tranche.domain.calculator
 import com.r2ops.tranche.domain.model.CardWithSummary
 import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.domain.model.InstallmentPlan
+import com.r2ops.tranche.domain.model.InterestType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
 import java.time.LocalDate
@@ -23,8 +25,43 @@ data class AffordabilitySimulationInput(
     val annualInterestRatePct: Double = 0.0,
     val processingFeeCents: Long = 0L,
     val includeFeeInInstallments: Boolean = false,
+    val interestType: InterestType = InterestType.REDUCING_BALANCE,
+    val frequency: PaymentFrequency = PaymentFrequency.MONTHLY,
     val selectedCardId: Long? = null,
     val startDate: LocalDate = LocalDate.now()
+)
+
+data class TenureComparisonOption(
+    val tenureMonths: Int,
+    val installmentAmountCents: Long,
+    val monthlyEquivalentCents: Long,
+    val totalCostCents: Long,
+    val totalInterestAndFeeCents: Long,
+    val effectiveAprPct: Double,
+    val projectedFreedomMonth: YearMonth,
+    val verdict: AffordabilityVerdict,
+    val isSelected: Boolean
+)
+
+enum class CardRankReason {
+    BEST_OVERALL,
+    LOWEST_UTILIZATION,
+    LONGEST_FLOAT,
+    NO_LIMIT_SET,
+    OVER_BUDGET_CAP,
+    OVER_CREDIT_LIMIT
+}
+
+data class CardRecommendation(
+    val card: CreditCard,
+    val verdict: AffordabilityVerdict,
+    val projectedUtilizationPercent: Int?,
+    val remainingHeadroomCents: Long?,
+    val daysUntilStatementClose: Int,
+    val nextStatementCloseDate: LocalDate,
+    val isRecommended: Boolean,
+    val isSelected: Boolean,
+    val rankReason: CardRankReason
 )
 
 data class AffordabilitySimulationResult(
@@ -89,7 +126,9 @@ object AffordabilitySimulator {
         val monthlyEmiCents = AmortizationCalculator.calculateMonthlyAmount(
             principalCents = financedPrincipalCents,
             tenureMonths = input.tenureMonths,
-            annualInterestRatePct = safeApr
+            annualInterestRatePct = safeApr,
+            interestType = input.interestType,
+            frequency = input.frequency
         )
 
         val simulatedPlan = InstallmentPlan(
@@ -103,9 +142,12 @@ object AffordabilitySimulator {
             interestRate = safeApr,
             processingFee = safeFeeCents,
             includeFeeInInstallments = input.includeFeeInInstallments,
+            interestType = input.interestType,
+            frequency = input.frequency,
             startDate = input.startDate,
             status = PlanStatus.ACTIVE
         )
+        val monthlyEquivalentCents = simulatedPlan.monthlyEquivalentCents
         val schedule = AmortizationCalculator.generateSchedule(simulatedPlan)
         val totalScheduledInstallmentsCents = schedule.sumOf { it.amount }
         val totalCostCents = if (input.includeFeeInInstallments) {
@@ -124,20 +166,25 @@ object AffordabilitySimulator {
             monthlyAmountCents = monthlyEmiCents,
             tenureMonths = input.tenureMonths,
             processingFeeCents = safeFeeCents,
-            includeFeeInInstallments = input.includeFeeInInstallments
+            includeFeeInInstallments = input.includeFeeInInstallments,
+            frequency = input.frequency
         )
-
-        val activePlans = existingPlans.filter { it.plan.status == PlanStatus.ACTIVE }
-        val currentMonthlyCommitmentCents = activePlans.sumOf { it.plan.monthlyAmount }
-        val projectedMonthlyCommitmentCents = currentMonthlyCommitmentCents + monthlyEmiCents
-        val monthlyJumpPercent = if (currentMonthlyCommitmentCents > 0L) {
-            ((monthlyEmiCents.toDouble() / currentMonthlyCommitmentCents.toDouble()) * 100.0).roundToInt()
-        } else {
-            null
-        }
 
         val selectedCardSummary = existingCards.firstOrNull { it.card.id == input.selectedCardId }
         val selectedCard = selectedCardSummary?.card
+        val currencyCode = MultiCurrencyAggregator.normalizeCurrency(selectedCard?.currency, defaultCurrency)
+
+        val activePlans = existingPlans.filter { it.plan.status == PlanStatus.ACTIVE }
+        val sameCurrencyPlans = activePlans.filter {
+            MultiCurrencyAggregator.normalizeCurrency(it.card?.currency, defaultCurrency) == currencyCode
+        }
+        val currentMonthlyCommitmentCents = sameCurrencyPlans.sumOf { it.plan.monthlyEquivalentCents }
+        val projectedMonthlyCommitmentCents = currentMonthlyCommitmentCents + monthlyEquivalentCents
+        val monthlyJumpPercent = if (currentMonthlyCommitmentCents > 0L) {
+            ((monthlyEquivalentCents.toDouble() / currentMonthlyCommitmentCents.toDouble()) * 100.0).roundToInt()
+        } else {
+            null
+        }
         val cardCreditLimitCents = selectedCard?.creditLimit?.takeIf { it > 0L }
         val currentCardLockedCents = selectedCardSummary?.lockedAmountCents ?: 0L
         val additionalLockedCents = totalScheduledInstallmentsCents
@@ -182,7 +229,7 @@ object AffordabilitySimulator {
             installments = existingPlans.flatMap { it.installments }
         )
         val simulatedPlanEndMonth = YearMonth.from(
-            schedule.lastOrNull()?.dueDate ?: input.startDate.plusMonths((input.tenureMonths - 1).toLong())
+            schedule.lastOrNull()?.dueDate ?: input.frequency.expectedEndDate(input.startDate, input.tenureMonths)
         )
         val projectedFreedomMonth = if (currentFreedomMonth != null && currentFreedomMonth.isAfter(simulatedPlanEndMonth)) {
             currentFreedomMonth
@@ -192,14 +239,14 @@ object AffordabilitySimulator {
         val freedomShiftMonths = if (currentFreedomMonth != null) {
             ChronoUnit.MONTHS.between(currentFreedomMonth, projectedFreedomMonth).toInt().coerceAtLeast(0)
         } else {
-            input.tenureMonths
+            ChronoUnit.MONTHS.between(YearMonth.from(input.startDate), simulatedPlanEndMonth).toInt() + 1
         }
 
         val budgetCapCheck = BudgetCapEvaluator.evaluatePlanImpact(
-            existingPlans = existingPlans,
+            existingPlans = sameCurrencyPlans,
             editingPlanId = null,
             targetCard = selectedCard,
-            newMonthlyCents = monthlyEmiCents,
+            newMonthlyCents = monthlyEquivalentCents,
             overallCapCents = overallMonthlyBudgetCapCents
         )
 
@@ -213,8 +260,6 @@ object AffordabilitySimulator {
             else -> AffordabilityVerdict.COMFORTABLE
         }
 
-        val currencyCode = selectedCard?.currency?.ifBlank { null } ?: defaultCurrency
-
         return AffordabilitySimulationResult(
             financedPrincipalCents = financedPrincipalCents,
             newMonthlyEmiCents = monthlyEmiCents,
@@ -225,7 +270,7 @@ object AffordabilitySimulator {
             effectiveAprPct = effectiveAprPct,
             currentMonthlyCommitmentCents = currentMonthlyCommitmentCents,
             projectedMonthlyCommitmentCents = projectedMonthlyCommitmentCents,
-            monthlyJumpCents = monthlyEmiCents,
+            monthlyJumpCents = monthlyEquivalentCents,
             monthlyJumpPercent = monthlyJumpPercent,
             selectedCard = selectedCard,
             cardCreditLimitCents = cardCreditLimitCents,
@@ -248,5 +293,133 @@ object AffordabilitySimulator {
             verdict = verdict,
             currencyCode = currencyCode
         )
+    }
+
+    fun defaultComparisonTenures(selectedTenure: Int, frequency: PaymentFrequency): List<Int> {
+        val base = when (frequency) {
+            PaymentFrequency.MONTHLY -> listOf(6, 12, 24)
+            PaymentFrequency.BI_WEEKLY, PaymentFrequency.WEEKLY -> listOf(4, 6, 8)
+        }
+        if (selectedTenure in base) return base
+        val pool = when (frequency) {
+            PaymentFrequency.MONTHLY -> listOf(3, 6, 12, 18, 24, 36)
+            PaymentFrequency.BI_WEEKLY, PaymentFrequency.WEEKLY -> listOf(4, 6, 8, 12)
+        }.filter { it != selectedTenure }
+        val shorter = pool.lastOrNull { it < selectedTenure }
+        val longer = pool.firstOrNull { it > selectedTenure }
+        val picks = linkedSetOf(selectedTenure)
+        if (shorter != null) picks.add(shorter)
+        if (longer != null) picks.add(longer)
+        pool.forEach { candidate ->
+            if (picks.size < 3) picks.add(candidate)
+        }
+        return picks.sorted()
+    }
+
+    fun compareTenures(
+        input: AffordabilitySimulationInput,
+        candidateTenures: List<Int> = defaultComparisonTenures(input.tenureMonths, input.frequency),
+        existingCards: List<CardWithSummary>,
+        existingPlans: List<PlanWithDetails>,
+        defaultCurrency: String,
+        overallMonthlyBudgetCapCents: Long? = null
+    ): List<TenureComparisonOption> {
+        if (input.purchasePriceCents <= 0L) return emptyList()
+        return candidateTenures.distinct().sorted().mapNotNull { tenure ->
+            val sim = simulate(
+                input = input.copy(tenureMonths = tenure),
+                existingCards = existingCards,
+                existingPlans = existingPlans,
+                defaultCurrency = defaultCurrency,
+                overallMonthlyBudgetCapCents = overallMonthlyBudgetCapCents
+            ) ?: return@mapNotNull null
+            TenureComparisonOption(
+                tenureMonths = tenure,
+                installmentAmountCents = sim.newMonthlyEmiCents,
+                monthlyEquivalentCents = sim.monthlyJumpCents,
+                totalCostCents = sim.totalCostCents,
+                totalInterestAndFeeCents = sim.totalInterestAndFeeCents,
+                effectiveAprPct = sim.effectiveAprPct,
+                projectedFreedomMonth = sim.projectedFreedomMonth,
+                verdict = sim.verdict,
+                isSelected = tenure == input.tenureMonths
+            )
+        }
+    }
+
+    fun rankCards(
+        input: AffordabilitySimulationInput,
+        existingCards: List<CardWithSummary>,
+        existingPlans: List<PlanWithDetails>,
+        defaultCurrency: String,
+        overallMonthlyBudgetCapCents: Long? = null,
+        today: LocalDate = LocalDate.now()
+    ): List<CardRecommendation> {
+        if (input.purchasePriceCents <= 0L || input.tenureMonths <= 0) return emptyList()
+        val activeCards = existingCards.filter { !it.card.archived }
+        if (activeCards.isEmpty()) return emptyList()
+
+        val ranked = activeCards.mapNotNull { summary ->
+            val card = summary.card
+            val sim = simulate(
+                input = input.copy(selectedCardId = card.id),
+                existingCards = existingCards,
+                existingPlans = existingPlans,
+                defaultCurrency = defaultCurrency,
+                overallMonthlyBudgetCapCents = overallMonthlyBudgetCapCents
+            ) ?: return@mapNotNull null
+            val cycle = StatementCycleCalculator.computeCycleWindow(
+                statementDay = card.statementDay,
+                dueDay = card.dueDay,
+                today = today
+            )
+            val floatDays = ChronoUnit.DAYS.between(today, cycle.endDate).toInt().coerceAtLeast(0)
+            CardRecommendation(
+                card = card,
+                verdict = sim.verdict,
+                projectedUtilizationPercent = sim.projectedUtilizationPercent,
+                remainingHeadroomCents = sim.remainingHeadroomCents,
+                daysUntilStatementClose = floatDays,
+                nextStatementCloseDate = cycle.endDate,
+                isRecommended = false,
+                isSelected = card.id == input.selectedCardId,
+                rankReason = CardRankReason.BEST_OVERALL
+            )
+        }.sortedWith(
+            compareBy<CardRecommendation>(
+                { verdictTier(it.verdict) },
+                { it.projectedUtilizationPercent ?: 50 },
+                { -(it.remainingHeadroomCents ?: 0L) },
+                { -it.daysUntilStatementClose },
+                { it.card.id }
+            )
+        )
+
+        val lowestUtil = ranked.mapNotNull { it.projectedUtilizationPercent }.minOrNull()
+        val longestFloat = ranked.maxOfOrNull { it.daysUntilStatementClose }
+
+        return ranked.mapIndexed { idx, rec ->
+            val reason = when {
+                rec.verdict == AffordabilityVerdict.OVER_LIMIT -> CardRankReason.OVER_CREDIT_LIMIT
+                rec.verdict == AffordabilityVerdict.OVER_BUDGET -> CardRankReason.OVER_BUDGET_CAP
+                rec.projectedUtilizationPercent == null -> CardRankReason.NO_LIMIT_SET
+                idx == 0 && rec.daysUntilStatementClose == longestFloat && rec.projectedUtilizationPercent == lowestUtil ->
+                    CardRankReason.BEST_OVERALL
+                rec.projectedUtilizationPercent == lowestUtil -> CardRankReason.LOWEST_UTILIZATION
+                rec.daysUntilStatementClose == longestFloat -> CardRankReason.LONGEST_FLOAT
+                else -> CardRankReason.BEST_OVERALL
+            }
+            rec.copy(
+                isRecommended = idx == 0 && rec.verdict != AffordabilityVerdict.OVER_LIMIT,
+                rankReason = reason
+            )
+        }
+    }
+
+    private fun verdictTier(verdict: AffordabilityVerdict): Int = when (verdict) {
+        AffordabilityVerdict.COMFORTABLE -> 0
+        AffordabilityVerdict.TIGHT -> 1
+        AffordabilityVerdict.OVER_BUDGET -> 2
+        AffordabilityVerdict.OVER_LIMIT -> 3
     }
 }

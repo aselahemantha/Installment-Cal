@@ -29,12 +29,16 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Replay
@@ -109,14 +113,20 @@ fun SettingsScreen(
     onToggleBiometricLock: (Boolean) -> Unit,
     onToggleFlagSecure: (Boolean) -> Unit,
     onOpenMessageDisclosure: () -> Unit,
+    onOpenParserTemplates: () -> Unit = {},
     onUpdateThemeMode: (AppThemeMode) -> Unit,
     onUpdateAppAccent: (Int?) -> Unit,
     onUpdateMonthlyBudgetCap: (Long?) -> Unit,
     onUpdateCurrency: (String) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onExportCsv: () -> Unit,
+    onExportIcs: () -> Unit = {},
+    onExportPdf: () -> Unit = {},
     onBackupEncrypted: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onPickAutoBackupFolder: () -> Unit = {},
+    onToggleAutoBackup: (Boolean) -> Unit = {},
+    onRunAutoBackupNow: () -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onClearAllData: () -> Unit
 ) {
@@ -315,6 +325,14 @@ fun SettingsScreen(
                             }
                         ),
                         onClick = onOpenMessageDisclosure
+                    )
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Code,
+                        iconBg = pulseColors.lavenderSoft,
+                        title = stringResource(R.string.settings_parser_manager_title),
+                        subtitle = stringResource(R.string.settings_parser_manager_subtitle),
+                        onClick = onOpenParserTemplates
                     )
                 }
             }
@@ -543,6 +561,64 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.settings_export_csv_subtitle),
                         onClick = onExportCsv
                     )
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Event,
+                        iconBg = pulseColors.yellowSoft,
+                        title = stringResource(R.string.settings_export_ics),
+                        subtitle = stringResource(R.string.settings_export_ics_subtitle),
+                        onClick = onExportIcs
+                    )
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
+                    SettingsNavRow(
+                        icon = Icons.Rounded.PictureAsPdf,
+                        iconBg = pulseColors.peachSoft,
+                        title = stringResource(R.string.settings_export_pdf),
+                        subtitle = stringResource(R.string.settings_export_pdf_subtitle),
+                        onClick = onExportPdf
+                    )
+                    HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
+                    val hasFolder = !prefs.autoBackupTreeUri.isNullOrBlank()
+                    val lastRunLabel = prefs.autoBackupLastRunEpochMs?.let { ms ->
+                        val ts = Formatters.formatTimestamp(java.time.Instant.ofEpochMilli(ms))
+                        val status = prefs.autoBackupLastStatus ?: "OK"
+                        "$ts ($status)"
+                    } ?: stringResource(R.string.settings_auto_backup_never)
+                    if (hasFolder) {
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.FolderOpen,
+                            iconBg = pulseColors.sageSoft,
+                            title = stringResource(R.string.settings_auto_backup_title),
+                            subtitle = stringResource(
+                                R.string.settings_auto_backup_status,
+                                prefs.autoBackupFolderLabel ?: "Folder",
+                                lastRunLabel
+                            ),
+                            checked = prefs.autoBackupEnabled,
+                            onCheckedChange = onToggleAutoBackup
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 58.dp, end = 14.dp, bottom = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(onClick = onRunAutoBackupNow, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                                Text(stringResource(R.string.settings_auto_backup_run_now), fontWeight = FontWeight.Bold)
+                            }
+                            TextButton(onClick = onPickAutoBackupFolder, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                                Text(stringResource(R.string.settings_auto_backup_change_folder))
+                            }
+                        }
+                    } else {
+                        SettingsNavRow(
+                            icon = Icons.Rounded.FolderOpen,
+                            iconBg = pulseColors.sageSoft,
+                            title = stringResource(R.string.settings_auto_backup_title),
+                            subtitle = stringResource(R.string.settings_auto_backup_unconfigured),
+                            onClick = onPickAutoBackupFolder
+                        )
+                    }
                     HorizontalDivider(color = pulseColors.outlineInk.copy(alpha = 0.35f))
                     SettingsNavRow(
                         icon = Icons.Rounded.Backup,

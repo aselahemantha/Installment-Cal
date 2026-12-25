@@ -5,7 +5,9 @@ import com.r2ops.tranche.domain.model.EarlySettlementPlanOption
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
 import com.r2ops.tranche.domain.model.MonthlyProjectionPoint
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
 import java.time.YearMonth
@@ -16,23 +18,33 @@ import kotlin.math.roundToLong
 object AmortizationCalculator {
 
     /**
-     * Computes monthly installment amount in minor units (cents).
-     * Uses standard reducing-balance PMT formula when [annualInterestRatePct] > 0,
-     * and exact integer division when 0%.
+     * Computes per-installment payment amount in minor units (cents).
+     * Supports reducing-balance APR, flat monthly add-on rate, and monthly/bi-weekly/weekly BNPL frequencies.
      */
     fun calculateMonthlyAmount(
         principalCents: Long,
         tenureMonths: Int,
-        annualInterestRatePct: Double
+        annualInterestRatePct: Double,
+        interestType: InterestType = InterestType.REDUCING_BALANCE,
+        frequency: PaymentFrequency = PaymentFrequency.MONTHLY
     ): Long {
         if (principalCents <= 0L || tenureMonths <= 0) return 0L
         if (annualInterestRatePct <= 0.0) {
             return (principalCents.toDouble() / tenureMonths.toDouble()).roundToLong()
         }
-        val monthlyRate = (annualInterestRatePct / 100.0) / 12.0
-        val factor = (1.0 + monthlyRate).pow(tenureMonths)
-        val pmt = principalCents.toDouble() * (monthlyRate * factor) / (factor - 1.0)
-        return pmt.roundToLong()
+        return when (interestType) {
+            InterestType.FLAT_RATE -> {
+                val equivalentMonths = tenureMonths.toDouble() * (12.0 / frequency.periodsPerYear)
+                val totalInterest = principalCents.toDouble() * (annualInterestRatePct / 100.0) * equivalentMonths
+                ((principalCents.toDouble() + totalInterest) / tenureMonths.toDouble()).roundToLong()
+            }
+            InterestType.REDUCING_BALANCE -> {
+                val periodicRate = (annualInterestRatePct / 100.0) / frequency.periodsPerYear
+                val factor = (1.0 + periodicRate).pow(tenureMonths)
+                val pmt = principalCents.toDouble() * (periodicRate * factor) / (factor - 1.0)
+                pmt.roundToLong()
+            }
+        }
     }
 
     /**
@@ -60,7 +72,7 @@ object AmortizationCalculator {
         }
 
         return (1..plan.tenureMonths).map { number ->
-            val dueDate = plan.startDate.plusMonths((number - 1).toLong())
+            val dueDate = plan.frequency.advanceDate(plan.startDate, number - 1)
             Installment(
                 planId = plan.id,
                 number = number,
@@ -73,14 +85,15 @@ object AmortizationCalculator {
 
     /**
      * Estimates effective annual percentage rate (APR) including processing fees
-     * via binary search on internal rate of return (IRR) of monthly cashflows.
+     * via binary search on internal rate of return (IRR) of periodic cashflows.
      */
     fun calculateEffectiveAnnualRate(
         principalCents: Long,
         monthlyAmountCents: Long,
         tenureMonths: Int,
         processingFeeCents: Long,
-        includeFeeInInstallments: Boolean = false
+        includeFeeInInstallments: Boolean = false,
+        frequency: PaymentFrequency = PaymentFrequency.MONTHLY
     ): Double {
         val netDisbursed = if (includeFeeInInstallments) {
             principalCents.coerceAtLeast(1L)
@@ -92,7 +105,7 @@ object AmortizationCalculator {
         if (totalPaid <= netDisbursed) return 0.0
 
         var low = 0.0
-        var high = 1.0 // 100% monthly rate upper bound
+        var high = 1.0 // 100% periodic rate upper bound
         repeat(40) {
             val mid = (low + high) / 2.0
             val pv = if (mid < 1e-9) {
@@ -106,8 +119,8 @@ object AmortizationCalculator {
                 high = mid
             }
         }
-        val monthlyIrr = (low + high) / 2.0
-        return ((monthlyIrr * 12.0) * 100.0 * 10.0).roundToLong() / 10.0
+        val periodicIrr = (low + high) / 2.0
+        return ((periodicIrr * frequency.periodsPerYear) * 100.0 * 10.0).roundToLong() / 10.0
     }
 
     /**

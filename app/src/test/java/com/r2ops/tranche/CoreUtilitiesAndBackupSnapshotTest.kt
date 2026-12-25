@@ -9,7 +9,9 @@ import com.r2ops.tranche.data.repository.BackupTemplate
 import com.r2ops.tranche.data.security.KeystorePassphraseProvider
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
 import com.r2ops.tranche.domain.model.MessageType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanCategory
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.util.Formatters
@@ -225,5 +227,30 @@ class CoreUtilitiesAndBackupSnapshotTest {
         assertEquals("10 PM", Formatters.formatHourOfDay(22))
         assertEquals("12 AM", Formatters.formatHourOfDay(-1))
         assertEquals("11 PM", Formatters.formatHourOfDay(25))
+    }
+
+    @Test
+    fun legacyBackupPlanJsonWithoutInterestTypeOrFrequencyDeserializesCleanly() {
+        val legacyPlanJson = """
+            {
+              "id": 10,
+              "cardId": 1,
+              "title": "Laptop",
+              "merchant": "Apple",
+              "category": "Electronics",
+              "principal": 120000,
+              "monthlyAmount": 10000,
+              "tenureMonths": 12,
+              "interestRate": 0.0,
+              "processingFee": 0,
+              "includeFeeInInstallments": false,
+              "startDateEpochDay": 20750,
+              "status": "ACTIVE",
+              "notes": null
+            }
+        """.trimIndent()
+        val parsed = json.decodeFromString<BackupPlan>(legacyPlanJson)
+        assertEquals(InterestType.REDUCING_BALANCE.name, parsed.interestType)
+        assertEquals(PaymentFrequency.MONTHLY.name, parsed.frequency)
     }
 }

@@ -5,6 +5,8 @@ import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
 import org.junit.Assert.assertEquals
@@ -409,5 +411,76 @@ class AmortizationCalculatorTest {
 
         val settlement = AmortizationCalculator.calculateEarlySettlement(plan, schedule)
         assertEquals(0L, settlement.estimatedSavingsCents)
+    }
+
+    @Test
+    fun flatMonthlyRateComputesAddOnInterestAndHigherEffectiveApr() {
+        // 1.0%/mo flat on $1,200 for 12 months => $144 total interest => $1,344 / 12 = $112.00/mo
+        val flatMonthly = AmortizationCalculator.calculateMonthlyAmount(
+            principalCents = 120_000L,
+            tenureMonths = 12,
+            annualInterestRatePct = 1.0,
+            interestType = InterestType.FLAT_RATE,
+            frequency = PaymentFrequency.MONTHLY
+        )
+        assertEquals(11_200L, flatMonthly)
+
+        val effectiveApr = AmortizationCalculator.calculateEffectiveAnnualRate(
+            principalCents = 120_000L,
+            monthlyAmountCents = flatMonthly,
+            tenureMonths = 12,
+            processingFeeCents = 0L,
+            frequency = PaymentFrequency.MONTHLY
+        )
+        // 1% flat monthly ≈ 21.5% effective reducing APR
+        assertTrue("Expected flat 1%/mo APR near 21.5%, got $effectiveApr", effectiveApr in 20.0..23.0)
+    }
+
+    @Test
+    fun biWeeklyAndWeeklyBnplSchedulesAdvanceDatesAndComputeMonthlyEquivalent() {
+        val start = LocalDate.of(2026, 12, 1)
+        val biWeeklyAmount = AmortizationCalculator.calculateMonthlyAmount(
+            principalCents = 40_000L,
+            tenureMonths = 4,
+            annualInterestRatePct = 0.0,
+            frequency = PaymentFrequency.BI_WEEKLY
+        )
+        assertEquals(10_000L, biWeeklyAmount)
+
+        val biWeeklyPlan = InstallmentPlan(
+            id = 30L,
+            cardId = 1L,
+            title = "Pay-in-4 Sneakers",
+            merchant = "Store",
+            category = "Shopping",
+            principal = 40_000L,
+            monthlyAmount = biWeeklyAmount,
+            tenureMonths = 4,
+            interestRate = 0.0,
+            processingFee = 0L,
+            frequency = PaymentFrequency.BI_WEEKLY,
+            startDate = start
+        )
+        val biWeeklySchedule = AmortizationCalculator.generateSchedule(biWeeklyPlan)
+        assertEquals(4, biWeeklySchedule.size)
+        assertEquals(start, biWeeklySchedule[0].dueDate)
+        assertEquals(start.plusDays(14), biWeeklySchedule[1].dueDate)
+        assertEquals(start.plusDays(28), biWeeklySchedule[2].dueDate)
+        assertEquals(start.plusDays(42), biWeeklySchedule[3].dueDate)
+        assertEquals(start.plusDays(42), PaymentFrequency.BI_WEEKLY.expectedEndDate(start, 4))
+        // $100 * (26 / 12) = $216.67/mo
+        assertEquals(21_667L, biWeeklyPlan.monthlyEquivalentCents)
+
+        val weeklyPlan = biWeeklyPlan.copy(
+            id = 31L,
+            frequency = PaymentFrequency.WEEKLY
+        )
+        val weeklySchedule = AmortizationCalculator.generateSchedule(weeklyPlan)
+        assertEquals(start, weeklySchedule[0].dueDate)
+        assertEquals(start.plusDays(7), weeklySchedule[1].dueDate)
+        assertEquals(start.plusDays(14), weeklySchedule[2].dueDate)
+        assertEquals(start.plusDays(21), weeklySchedule[3].dueDate)
+        // $100 * (52 / 12) = $433.33/mo
+        assertEquals(43_333L, weeklyPlan.monthlyEquivalentCents)
     }
 }

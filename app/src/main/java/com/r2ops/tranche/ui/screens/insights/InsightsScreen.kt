@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -31,13 +35,17 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,9 +62,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.R
+import com.r2ops.tranche.domain.calculator.PayoffStrategy
 import com.r2ops.tranche.domain.model.EarlySettlementPlanOption
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.ui.components.AnimatedPulseProgressBar
@@ -78,6 +88,10 @@ import com.r2ops.tranche.ui.theme.monoTabular
 fun InsightsScreen(
     state: InsightsUiState,
     onSelectCategoryRange: (CategoryRangeMode) -> Unit,
+    onSelectCurrency: (String) -> Unit = {},
+    onExtraCashChange: (String) -> Unit = {},
+    onForeclosureFeePctChange: (String) -> Unit = {},
+    onSelectPayoffStrategy: (PayoffStrategy) -> Unit = {},
     onOpenCards: () -> Unit,
     onAddPlan: () -> Unit,
     onOpenAffordabilitySimulator: () -> Unit,
@@ -146,6 +160,43 @@ fun InsightsScreen(
                 InsightsLoadingSkeleton()
             }
             return@LazyColumn
+        }
+
+        if (state.availableCurrencies.size > 1) {
+            item(key = "insights_currency_selector") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    state.availableCurrencies.forEach { code ->
+                        val selected = state.currencyCode == code
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) pulseColors.yellow else pulseColors.cardSurface,
+                            border = BorderStroke(1.5.dp, pulseColors.outlineInk),
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onSelectCurrency(code) }
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    text = code,
+                                    style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) pulseColors.onFabContainer else pulseColors.borderInk
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         if (state.activePlanCount == 0) {
@@ -553,6 +604,17 @@ fun InsightsScreen(
         // Pre-Purchase EMI Simulator Banner
         item {
             AffordabilitySimulatorPromoCard(onClick = onOpenAffordabilitySimulator)
+        }
+
+        // Extra-Cash Payoff Optimizer (Snowball vs Avalanche)
+        item(key = "extra_cash_optimizer") {
+            ExtraCashPayoffOptimizerCard(
+                state = state,
+                onExtraCashChange = onExtraCashChange,
+                onForeclosureFeePctChange = onForeclosureFeePctChange,
+                onSelectStrategy = onSelectPayoffStrategy,
+                onConfirmSettle = onExecuteForeclosure
+            )
         }
 
         // Early Settlement Quick Calculator Banner
@@ -1024,5 +1086,366 @@ private fun AffordabilitySimulatorPromoCard(
                 modifier = Modifier.size(18.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun ExtraCashPayoffOptimizerCard(
+    state: InsightsUiState,
+    onExtraCashChange: (String) -> Unit,
+    onForeclosureFeePctChange: (String) -> Unit,
+    onSelectStrategy: (PayoffStrategy) -> Unit,
+    onConfirmSettle: (List<EarlySettlementPlanOption>) -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    var showConfirmDialog by remember { mutableStateOf(false) }
+
+    val comparison = state.payoffOptimization
+    val selectedResult = when (state.selectedPayoffStrategy) {
+        PayoffStrategy.SNOWBALL_CASHFLOW -> comparison?.snowball
+        PayoffStrategy.AVALANCHE_INTEREST -> comparison?.avalanche
+    }
+
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = pulseColors.cardSurface,
+        cornerRadius = 20.dp,
+        shadowOffset = 3.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                TactileIconSquare(
+                    containerColor = pulseColors.lavenderSoft,
+                    size = 40.dp,
+                    cornerRadius = 11.dp,
+                    shadowOffset = 2.dp
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bolt,
+                        contentDescription = null,
+                        tint = pulseColors.borderInk,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.payoff_opt_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.payoff_opt_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = state.extraCashText,
+                    onValueChange = onExtraCashChange,
+                    label = { Text(stringResource(R.string.payoff_opt_cash_label, state.currencyCode)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1.7f)
+                )
+                OutlinedTextField(
+                    value = state.foreclosureFeePctText,
+                    onValueChange = onForeclosureFeePctChange,
+                    label = { Text(stringResource(R.string.payoff_opt_fee_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Quick lump-sum preset chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(250, 500, 1000, 2500).forEach { preset ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (state.extraCashText == preset.toString()) pulseColors.yellow else pulseColors.puttyWell,
+                        border = BorderStroke(1.2.dp, pulseColors.outlineInk),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onExtraCashChange(preset.toString()) }
+                    ) {
+                        Text(
+                            text = Formatters.formatMoney(preset * 100L, state.currencyCode, showCents = false),
+                            style = MaterialTheme.typography.labelMedium.monoTabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = if (state.extraCashText == preset.toString()) pulseColors.onFabContainer else pulseColors.borderInk,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            if (comparison == null) {
+                Text(
+                    text = stringResource(R.string.payoff_opt_empty_prompt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                // Side-by-side Strategy Cards
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val snowballSelected = state.selectedPayoffStrategy == PayoffStrategy.SNOWBALL_CASHFLOW
+                    val avalancheSelected = state.selectedPayoffStrategy == PayoffStrategy.AVALANCHE_INTEREST
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (snowballSelected) pulseColors.yellowHighlight else pulseColors.puttyWell,
+                        border = BorderStroke(if (snowballSelected) 2.dp else 1.2.dp, if (snowballSelected) pulseColors.borderInk else pulseColors.outlineInk),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onSelectStrategy(PayoffStrategy.SNOWBALL_CASHFLOW) }
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.payoff_opt_strategy_snowball),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.payoff_opt_strategy_snowball_sub),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.payoff_opt_freed_mo,
+                                    Formatters.formatMoney(comparison.snowball.freedMonthlyCashflowCents, state.currencyCode, showCents = false)
+                                ),
+                                style = MaterialTheme.typography.titleSmall.monoTabular(),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.payoff_opt_saved,
+                                    Formatters.formatMoney(comparison.snowball.totalInterestSavedCents, state.currencyCode, showCents = false)
+                                ),
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (avalancheSelected) pulseColors.sageSoft else pulseColors.puttyWell,
+                        border = BorderStroke(if (avalancheSelected) 2.dp else 1.2.dp, if (avalancheSelected) pulseColors.borderInk else pulseColors.outlineInk),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onSelectStrategy(PayoffStrategy.AVALANCHE_INTEREST) }
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.payoff_opt_strategy_avalanche),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.payoff_opt_strategy_avalanche_sub),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.payoff_opt_saved,
+                                    Formatters.formatMoney(comparison.avalanche.totalInterestSavedCents, state.currencyCode, showCents = false)
+                                ),
+                                style = MaterialTheme.typography.titleSmall.monoTabular(),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.payoff_opt_freed_mo,
+                                    Formatters.formatMoney(comparison.avalanche.freedMonthlyCashflowCents, state.currencyCode, showCents = false)
+                                ),
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                if (selectedResult != null && selectedResult.recommendedPlans.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        selectedResult.recommendedPlans.forEach { opt ->
+                            val plan = opt.planWithDetails.plan
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = pulseColors.puttyWell,
+                                border = BorderStroke(1.dp, pulseColors.outlineInk),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(
+                                            text = plan.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.payoff_opt_freed_mo,
+                                                Formatters.formatMoney(plan.monthlyEquivalentCents, state.currencyCode, showCents = false)
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.payoff_opt_settlement_cost,
+                                                Formatters.formatMoney(opt.netSettlementCents, state.currencyCode, showCents = false)
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium.monoTabular(),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (opt.estimatedSavingsCents > 0L) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.payoff_opt_saved,
+                                                    Formatters.formatMoney(opt.estimatedSavingsCents, state.currencyCode, showCents = false)
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                                color = pulseColors.borderInk
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = stringResource(
+                                R.string.payoff_opt_remaining_cash,
+                                Formatters.formatMoney(selectedResult.remainingCashCents, state.currencyCode)
+                            ),
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        TactileButton(
+                            onClick = { showConfirmDialog = true },
+                            containerColor = pulseColors.yellow,
+                            contentColor = pulseColors.onFabContainer,
+                            cornerRadius = 12.dp,
+                            shadowOffset = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.payoff_opt_cta_settle),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                } else if (selectedResult?.closestUnreachablePlan != null) {
+                    val closest = selectedResult.closestUnreachablePlan
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = pulseColors.peachSoft,
+                        border = BorderStroke(1.dp, pulseColors.outlineInk),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.payoff_opt_shortfall_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.payoff_opt_shortfall_desc,
+                                    closest.planWithDetails.plan.title,
+                                    Formatters.formatMoney(closest.netSettlementCents, state.currencyCode),
+                                    Formatters.formatMoney(selectedResult.shortfallForClosestCents, state.currencyCode)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showConfirmDialog && selectedResult != null && selectedResult.recommendedPlans.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { showConfirmDialog = false },
+            containerColor = pulseColors.cardSurface,
+            title = {
+                Text(stringResource(R.string.payoff_opt_confirm_title), fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.payoff_opt_confirm_body,
+                        selectedResult.recommendedPlans.size,
+                        Formatters.formatMoney(selectedResult.totalSettlementCostCents, state.currencyCode),
+                        Formatters.formatMoney(selectedResult.freedMonthlyCashflowCents, state.currencyCode, showCents = false),
+                        Formatters.formatMoney(selectedResult.totalInterestSavedCents, state.currencyCode, showCents = false)
+                    ),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showConfirmDialog = false
+                    onConfirmSettle(selectedResult.recommendedPlans)
+                }) {
+                    Text(stringResource(R.string.plan_detail_confirm_settlement))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }

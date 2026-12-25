@@ -7,7 +7,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.r2ops.tranche.data.preferences.UserPreferencesRepository
 import com.r2ops.tranche.data.repository.InstallmentRepository
+import com.r2ops.tranche.domain.calculator.MultiCurrencyAggregator
 import com.r2ops.tranche.domain.model.CreditCard
+import com.r2ops.tranche.domain.model.CurrencyAmount
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.InstallmentStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
@@ -49,6 +51,8 @@ data class CalendarUiState(
     val monthDeductions: List<ScheduledDeductionItem> = emptyList(),
     val optimizationTip: String? = null,
     val currencyCode: String = "USD",
+    val monthlyTotalsByCurrency: List<CurrencyAmount> = emptyList(),
+    val monthlySecondarySummary: String? = null,
     val isLoading: Boolean = true
 )
 
@@ -91,11 +95,32 @@ class CalendarViewModel(
             .filter { YearMonth.from(it.installment.dueDate) == month }
             .sortedBy { it.installment.dueDate }
 
-        val monthlyTotal = monthItems.sumOf { it.installment.amount }
-        val settledTotal = monthItems
-            .filter { it.installment.status == InstallmentStatus.PAID }
-            .sumOf { it.installment.amount }
+        val selectedCard = activeCards.firstOrNull { it.id == selectedCardId }
+        val defaultCurrency = MultiCurrencyAggregator.normalizeCurrency(prefs.defaultCurrency, "USD")
+
+        val monthlyTotalsByCurrency = MultiCurrencyAggregator.groupByCurrency(
+            entries = monthItems.map { it.planWithDetails.card?.currency to it.installment.amount },
+            defaultCurrency = selectedCard?.currency ?: defaultCurrency
+        )
+        val displayCurrency = selectedCard?.currency?.let {
+            MultiCurrencyAggregator.normalizeCurrency(it, defaultCurrency)
+        } ?: MultiCurrencyAggregator.primaryAmount(monthlyTotalsByCurrency, defaultCurrency).currencyCode
+
+        val settledTotalsByCurrency = MultiCurrencyAggregator.groupByCurrency(
+            entries = monthItems
+                .filter { it.installment.status == InstallmentStatus.PAID }
+                .map { it.planWithDetails.card?.currency to it.installment.amount },
+            defaultCurrency = displayCurrency
+        )
+
+        val monthlyTotal = monthlyTotalsByCurrency
+            .firstOrNull { it.currencyCode == displayCurrency }?.amountCents ?: 0L
+        val settledTotal = settledTotalsByCurrency
+            .firstOrNull { it.currencyCode == displayCurrency }?.amountCents ?: 0L
         val remainingTotal = (monthlyTotal - settledTotal).coerceAtLeast(0L)
+        val monthlySecondary = MultiCurrencyAggregator.formatSecondarySummary(
+            MultiCurrencyAggregator.secondaryAmounts(monthlyTotalsByCurrency, displayCurrency)
+        )
         val activePlanCount = monthItems.map { it.planWithDetails.plan.id }.distinct().size
 
         // Weekly window anchored around selectedDate (Monday..Sunday)
@@ -148,7 +173,9 @@ class CalendarViewModel(
             immediateHighlights = highlights,
             monthDeductions = monthItems,
             optimizationTip = tip,
-            currencyCode = prefs.defaultCurrency,
+            currencyCode = displayCurrency,
+            monthlyTotalsByCurrency = monthlyTotalsByCurrency,
+            monthlySecondarySummary = monthlySecondary,
             isLoading = false
         )
     }.stateIn(

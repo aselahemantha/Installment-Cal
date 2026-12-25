@@ -9,6 +9,7 @@ import android.service.notification.StatusBarNotification
 import com.r2ops.tranche.TrancheApplication
 import com.r2ops.tranche.domain.model.MessageSource
 import com.r2ops.tranche.domain.model.ReviewStatus
+import com.r2ops.tranche.ui.navigation.AppDeepLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,7 +65,8 @@ class BankNotificationListenerService : NotificationListenerService() {
                         channelId = NotificationHelper.CHANNEL_ALERTS,
                         notificationId = 4000 + result.id.toInt(),
                         title = "Review detected bank message",
-                        body = "Tap to confirm ${result.sender} message for card ${result.extractedLast4 ?: "----"}."
+                        body = "Tap to confirm ${result.sender} message for card ${result.extractedLast4 ?: "----"}.",
+                        deepLink = AppDeepLink.ReviewQueue
                     )
                 } else if (result.reviewStatus == ReviewStatus.AUTO_MATCHED) {
                     NotificationHelper.postNotification(

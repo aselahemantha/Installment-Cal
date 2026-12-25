@@ -1,5 +1,6 @@
 package com.r2ops.tranche.ui.navigation
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,8 +23,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,11 +57,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.r2ops.tranche.R
 import com.r2ops.tranche.di.AppContainer
+import com.r2ops.tranche.domain.export.IcsCalendarExporter
+import com.r2ops.tranche.domain.export.PdfSummaryExporter
 import com.r2ops.tranche.domain.model.MessageSource
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.ReviewStatus
 import com.r2ops.tranche.domain.model.UserPreferences
+import com.r2ops.tranche.system.AutoBackupWorker
 import com.r2ops.tranche.system.BankNotificationListenerService
+import java.util.Locale
 import com.r2ops.tranche.system.NotificationHelper
 import com.r2ops.tranche.ui.components.MainTab
 import com.r2ops.tranche.ui.components.PulseAddPlanFab
@@ -73,6 +80,7 @@ import com.r2ops.tranche.ui.screens.cards.CardsListScreen
 import com.r2ops.tranche.ui.screens.cards.CardsViewModel
 import com.r2ops.tranche.ui.screens.dashboard.DashboardScreen
 import com.r2ops.tranche.ui.screens.dashboard.DashboardViewModel
+import com.r2ops.tranche.ui.screens.detection.ParserTemplateManagerScreen
 import com.r2ops.tranche.ui.screens.detection.ReviewQueueScreen
 import com.r2ops.tranche.ui.screens.detection.TeachParserScreen
 import com.r2ops.tranche.ui.screens.insights.InsightsScreen
@@ -92,14 +100,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class BackupPasswordMode { EXPORT, RESTORE }
+private enum class BackupPasswordMode { EXPORT, RESTORE, AUTO_BACKUP_SETUP }
 
 @Composable
 fun TrancheApp(
     container: AppContainer,
     prefs: UserPreferences,
     sharedSmsText: String?,
-    onConsumeSharedText: () -> Unit
+    onConsumeSharedText: () -> Unit,
+    pendingDeepLink: AppDeepLink? = null,
+    onConsumeDeepLink: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -161,6 +171,8 @@ fun TrancheApp(
     // Backup / Export state
     var pendingBackupPassword by remember { mutableStateOf<String?>(null) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingAutoBackupTreeUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingReceiptPlanId by remember { mutableStateOf<Long?>(null) }
     var passwordPromptMode by remember { mutableStateOf<BackupPasswordMode?>(null) }
 
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -223,6 +235,121 @@ fun TrancheApp(
         }
     }
 
+    val icsExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/calendar")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val (_, plans) = container.repository.getAllAllPlansAndCardsForWorker()
+                    val ics = withContext(Dispatchers.Default) {
+                        IcsCalendarExporter.generateIcs(plans, prefs.defaultCurrency)
+                    }
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(ics.toByteArray(Charsets.UTF_8))
+                        }
+                    }
+                }.onSuccess {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_ics_exported))
+                }.onFailure { err ->
+                    snackbarHostState.showSnackbar(
+                        resources.getString(R.string.snackbar_export_failed, err.message.orEmpty())
+                    )
+                }
+            }
+        }
+    }
+
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val (cards, plans) = container.repository.getAllAllPlansAndCardsForWorker()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            PdfSummaryExporter.writeMonthlySummaryPdf(
+                                outputStream = out,
+                                cards = cards,
+                                plansWithDetails = plans,
+                                defaultCurrency = prefs.defaultCurrency
+                            )
+                        } ?: error("Unable to open output file")
+                    }
+                }.onSuccess {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_pdf_exported))
+                }.onFailure { err ->
+                    snackbarHostState.showSnackbar(
+                        resources.getString(R.string.snackbar_export_failed, err.message.orEmpty())
+                    )
+                }
+            }
+        }
+    }
+
+    val autoBackupTreeLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            if (container.passphraseProvider.hasAutoBackupPassword()) {
+                val label = AutoBackupWorker.resolveFolderLabel(uri)
+                scope.launch {
+                    container.preferencesRepository.setAutoBackupConfig(
+                        enabled = true,
+                        treeUri = uri.toString(),
+                        folderLabel = label
+                    )
+                    AutoBackupWorker.scheduleWeekly(context)
+                    val res = AutoBackupWorker.performBackup(context, container)
+                    res.onSuccess { name ->
+                        snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_auto_backup_done, name))
+                    }.onFailure { err ->
+                        snackbarHostState.showSnackbar(
+                            resources.getString(R.string.snackbar_auto_backup_failed, err.message.orEmpty())
+                        )
+                    }
+                }
+            } else {
+                pendingAutoBackupTreeUri = uri
+                passwordPromptMode = BackupPasswordMode.AUTO_BACKUP_SETUP
+            }
+        }
+    }
+
+    val receiptPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val planId = pendingReceiptPlanId
+        pendingReceiptPlanId = null
+        if (uri != null && planId != null) {
+            scope.launch {
+                runCatching {
+                    val meta = container.receiptStorageManager.saveEncryptedReceipt(uri, planId)
+                    container.repository.updatePlanReceipt(
+                        planId = planId,
+                        fileName = meta.fileName,
+                        mimeType = meta.mimeType,
+                        displayName = meta.displayName
+                    )
+                }.onSuccess {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_receipt_saved))
+                }.onFailure { err ->
+                    snackbarHostState.showSnackbar(
+                        resources.getString(R.string.snackbar_receipt_error, err.message.orEmpty())
+                    )
+                }
+            }
+        }
+    }
+
     // Handle Share-to-App text
     LaunchedEffect(sharedSmsText) {
         if (!sharedSmsText.isNullOrBlank()) {
@@ -236,6 +363,39 @@ fun TrancheApp(
                 snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_auto_matched_sms))
             } else {
                 navController.navigate(ReviewQueueRoute)
+            }
+        }
+    }
+
+    // Handle Deep Links (notifications, widget buttons, launcher shortcuts)
+    LaunchedEffect(pendingDeepLink, prefs.onboardingCompleted) {
+        if (pendingDeepLink != null && prefs.onboardingCompleted) {
+            when (pendingDeepLink) {
+                is AppDeepLink.PlanDetail -> navController.navigate(PlanDetailRoute(pendingDeepLink.planId))
+                is AppDeepLink.CardDetail -> navController.navigate(CardDetailRoute(pendingDeepLink.cardId))
+                AppDeepLink.AddPlan -> navController.navigate(AddEditPlanRoute())
+                AppDeepLink.Simulator -> navController.navigate(AffordabilitySimulatorRoute)
+                AppDeepLink.Calendar -> navController.navigate(CalendarRoute) {
+                    popUpTo(DashboardRoute) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+                AppDeepLink.ReviewQueue -> navController.navigate(ReviewQueueRoute)
+            }
+            onConsumeDeepLink()
+        }
+    }
+
+    val markInstallmentPaidWithUndo: (Long, String) -> Unit = { instId, planTitle ->
+        scope.launch {
+            container.repository.setInstallmentPaid(instId, true)
+            val result = snackbarHostState.showSnackbar(
+                message = resources.getString(R.string.snackbar_marked_paid_title, planTitle),
+                actionLabel = resources.getString(R.string.action_undo),
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                container.repository.setInstallmentPaid(instId, false)
             }
         }
     }
@@ -348,6 +508,8 @@ fun TrancheApp(
                         state = uiState,
                         onOpenReviewQueue = { navController.navigate(ReviewQueueRoute) },
                         onDismissAlerts = { dashboardVm.dismissPendingAlerts() },
+                        onSelectCurrency = dashboardVm::selectCurrency,
+                        onMarkInstallmentPaid = markInstallmentPaidWithUndo,
                         onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
                         onOpenCardDetail = { cardId -> navController.navigate(CardDetailRoute(cardId)) },
                         onOpenCards = { navController.navigate(CardsRoute) },
@@ -406,6 +568,7 @@ fun TrancheApp(
                         },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
                         onOpenPlanDetail = { planId -> navController.navigate(PlanDetailRoute(planId)) },
+                        onMarkInstallmentPaid = markInstallmentPaidWithUndo,
                         modifier = Modifier.padding(top = tabTopPadding)
                     )
                 }
@@ -418,6 +581,10 @@ fun TrancheApp(
                     InsightsScreen(
                         state = uiState,
                         onSelectCategoryRange = insightsVm::setCategoryRangeMode,
+                        onSelectCurrency = insightsVm::selectCurrency,
+                        onExtraCashChange = insightsVm::updateExtraCash,
+                        onForeclosureFeePctChange = insightsVm::updateForeclosureFeePct,
+                        onSelectPayoffStrategy = insightsVm::selectPayoffStrategy,
                         onOpenCards = { navController.navigate(CardsRoute) },
                         onAddPlan = { navController.navigate(AddEditPlanRoute()) },
                         onOpenAffordabilitySimulator = { navController.navigate(AffordabilitySimulatorRoute) },
@@ -539,9 +706,39 @@ fun TrancheApp(
                         defaultCurrency = prefs.defaultCurrency,
                         onBack = { navController.popBackStack() },
                         onEditPlan = { planId -> navController.navigate(AddEditPlanRoute(planId = planId)) },
+                        onDuplicatePlan = { plan ->
+                            navController.navigate(
+                                AddEditPlanRoute(
+                                    cardId = plan.cardId,
+                                    prefillTitle = resources.getString(R.string.plan_duplicate_title_format, plan.title),
+                                    prefillMerchant = plan.merchant,
+                                    prefillCategory = plan.category,
+                                    prefillNotes = plan.notes,
+                                    prefillAmountCents = plan.principal,
+                                    prefillTenureMonths = plan.tenureMonths,
+                                    prefillInterestRateText = String.format(Locale.US, "%.2f", plan.interestRate),
+                                    prefillProcessingFeeCents = plan.processingFee,
+                                    prefillIncludeFeeInInstallments = plan.includeFeeInInstallments,
+                                    prefillInterestType = plan.interestType.name,
+                                    prefillFrequency = plan.frequency.name
+                                )
+                            )
+                        },
                         onToggleInstallmentPaid = { instId, paid ->
                             scope.launch {
                                 container.repository.setInstallmentPaid(instId, paid)
+                            }
+                        },
+                        onUpdateInstallment = { instId, amountCents, dueDate, status, paidDate ->
+                            scope.launch {
+                                container.repository.updateInstallmentOverride(
+                                    installmentId = instId,
+                                    amountCents = amountCents,
+                                    dueDate = dueDate,
+                                    status = status,
+                                    paidDate = paidDate
+                                )
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_installment_updated))
                             }
                         },
                         onForeclosePlan = { planId, settlementCents ->
@@ -554,6 +751,46 @@ fun TrancheApp(
                             scope.launch {
                                 container.repository.deletePlan(planId)
                                 navController.popBackStack()
+                            }
+                        },
+                        onAttachReceipt = {
+                            pendingReceiptPlanId = route.planId
+                            receiptPickerLauncher.launch(arrayOf("image/*", "application/pdf"))
+                        },
+                        onViewReceipt = {
+                            val fileName = pwd?.plan?.receiptFileName
+                            if (!fileName.isNullOrBlank()) {
+                                scope.launch {
+                                    runCatching {
+                                        val shareUri = container.receiptStorageManager.decryptReceiptToShareableUri(
+                                            fileName = fileName,
+                                            displayName = pwd.plan.receiptDisplayName
+                                        )
+                                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(shareUri, pwd.plan.receiptMimeType ?: "*/*")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(viewIntent)
+                                    }.onFailure { err ->
+                                        val msg = if (err is android.content.ActivityNotFoundException) {
+                                            resources.getString(R.string.snackbar_receipt_no_viewer)
+                                        } else {
+                                            resources.getString(R.string.snackbar_receipt_error, err.message.orEmpty())
+                                        }
+                                        snackbarHostState.showSnackbar(msg)
+                                    }
+                                }
+                            }
+                        },
+                        onRemoveReceipt = {
+                            scope.launch {
+                                container.repository.updatePlanReceipt(
+                                    planId = route.planId,
+                                    fileName = null,
+                                    mimeType = null,
+                                    displayName = null
+                                )
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_receipt_removed))
                             }
                         },
                         isLoading = allPlansWithDetails == null
@@ -576,6 +813,10 @@ fun TrancheApp(
                         prefillInterestRateText = route.prefillInterestRateText,
                         prefillProcessingFeeCents = route.prefillProcessingFeeCents,
                         prefillIncludeFeeInInstallments = route.prefillIncludeFeeInInstallments,
+                        prefillInterestType = route.prefillInterestType,
+                        prefillFrequency = route.prefillFrequency,
+                        prefillCategory = route.prefillCategory,
+                        prefillNotes = route.prefillNotes,
                         existingPlans = allPlansWithDetails,
                         overallMonthlyCapCents = prefs.monthlyBudgetCapCents,
                         onBack = { navController.popBackStack() },
@@ -606,9 +847,11 @@ fun TrancheApp(
                         onAprChange = simVm::updateApr,
                         onFeeChange = simVm::updateFee,
                         onIncludeFeeInInstallmentsChange = simVm::setIncludeFeeInInstallments,
+                        onSelectInterestType = simVm::selectInterestType,
+                        onSelectFrequency = simVm::selectFrequency,
                         onReset = simVm::reset,
                         onAddCardFirst = { navController.navigate(AddEditCardRoute()) },
-                        onCreatePlanFromSimulation = { cardId, priceCents, tenureMonths, aprText, feeCents, includeFee ->
+                        onCreatePlanFromSimulation = { cardId, priceCents, tenureMonths, aprText, feeCents, includeFee, interestType, frequency ->
                             navController.navigate(
                                 AddEditPlanRoute(
                                     cardId = cardId,
@@ -616,7 +859,9 @@ fun TrancheApp(
                                     prefillTenureMonths = tenureMonths,
                                     prefillInterestRateText = aprText,
                                     prefillProcessingFeeCents = feeCents,
-                                    prefillIncludeFeeInInstallments = includeFee
+                                    prefillIncludeFeeInInstallments = includeFee,
+                                    prefillInterestType = interestType.name,
+                                    prefillFrequency = frequency.name
                                 )
                             )
                         }
@@ -701,6 +946,31 @@ fun TrancheApp(
                     )
                 }
 
+                composable<ParserTemplatesRoute> {
+                    val templates by container.repository.parserTemplatesFlow.collectAsStateWithLifecycle(emptyList())
+                    val cards by container.repository.cardsFlow.collectAsStateWithLifecycle(emptyList())
+                    val plansWithDetails by container.repository.plansWithDetailsFlow.collectAsStateWithLifecycle(emptyList())
+                    ParserTemplateManagerScreen(
+                        templates = templates,
+                        cards = cards,
+                        plansWithDetails = plansWithDetails,
+                        defaultCurrency = prefs.defaultCurrency,
+                        onBack = { navController.popBackStack() },
+                        onSaveTemplate = { template ->
+                            scope.launch {
+                                container.repository.upsertCustomTemplate(template)
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_parser_rule_saved))
+                            }
+                        },
+                        onDeleteTemplate = { templateId ->
+                            scope.launch {
+                                container.repository.deleteCustomTemplate(templateId)
+                                snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_parser_rule_deleted))
+                            }
+                        }
+                    )
+                }
+
                 composable<SettingsRoute> {
                     val listenerGranted = rememberNotificationListenerEnabled(context)
                     SettingsScreen(
@@ -738,6 +1008,7 @@ fun TrancheApp(
                             scope.launch { container.preferencesRepository.setFlagSecureEnabled(enabled) }
                         },
                         onOpenMessageDisclosure = { navController.navigate(MessageDisclosureRoute) },
+                        onOpenParserTemplates = { navController.navigate(ParserTemplatesRoute) },
                         onUpdateThemeMode = { mode ->
                             scope.launch { container.preferencesRepository.setThemeMode(mode) }
                         },
@@ -756,8 +1027,38 @@ fun TrancheApp(
                         onExportCsv = {
                             csvExportLauncher.launch(resources.getString(R.string.export_csv_plans_filename))
                         },
+                        onExportIcs = {
+                            icsExportLauncher.launch(resources.getString(R.string.export_ics_filename))
+                        },
+                        onExportPdf = {
+                            pdfExportLauncher.launch(resources.getString(R.string.export_pdf_filename))
+                        },
                         onBackupEncrypted = { passwordPromptMode = BackupPasswordMode.EXPORT },
                         onRestoreBackup = { backupRestoreLauncher.launch(arrayOf("*/*")) },
+                        onPickAutoBackupFolder = { autoBackupTreeLauncher.launch(null) },
+                        onToggleAutoBackup = { enabled ->
+                            scope.launch {
+                                container.preferencesRepository.setAutoBackupEnabled(enabled)
+                                if (enabled) {
+                                    AutoBackupWorker.scheduleWeekly(context)
+                                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_auto_backup_enabled))
+                                } else {
+                                    AutoBackupWorker.cancelScheduled(context)
+                                }
+                            }
+                        },
+                        onRunAutoBackupNow = {
+                            scope.launch {
+                                val res = AutoBackupWorker.performBackup(context, container)
+                                res.onSuccess { name ->
+                                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_auto_backup_done, name))
+                                }.onFailure { err ->
+                                    snackbarHostState.showSnackbar(
+                                        resources.getString(R.string.snackbar_auto_backup_failed, err.message.orEmpty())
+                                    )
+                                }
+                            }
+                        },
                         onReplayOnboarding = {
                             navController.navigate(OnboardingRoute)
                         },
@@ -790,10 +1091,12 @@ fun TrancheApp(
     if (activePasswordMode != null) {
         var passwordInput by remember(activePasswordMode) { mutableStateOf("") }
         var confirmPasswordInput by remember(activePasswordMode) { mutableStateOf("") }
-        val passwordsMismatch = activePasswordMode == BackupPasswordMode.EXPORT &&
+        val isSettingPassword = activePasswordMode == BackupPasswordMode.EXPORT ||
+            activePasswordMode == BackupPasswordMode.AUTO_BACKUP_SETUP
+        val passwordsMismatch = isSettingPassword &&
             confirmPasswordInput.isNotEmpty() &&
             passwordInput != confirmPasswordInput
-        val isPasswordValid = if (activePasswordMode == BackupPasswordMode.EXPORT) {
+        val isPasswordValid = if (isSettingPassword) {
             passwordInput.length >= 6 && passwordInput == confirmPasswordInput
         } else {
             passwordInput.length >= 4
@@ -803,14 +1106,15 @@ fun TrancheApp(
             onDismissRequest = {
                 passwordPromptMode = null
                 pendingRestoreUri = null
+                pendingAutoBackupTreeUri = null
             },
             title = {
                 Text(
                     stringResource(
-                        if (activePasswordMode == BackupPasswordMode.EXPORT) {
-                            R.string.backup_dialog_set_password
-                        } else {
-                            R.string.backup_dialog_enter_password
+                        when (activePasswordMode) {
+                            BackupPasswordMode.EXPORT -> R.string.backup_dialog_set_password
+                            BackupPasswordMode.AUTO_BACKUP_SETUP -> R.string.backup_dialog_auto_setup_title
+                            BackupPasswordMode.RESTORE -> R.string.backup_dialog_enter_password
                         }
                     )
                 )
@@ -819,10 +1123,10 @@ fun TrancheApp(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(
-                            if (activePasswordMode == BackupPasswordMode.EXPORT) {
-                                R.string.backup_dialog_export_desc
-                            } else {
-                                R.string.backup_dialog_restore_desc
+                            when (activePasswordMode) {
+                                BackupPasswordMode.EXPORT -> R.string.backup_dialog_export_desc
+                                BackupPasswordMode.AUTO_BACKUP_SETUP -> R.string.backup_dialog_auto_setup_desc
+                                BackupPasswordMode.RESTORE -> R.string.backup_dialog_restore_desc
                             }
                         )
                     )
@@ -832,7 +1136,7 @@ fun TrancheApp(
                         label = {
                             Text(
                                 stringResource(
-                                    if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                                    if (isSettingPassword) {
                                         R.string.backup_password_min_label
                                     } else {
                                         R.string.backup_password_label
@@ -844,7 +1148,7 @@ fun TrancheApp(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                    if (isSettingPassword) {
                         OutlinedTextField(
                             value = confirmPasswordInput,
                             onValueChange = { confirmPasswordInput = it },
@@ -870,33 +1174,62 @@ fun TrancheApp(
                     onClick = {
                         val pwd = passwordInput
                         passwordPromptMode = null
-                        if (activePasswordMode == BackupPasswordMode.EXPORT) {
-                            pendingBackupPassword = pwd
-                            backupExportLauncher.launch(resources.getString(R.string.export_backup_filename))
-                        } else {
-                            val uri = pendingRestoreUri
-                            pendingRestoreUri = null
-                            if (uri != null) {
-                                scope.launch {
-                                    runCatching {
-                                        val bytes = withContext(Dispatchers.IO) {
-                                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                                ?: error(resources.getString(R.string.backup_error_unreadable))
+                        when (activePasswordMode) {
+                            BackupPasswordMode.EXPORT -> {
+                                pendingBackupPassword = pwd
+                                backupExportLauncher.launch(resources.getString(R.string.export_backup_filename))
+                            }
+                            BackupPasswordMode.AUTO_BACKUP_SETUP -> {
+                                val treeUri = pendingAutoBackupTreeUri
+                                pendingAutoBackupTreeUri = null
+                                if (treeUri != null) {
+                                    scope.launch {
+                                        container.passphraseProvider.saveAutoBackupPassword(pwd)
+                                        val label = AutoBackupWorker.resolveFolderLabel(treeUri)
+                                        container.preferencesRepository.setAutoBackupConfig(
+                                            enabled = true,
+                                            treeUri = treeUri.toString(),
+                                            folderLabel = label
+                                        )
+                                        AutoBackupWorker.scheduleWeekly(context)
+                                        val res = AutoBackupWorker.performBackup(context, container)
+                                        res.onSuccess { name ->
+                                            snackbarHostState.showSnackbar(
+                                                resources.getString(R.string.snackbar_auto_backup_done, name)
+                                            )
+                                        }.onFailure { err ->
+                                            snackbarHostState.showSnackbar(
+                                                resources.getString(R.string.snackbar_auto_backup_failed, err.message.orEmpty())
+                                            )
                                         }
-                                        val json = withContext(Dispatchers.Default) {
-                                            container.passphraseProvider.decryptBackup(bytes, pwd)
-                                        }
-                                        container.repository.importBackupJson(json)
-                                        container.preferencesRepository.setOnboardingCompleted(true)
-                                    }.onSuccess {
-                                        snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_backup_restored))
-                                        if (destination?.hasRoute<OnboardingRoute>() == true) {
-                                            navController.navigate(DashboardRoute) {
-                                                popUpTo(OnboardingRoute) { inclusive = true }
+                                    }
+                                }
+                            }
+                            BackupPasswordMode.RESTORE -> {
+                                val uri = pendingRestoreUri
+                                pendingRestoreUri = null
+                                if (uri != null) {
+                                    scope.launch {
+                                        runCatching {
+                                            val bytes = withContext(Dispatchers.IO) {
+                                                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                                    ?: error(resources.getString(R.string.backup_error_unreadable))
                                             }
+                                            val json = withContext(Dispatchers.Default) {
+                                                container.passphraseProvider.decryptBackup(bytes, pwd)
+                                            }
+                                            container.repository.importBackupJson(json)
+                                            container.preferencesRepository.setOnboardingCompleted(true)
+                                        }.onSuccess {
+                                            snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_backup_restored))
+                                            if (destination?.hasRoute<OnboardingRoute>() == true) {
+                                                navController.navigate(DashboardRoute) {
+                                                    popUpTo(OnboardingRoute) { inclusive = true }
+                                                }
+                                            }
+                                        }.onFailure {
+                                            snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_backup_invalid))
                                         }
-                                    }.onFailure {
-                                        snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_backup_invalid))
                                     }
                                 }
                             }
@@ -905,7 +1238,7 @@ fun TrancheApp(
                 ) {
                     Text(
                         stringResource(
-                            if (activePasswordMode == BackupPasswordMode.EXPORT) {
+                            if (isSettingPassword) {
                                 R.string.action_continue
                             } else {
                                 R.string.action_restore
@@ -919,6 +1252,7 @@ fun TrancheApp(
                     onClick = {
                         passwordPromptMode = null
                         pendingRestoreUri = null
+                        pendingAutoBackupTreeUri = null
                     }
                 ) {
                     Text(stringResource(R.string.action_cancel))

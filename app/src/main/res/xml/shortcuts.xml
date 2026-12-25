@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_add_plan"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add_plan"
+        android:shortcutShortLabel="@string/shortcut_add_plan_short"
+        android:shortcutLongLabel="@string/shortcut_add_plan_long">
+        <intent
+            android:action="com.r2ops.tranche.action.DEEP_LINK_add_plan_-1"
+            android:targetPackage="com.r2ops.tranche"
+            android:targetClass="com.r2ops.tranche.MainActivity">
+            <extra
+                android:name="tranche_deep_link_target"
+                android:value="add_plan" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_simulator"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_simulator"
+        android:shortcutShortLabel="@string/shortcut_simulator_short"
+        android:shortcutLongLabel="@string/shortcut_simulator_long">
+        <intent
+            android:action="com.r2ops.tranche.action.DEEP_LINK_simulator_-1"
+            android:targetPackage="com.r2ops.tranche"
+            android:targetClass="com.r2ops.tranche.MainActivity">
+            <extra
+                android:name="tranche_deep_link_target"
+                android:value="simulator" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_calendar"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_calendar"
+        android:shortcutShortLabel="@string/shortcut_calendar_short"
+        android:shortcutLongLabel="@string/shortcut_calendar_long">
+        <intent
+            android:action="com.r2ops.tranche.action.DEEP_LINK_calendar_-1"
+            android:targetPackage="com.r2ops.tranche"
+            android:targetClass="com.r2ops.tranche.MainActivity">
+            <extra
+                android:name="tranche_deep_link_target"
+                android:value="calendar" />
+        </intent>
+    </shortcut>
+</shortcuts>

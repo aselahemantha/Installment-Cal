@@ -10,9 +10,11 @@ import com.r2ops.tranche.domain.model.DetectedMessage
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
 import com.r2ops.tranche.domain.model.MessageSource
 import com.r2ops.tranche.domain.model.MessageType
 import com.r2ops.tranche.domain.model.ParserTemplate
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.ReviewStatus
 import java.time.Instant
@@ -58,9 +60,16 @@ data class PlanEntity(
     val interestRate: Double,
     val processingFee: Long,
     val includeFeeInInstallments: Boolean = false,
+    val interestType: InterestType = InterestType.REDUCING_BALANCE,
+    val frequency: PaymentFrequency = PaymentFrequency.MONTHLY,
     val startDate: LocalDate,
     val status: PlanStatus,
-    val notes: String?
+    val notes: String?,
+    val warrantyExpiryDate: LocalDate? = null,
+    val returnWindowDate: LocalDate? = null,
+    val receiptFileName: String? = null,
+    val receiptMimeType: String? = null,
+    val receiptDisplayName: String? = null
 )
 
 @Entity(
@@ -153,9 +162,16 @@ fun PlanEntity.toDomain() = InstallmentPlan(
     interestRate = interestRate,
     processingFee = processingFee,
     includeFeeInInstallments = includeFeeInInstallments,
+    interestType = interestType,
+    frequency = frequency,
     startDate = startDate,
     status = status,
-    notes = notes
+    notes = notes,
+    warrantyExpiryDate = warrantyExpiryDate,
+    returnWindowDate = returnWindowDate,
+    receiptFileName = receiptFileName,
+    receiptMimeType = receiptMimeType,
+    receiptDisplayName = receiptDisplayName
 )
 
 fun InstallmentPlan.toEntity() = PlanEntity(
@@ -170,9 +186,16 @@ fun InstallmentPlan.toEntity() = PlanEntity(
     interestRate = interestRate,
     processingFee = processingFee,
     includeFeeInInstallments = includeFeeInInstallments,
+    interestType = interestType,
+    frequency = frequency,
     startDate = startDate,
     status = status,
-    notes = notes
+    notes = notes,
+    warrantyExpiryDate = warrantyExpiryDate,
+    returnWindowDate = returnWindowDate,
+    receiptFileName = receiptFileName,
+    receiptMimeType = receiptMimeType,
+    receiptDisplayName = receiptDisplayName
 )
 
 fun InstallmentEntity.toDomain() = Installment(

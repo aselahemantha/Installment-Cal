@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,15 +24,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +67,10 @@ import androidx.compose.ui.unit.dp
 import com.r2ops.tranche.R
 import com.r2ops.tranche.domain.calculator.AmortizationCalculator
 import com.r2ops.tranche.domain.model.Installment
+import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
 import com.r2ops.tranche.domain.util.Formatters
@@ -76,10 +87,14 @@ import com.r2ops.tranche.ui.components.planIconFor
 import com.r2ops.tranche.ui.theme.PulseTheme
 import com.r2ops.tranche.ui.theme.monoTabular
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToLong
 
-private const val PLAN_DETAIL_HEADER_ITEMS = 3
+private const val PLAN_DETAIL_HEADER_ITEMS = 4
 
 /**
  * Finds the index in [installments] of the earliest-due unpaid installment (the active item to complete next),
@@ -112,14 +127,20 @@ fun PlanDetailScreen(
     defaultCurrency: String,
     onBack: () -> Unit,
     onEditPlan: (Long) -> Unit,
+    onDuplicatePlan: (InstallmentPlan) -> Unit = {},
     onToggleInstallmentPaid: (Long, Boolean) -> Unit,
+    onUpdateInstallment: (Long, Long, LocalDate, InstallmentStatus, LocalDate?) -> Unit = { _, _, _, _, _ -> },
     onForeclosePlan: (Long, Long) -> Unit,
     onDeletePlan: (Long) -> Unit,
+    onAttachReceipt: () -> Unit = {},
+    onViewReceipt: () -> Unit = {},
+    onRemoveReceipt: () -> Unit = {},
     isLoading: Boolean = false
 ) {
     val pulseColors = PulseTheme.colors
     var showForecloseDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var editingInstallment by remember { mutableStateOf<Installment?>(null) }
 
     Scaffold(
         containerColor = pulseColors.canvas,
@@ -129,6 +150,13 @@ fun PlanDetailScreen(
                 onBackClick = onBack,
                 actions = {
                     if (planWithDetails != null) {
+                        IconButton(onClick = { onDuplicatePlan(planWithDetails.plan) }) {
+                            Icon(
+                                Icons.Rounded.ContentCopy,
+                                contentDescription = stringResource(R.string.cd_duplicate_plan),
+                                tint = pulseColors.borderInk
+                            )
+                        }
                         IconButton(onClick = { onEditPlan(planWithDetails.plan.id) }) {
                             Icon(
                                 Icons.Rounded.Edit,
@@ -179,7 +207,8 @@ fun PlanDetailScreen(
                 monthlyAmountCents = plan.monthlyAmount,
                 tenureMonths = plan.tenureMonths,
                 processingFeeCents = plan.processingFee,
-                includeFeeInInstallments = plan.includeFeeInInstallments
+                includeFeeInInstallments = plan.includeFeeInInstallments,
+                frequency = plan.frequency
             )
         }
         val settlementPreview = remember(planWithDetails) {
@@ -299,7 +328,13 @@ fun PlanDetailScreen(
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
-                                        text = stringResource(R.string.plan_detail_monthly_charge),
+                                        text = stringResource(
+                                            if (plan.frequency == PaymentFrequency.MONTHLY) {
+                                                R.string.plan_detail_monthly_charge
+                                            } else {
+                                                R.string.plan_detail_per_installment_charge
+                                            }
+                                        ),
                                         style = MaterialTheme.typography.labelSmall.monoTabular(),
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -376,6 +411,22 @@ fun PlanDetailScreen(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
+                        if (plan.frequency != PaymentFrequency.MONTHLY || plan.interestType != InterestType.REDUCING_BALANCE) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (plan.frequency != PaymentFrequency.MONTHLY) {
+                                    StatusPillBadge(
+                                        text = stringResource(plan.frequency.labelRes()),
+                                        tone = BadgeTone.SECONDARY_SOFT
+                                    )
+                                }
+                                if (plan.interestType != InterestType.REDUCING_BALANCE) {
+                                    StatusPillBadge(
+                                        text = stringResource(plan.interestType.labelRes()),
+                                        tone = BadgeTone.PRIMARY_SOFT
+                                    )
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -420,6 +471,132 @@ fun PlanDetailScreen(
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Receipt & Warranty Tracking Card
+            item {
+                val today = remember { LocalDate.now() }
+                TactileCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = pulseColors.cardSurface,
+                    cornerRadius = 18.dp,
+                    shadowOffset = 3.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VerifiedUser,
+                                contentDescription = null,
+                                tint = pulseColors.borderInk,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.plan_detail_protection_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        if (plan.returnWindowDate != null) {
+                            ProtectionDateStatusRow(
+                                label = stringResource(R.string.plan_detail_return_label),
+                                date = plan.returnWindowDate,
+                                today = today,
+                                warnDays = 7
+                            )
+                        }
+                        if (plan.warrantyExpiryDate != null) {
+                            ProtectionDateStatusRow(
+                                label = stringResource(R.string.plan_detail_warranty_label),
+                                date = plan.warrantyExpiryDate,
+                                today = today,
+                                warnDays = 14
+                            )
+                        }
+
+                        if (plan.receiptFileName.isNullOrBlank()) {
+                            TactileButton(
+                                onClick = onAttachReceipt,
+                                containerColor = pulseColors.puttyWell,
+                                contentColor = pulseColors.borderInk,
+                                cornerRadius = 12.dp,
+                                shadowOffset = 2.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AttachFile,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text(
+                                    text = stringResource(R.string.plan_detail_receipt_attach),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = pulseColors.sageSoft.copy(alpha = 0.55f),
+                                border = BorderStroke(1.dp, pulseColors.outlineInk),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = plan.receiptDisplayName ?: plan.receiptFileName,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                            maxLines = 1
+                                        )
+                                        StatusPillBadge(
+                                            text = stringResource(R.string.plan_detail_receipt_encrypted),
+                                            tone = BadgeTone.SUCCESS
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TextButton(
+                                            onClick = onViewReceipt,
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(stringResource(R.string.plan_detail_receipt_view), fontWeight = FontWeight.Bold)
+                                        }
+                                        TextButton(
+                                            onClick = onAttachReceipt,
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(stringResource(R.string.plan_detail_receipt_replace))
+                                        }
+                                        TextButton(
+                                            onClick = onRemoveReceipt,
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.plan_detail_receipt_remove),
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -480,9 +657,24 @@ fun PlanDetailScreen(
                             pendingAdvanceScroll = true
                         }
                         onToggleInstallmentPaid(inst.id, markingPaid)
-                    }
+                    },
+                    onEdit = { editingInstallment = inst }
                 )
             }
+        }
+
+        val targetInst = editingInstallment
+        if (targetInst != null) {
+            EditInstallmentDialog(
+                installment = targetInst,
+                totalCount = planWithDetails.totalCount,
+                currencyCode = currency,
+                onDismiss = { editingInstallment = null },
+                onSave = { amountCents, dueDate, status, paidDate ->
+                    editingInstallment = null
+                    onUpdateInstallment(targetInst.id, amountCents, dueDate, status, paidDate)
+                }
+            )
         }
 
         if (showForecloseDialog) {
@@ -563,6 +755,42 @@ fun PlanDetailScreen(
 }
 
 @Composable
+private fun ProtectionDateStatusRow(
+    label: String,
+    date: LocalDate,
+    today: LocalDate,
+    warnDays: Int
+) {
+    val daysLeft = ChronoUnit.DAYS.between(today, date).toInt()
+    val (badgeText, tone) = when {
+        daysLeft < 0 -> stringResource(R.string.plan_detail_expired) to BadgeTone.NEUTRAL
+        daysLeft == 0 -> stringResource(R.string.plan_detail_expires_today) to BadgeTone.ERROR
+        daysLeft <= warnDays -> stringResource(R.string.plan_detail_days_left, daysLeft) to BadgeTone.PENDING
+        else -> stringResource(R.string.plan_detail_days_left, daysLeft) to BadgeTone.SUCCESS
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = Formatters.formatFullDate(date),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        StatusPillBadge(text = badgeText, tone = tone)
+    }
+}
+
+@Composable
 private fun TrueCostStat(label: String, value: String) {
     Column {
         Text(
@@ -586,7 +814,8 @@ private fun InstallmentRow(
     currencyCode: String,
     isPlanEditable: Boolean,
     isCurrentDue: Boolean = false,
-    onTogglePaid: () -> Unit
+    onTogglePaid: () -> Unit,
+    onEdit: () -> Unit
 ) {
     val pulseColors = PulseTheme.colors
     val isPaid = installment.status == InstallmentStatus.PAID
@@ -689,6 +918,17 @@ private fun InstallmentRow(
                 }
 
                 if (isPlanEditable) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = stringResource(R.string.cd_edit_installment),
+                            tint = pulseColors.borderInk.copy(alpha = 0.78f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     AnimatedContent(targetState = isPaid, label = "inst_toggle_icon") { paid ->
                         Icon(
                             imageVector = if (paid) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
@@ -700,6 +940,212 @@ private fun InstallmentRow(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditInstallmentDialog(
+    installment: Installment,
+    totalCount: Int,
+    currencyCode: String,
+    onDismiss: () -> Unit,
+    onSave: (Long, LocalDate, InstallmentStatus, LocalDate?) -> Unit
+) {
+    val pulseColors = PulseTheme.colors
+    var amountText by remember(installment.id) {
+        mutableStateOf(String.format(Locale.US, "%.2f", installment.amount / 100.0))
+    }
+    var dueDate by remember(installment.id) { mutableStateOf(installment.dueDate) }
+    var status by remember(installment.id) { mutableStateOf(installment.status) }
+    var paidDate by remember(installment.id) { mutableStateOf(installment.paidDate ?: LocalDate.now()) }
+    var showDueDatePicker by remember { mutableStateOf(false) }
+    var showPaidDatePicker by remember { mutableStateOf(false) }
+
+    val parsedAmountCents = ((amountText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = pulseColors.cardSurface,
+        title = {
+            Text(
+                text = stringResource(R.string.inst_edit_dialog_title, installment.number, totalCount),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = { Text(stringResource(R.string.inst_edit_amount_label, currencyCode)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = pulseColors.puttyWell,
+                    border = BorderStroke(1.dp, pulseColors.outlineInk),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showDueDatePicker = true }
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = stringResource(R.string.inst_edit_due_date_label),
+                            style = MaterialTheme.typography.labelSmall.monoTabular(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = Formatters.formatFullDate(dueDate),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.inst_edit_status_label),
+                        style = MaterialTheme.typography.labelSmall.monoTabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        InstallmentStatus.entries.forEach { opt ->
+                            val selected = status == opt
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) pulseColors.yellow else pulseColors.puttyWell,
+                                border = BorderStroke(1.2.dp, pulseColors.outlineInk),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { status = opt }
+                            ) {
+                                Text(
+                                    text = stringResource(opt.labelRes()),
+                                    style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) pulseColors.onFabContainer else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (status == InstallmentStatus.PAID) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = pulseColors.sageSoft.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, pulseColors.outlineInk),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { showPaidDatePicker = true }
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = stringResource(R.string.inst_edit_paid_date_label),
+                                style = MaterialTheme.typography.labelSmall.monoTabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = Formatters.formatFullDate(paidDate),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = parsedAmountCents > 0L,
+                onClick = {
+                    onSave(
+                        parsedAmountCents,
+                        dueDate,
+                        status,
+                        if (status == InstallmentStatus.PAID) paidDate else null
+                    )
+                }
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+
+    if (showDueDatePicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = dueDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDueDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        dueDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                    }
+                    showDueDatePicker = false
+                }) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDueDatePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
+
+    if (showPaidDatePicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = paidDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showPaidDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        paidDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                    }
+                    showPaidDatePicker = false
+                }) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPaidDatePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        ) {
+            DatePicker(state = pickerState)
         }
     }
 }

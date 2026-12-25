@@ -19,7 +19,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         DetectedMessageEntity::class,
         ParserTemplateEntity::class
     ],
-    version = 4,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -49,6 +49,27 @@ abstract class TrancheDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE plans ADD COLUMN interestType TEXT NOT NULL DEFAULT 'REDUCING_BALANCE'"
+                )
+                db.execSQL(
+                    "ALTER TABLE plans ADD COLUMN frequency TEXT NOT NULL DEFAULT 'MONTHLY'"
+                )
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE plans ADD COLUMN warrantyExpiryDate INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE plans ADD COLUMN returnWindowDate INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE plans ADD COLUMN receiptFileName TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE plans ADD COLUMN receiptMimeType TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE plans ADD COLUMN receiptDisplayName TEXT DEFAULT NULL")
+            }
+        }
+
         fun create(
             context: Context,
             passphraseProvider: KeystorePassphraseProvider
@@ -62,7 +83,7 @@ abstract class TrancheDatabase : RoomDatabase() {
                 DB_NAME
             )
                 .openHelperFactory(factory)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
         }

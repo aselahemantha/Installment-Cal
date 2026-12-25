@@ -10,7 +10,11 @@ import com.r2ops.tranche.data.repository.InstallmentRepository
 import com.r2ops.tranche.domain.calculator.AffordabilitySimulationInput
 import com.r2ops.tranche.domain.calculator.AffordabilitySimulationResult
 import com.r2ops.tranche.domain.calculator.AffordabilitySimulator
+import com.r2ops.tranche.domain.calculator.CardRecommendation
+import com.r2ops.tranche.domain.calculator.TenureComparisonOption
 import com.r2ops.tranche.domain.model.CardWithSummary
+import com.r2ops.tranche.domain.model.InterestType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +29,8 @@ private data class SimulatorInputState(
     val aprText: String = "0.0",
     val feeText: String = "0.00",
     val includeFeeInInstallments: Boolean = false,
+    val interestType: InterestType = InterestType.REDUCING_BALANCE,
+    val frequency: PaymentFrequency = PaymentFrequency.MONTHLY,
     val selectedCardId: Long? = null
 )
 
@@ -36,10 +42,14 @@ data class AffordabilitySimulatorUiState(
     val aprText: String = "0.0",
     val feeText: String = "0.00",
     val includeFeeInInstallments: Boolean = false,
+    val interestType: InterestType = InterestType.REDUCING_BALANCE,
+    val frequency: PaymentFrequency = PaymentFrequency.MONTHLY,
     val purchasePriceCents: Long = 0L,
     val processingFeeCents: Long = 0L,
     val defaultCurrency: String = "USD",
     val result: AffordabilitySimulationResult? = null,
+    val tenureComparisons: List<TenureComparisonOption> = emptyList(),
+    val cardRecommendations: List<CardRecommendation> = emptyList(),
     val hasModifiedInputs: Boolean = false,
     val isLoading: Boolean = true
 )
@@ -70,20 +80,48 @@ class AffordabilitySimulatorViewModel(
             .roundToLong()
             .coerceAtLeast(0L)
 
+        val simulationInput = AffordabilitySimulationInput(
+            purchasePriceCents = priceCents,
+            tenureMonths = input.tenureMonths,
+            annualInterestRatePct = aprPct,
+            processingFeeCents = feeCents,
+            includeFeeInInstallments = input.includeFeeInInstallments,
+            interestType = input.interestType,
+            frequency = input.frequency,
+            selectedCardId = resolvedCardId
+        )
+
         val simulationResult = AffordabilitySimulator.simulate(
-            input = AffordabilitySimulationInput(
-                purchasePriceCents = priceCents,
-                tenureMonths = input.tenureMonths,
-                annualInterestRatePct = aprPct,
-                processingFeeCents = feeCents,
-                includeFeeInInstallments = input.includeFeeInInstallments,
-                selectedCardId = resolvedCardId
-            ),
+            input = simulationInput,
             existingCards = activeCards,
             existingPlans = plansWithDetails,
             defaultCurrency = prefs.defaultCurrency,
             overallMonthlyBudgetCapCents = prefs.monthlyBudgetCapCents
         )
+
+        val tenureComparisons = if (simulationResult != null) {
+            AffordabilitySimulator.compareTenures(
+                input = simulationInput,
+                existingCards = activeCards,
+                existingPlans = plansWithDetails,
+                defaultCurrency = prefs.defaultCurrency,
+                overallMonthlyBudgetCapCents = prefs.monthlyBudgetCapCents
+            )
+        } else {
+            emptyList()
+        }
+
+        val cardRecommendations = if (simulationResult != null && activeCards.size >= 2) {
+            AffordabilitySimulator.rankCards(
+                input = simulationInput,
+                existingCards = activeCards,
+                existingPlans = plansWithDetails,
+                defaultCurrency = prefs.defaultCurrency,
+                overallMonthlyBudgetCapCents = prefs.monthlyBudgetCapCents
+            )
+        } else {
+            emptyList()
+        }
 
         val displayCurrency = activeCards.firstOrNull { it.card.id == resolvedCardId }
             ?.card?.currency?.ifBlank { null }
@@ -93,6 +131,8 @@ class AffordabilitySimulatorViewModel(
             input.aprText != "0.0" ||
             input.feeText != "0.00" ||
             input.includeFeeInInstallments ||
+            input.interestType != InterestType.REDUCING_BALANCE ||
+            input.frequency != PaymentFrequency.MONTHLY ||
             input.tenureMonths != 12
 
         AffordabilitySimulatorUiState(
@@ -103,10 +143,14 @@ class AffordabilitySimulatorViewModel(
             aprText = input.aprText,
             feeText = input.feeText,
             includeFeeInInstallments = input.includeFeeInInstallments,
+            interestType = input.interestType,
+            frequency = input.frequency,
             purchasePriceCents = priceCents,
             processingFeeCents = feeCents,
             defaultCurrency = displayCurrency,
             result = simulationResult,
+            tenureComparisons = tenureComparisons,
+            cardRecommendations = cardRecommendations,
             hasModifiedInputs = hasModified,
             isLoading = false
         )
@@ -134,6 +178,21 @@ class AffordabilitySimulatorViewModel(
 
     fun setIncludeFeeInInstallments(include: Boolean) {
         inputFlow.update { it.copy(includeFeeInInstallments = include) }
+    }
+
+    fun selectInterestType(type: InterestType) {
+        inputFlow.update { it.copy(interestType = type) }
+    }
+
+    fun selectFrequency(frequency: PaymentFrequency) {
+        inputFlow.update { current ->
+            val adjustedTenure = when {
+                frequency != PaymentFrequency.MONTHLY && current.tenureMonths == 12 -> 4
+                frequency == PaymentFrequency.MONTHLY && current.tenureMonths == 4 -> 12
+                else -> current.tenureMonths
+            }
+            current.copy(frequency = frequency, tenureMonths = adjustedTenure)
+        }
     }
 
     fun selectCard(cardId: Long) {

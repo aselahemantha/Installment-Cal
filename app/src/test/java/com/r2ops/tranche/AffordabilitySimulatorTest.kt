@@ -10,6 +10,8 @@ import com.r2ops.tranche.domain.model.CreditCard
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
 import org.junit.Assert.assertEquals
@@ -391,5 +393,91 @@ class AffordabilitySimulatorTest {
         assertEquals(AffordabilityVerdict.OVER_LIMIT, overBoth.verdict)
         assertTrue(overBoth.exceedsCreditLimit)
         assertTrue(overBoth.budgetCapCheck.isExceeded)
+    }
+
+    @Test
+    fun `flat rate and bi-weekly simulations compute accurate installment and monthly equivalent impact`() {
+        val c = card(limitCents = 1_000_000L)
+        val summary = CardWithSummary(c, emptyList(), emptyList(), 0L, 0L)
+
+        val flatResult = AffordabilitySimulator.simulate(
+            input = AffordabilitySimulationInput(
+                purchasePriceCents = 120_000L,
+                tenureMonths = 12,
+                annualInterestRatePct = 1.0,
+                interestType = InterestType.FLAT_RATE,
+                frequency = PaymentFrequency.MONTHLY,
+                selectedCardId = c.id,
+                startDate = startDate
+            ),
+            existingCards = listOf(summary),
+            existingPlans = emptyList(),
+            defaultCurrency = "USD"
+        )!!
+        assertEquals(11_200L, flatResult.newMonthlyEmiCents)
+        assertEquals(11_200L, flatResult.monthlyJumpCents)
+
+        val bnplResult = AffordabilitySimulator.simulate(
+            input = AffordabilitySimulationInput(
+                purchasePriceCents = 40_000L,
+                tenureMonths = 4,
+                annualInterestRatePct = 0.0,
+                frequency = PaymentFrequency.BI_WEEKLY,
+                selectedCardId = c.id,
+                startDate = startDate
+            ),
+            existingCards = listOf(summary),
+            existingPlans = emptyList(),
+            defaultCurrency = "USD"
+        )!!
+        assertEquals(10_000L, bnplResult.newMonthlyEmiCents)
+        assertEquals(21_667L, bnplResult.monthlyJumpCents)
+    }
+
+    @Test
+    fun `compareTenures returns three sorted options and card ranker prefers low utilization and longer float`() {
+        val cardHighUtil = card(id = 1L, limitCents = 120_000L)
+        val existingOnHigh = activePlanWithInstallments(id = 10L, card = cardHighUtil, monthlyCents = 6_000L, monthsRemaining = 10)
+        val cardLowUtilShortFloat = card(id = 2L, limitCents = 1_000_000L).copy(statementDay = 10, dueDay = 25)
+        val cardLowUtilLongFloat = card(id = 3L, limitCents = 1_000_000L).copy(statementDay = 28, dueDay = 15)
+
+        val summaries = listOf(
+            CardWithSummary(cardHighUtil, listOf(existingOnHigh), emptyList(), 6_000L, 60_000L),
+            CardWithSummary(cardLowUtilShortFloat, emptyList(), emptyList(), 0L, 0L),
+            CardWithSummary(cardLowUtilLongFloat, emptyList(), emptyList(), 0L, 0L)
+        )
+        val input = AffordabilitySimulationInput(
+            purchasePriceCents = 100_000L,
+            tenureMonths = 12,
+            annualInterestRatePct = 12.0,
+            selectedCardId = cardHighUtil.id,
+            startDate = startDate
+        )
+
+        val comparisons = AffordabilitySimulator.compareTenures(
+            input = input,
+            existingCards = summaries,
+            existingPlans = listOf(existingOnHigh),
+            defaultCurrency = "USD"
+        )
+        assertEquals(listOf(6, 12, 24), comparisons.map { it.tenureMonths })
+        assertEquals(1, comparisons.count { it.isSelected })
+        assertTrue(comparisons[0].totalInterestAndFeeCents < comparisons[2].totalInterestAndFeeCents)
+        assertTrue(comparisons[0].installmentAmountCents > comparisons[2].installmentAmountCents)
+
+        val ranked = AffordabilitySimulator.rankCards(
+            input = input,
+            existingCards = summaries,
+            existingPlans = listOf(existingOnHigh),
+            defaultCurrency = "USD",
+            today = startDate // Dec 9 -> close Dec 10 (1d float) vs Dec 28 (19d float)
+        )
+        assertEquals(3, ranked.size)
+        // Both card 2 and card 3 have 10% util and $900 headroom; card 3 wins tie-break by longer float (19d > 1d)
+        assertEquals(3L, ranked[0].card.id)
+        assertTrue(ranked[0].isRecommended)
+        assertEquals(2L, ranked[1].card.id)
+        assertEquals(1L, ranked[2].card.id)
+        assertEquals(AffordabilityVerdict.OVER_LIMIT, ranked[2].verdict)
     }
 }

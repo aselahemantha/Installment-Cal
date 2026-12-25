@@ -8,6 +8,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.r2ops.tranche.data.preferences.UserPreferencesRepository
 import com.r2ops.tranche.data.repository.InstallmentRepository
 import com.r2ops.tranche.domain.calculator.AmortizationCalculator
+import com.r2ops.tranche.domain.calculator.MultiCurrencyAggregator
+import com.r2ops.tranche.domain.calculator.PayoffOptimizationComparison
+import com.r2ops.tranche.domain.calculator.PayoffOptimizer
+import com.r2ops.tranche.domain.calculator.PayoffStrategy
 import com.r2ops.tranche.domain.model.CardBreakdownItem
 import com.r2ops.tranche.domain.model.CategorySpending
 import com.r2ops.tranche.domain.model.EarlySettlementPlanOption
@@ -23,6 +27,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToLong
 
 enum class CategoryRangeMode { YTD, ALL_TIME }
 
@@ -41,7 +46,18 @@ data class InsightsUiState(
     val settlementOptions: List<EarlySettlementPlanOption> = emptyList(),
     val estimatedWaiverPotentialCents: Long = 0L,
     val currencyCode: String = "USD",
+    val availableCurrencies: List<String> = emptyList(),
+    val extraCashText: String = "",
+    val foreclosureFeePctText: String = "0",
+    val selectedPayoffStrategy: PayoffStrategy = PayoffStrategy.SNOWBALL_CASHFLOW,
+    val payoffOptimization: PayoffOptimizationComparison? = null,
     val isLoading: Boolean = true
+)
+
+private data class PayoffInputState(
+    val extraCashText: String = "",
+    val foreclosureFeePctText: String = "0",
+    val selectedStrategy: PayoffStrategy = PayoffStrategy.SNOWBALL_CASHFLOW
 )
 
 class InsightsViewModel(
@@ -50,17 +66,40 @@ class InsightsViewModel(
 ) : ViewModel() {
 
     private val categoryRangeFlow = MutableStateFlow(CategoryRangeMode.YTD)
+    private val selectedCurrencyFlow = MutableStateFlow<String?>(null)
+    private val payoffInputFlow = MutableStateFlow(PayoffInputState())
 
     val uiState: StateFlow<InsightsUiState> = combine(
         repository.cardsFlow,
         repository.plansWithDetailsFlow,
         categoryRangeFlow,
-        preferencesRepository.preferencesFlow
-    ) { cards, plansWithDetails, rangeMode, prefs ->
-        val activeCards = cards.filter { !it.archived }
-        val activePlans = plansWithDetails.filter { it.plan.status == PlanStatus.ACTIVE }
-        val rawPlans = plansWithDetails.map { it.plan }
-        val allInstallments = plansWithDetails.flatMap { it.installments }
+        preferencesRepository.preferencesFlow,
+        combine(selectedCurrencyFlow, payoffInputFlow) { currency, payoff -> currency to payoff }
+    ) { cards, plansWithDetails, rangeMode, prefs, (selectedCurrencyRaw, payoffInput) ->
+        val allActiveCards = cards.filter { !it.archived }
+        val defaultCurrency = MultiCurrencyAggregator.normalizeCurrency(prefs.defaultCurrency, "USD")
+        val availableCurrencies = MultiCurrencyAggregator.distinctCurrencies(allActiveCards, defaultCurrency)
+        val activeCurrency = selectedCurrencyRaw?.takeIf { it in availableCurrencies }
+            ?: defaultCurrency.takeIf { it in availableCurrencies }
+            ?: availableCurrencies.firstOrNull()
+            ?: defaultCurrency
+
+        // Scope strictly to activeCurrency so all totals, charts, and optimizer numbers are exact
+        val activeCards = allActiveCards.filter {
+            MultiCurrencyAggregator.normalizeCurrency(it.currency, defaultCurrency) == activeCurrency
+        }
+        val activeCardIds = activeCards.map { it.id }.toSet()
+        val scopedPlansWithDetails = plansWithDetails.filter { pwd ->
+            val cardCurrency = pwd.card?.currency
+            if (cardCurrency != null) {
+                MultiCurrencyAggregator.normalizeCurrency(cardCurrency, defaultCurrency) == activeCurrency
+            } else {
+                pwd.plan.cardId in activeCardIds || availableCurrencies.size <= 1
+            }
+        }
+        val activePlans = scopedPlansWithDetails.filter { it.plan.status == PlanStatus.ACTIVE }
+        val rawPlans = scopedPlansWithDetails.map { it.plan }
+        val allInstallments = scopedPlansWithDetails.flatMap { it.installments }
 
         val nowMonth = YearMonth.now()
         val projection = AmortizationCalculator.buildMonthlyProjection(
@@ -71,7 +110,7 @@ class InsightsViewModel(
             months = 12
         )
 
-        val currentMonthly = activePlans.sumOf { it.plan.monthlyAmount }
+        val currentMonthly = activePlans.sumOf { it.plan.monthlyEquivalentCents }
         val nextMonthTotal = projection.getOrNull(1)?.totalCents ?: currentMonthly
         val delta = nextMonthTotal - currentMonthly
 
@@ -89,10 +128,25 @@ class InsightsViewModel(
         }
         val waiverPotential = settlementOptions.sumOf { it.estimatedSavingsCents }
 
+        val extraCashCents = ((payoffInput.extraCashText.toDoubleOrNull() ?: 0.0) * 100.0)
+            .roundToLong()
+            .coerceAtLeast(0L)
+        val foreclosureFeePct = (payoffInput.foreclosureFeePctText.toDoubleOrNull() ?: 0.0)
+            .coerceIn(0.0, 25.0)
+        val payoffOptimization = if (extraCashCents > 0L && activePlans.isNotEmpty()) {
+            PayoffOptimizer.optimize(
+                activePlans = activePlans,
+                extraCashCents = extraCashCents,
+                foreclosureFeePct = foreclosureFeePct
+            )
+        } else {
+            null
+        }
+
         val plansByCard = activePlans.groupBy { it.plan.cardId }
         val breakdowns = activeCards.map { card ->
             val cardPlans = plansByCard[card.id].orEmpty()
-            val cardMonthly = cardPlans.sumOf { it.plan.monthlyAmount }
+            val cardMonthly = cardPlans.sumOf { it.plan.monthlyEquivalentCents }
             val share = if (currentMonthly > 0L) {
                 ((cardMonthly.toDouble() / currentMonthly.toDouble()) * 100.0).toInt()
             } else 0
@@ -107,10 +161,10 @@ class InsightsViewModel(
         // Category Breakdown
         val currentYear = LocalDate.now().year
         val scopedPlans = when (rangeMode) {
-            CategoryRangeMode.YTD -> plansWithDetails.filter {
+            CategoryRangeMode.YTD -> scopedPlansWithDetails.filter {
                 it.plan.startDate.year == currentYear || it.plan.status == PlanStatus.ACTIVE
             }
-            CategoryRangeMode.ALL_TIME -> plansWithDetails
+            CategoryRangeMode.ALL_TIME -> scopedPlansWithDetails
         }
         val totalScopedPrincipal = scopedPlans.sumOf { it.plan.principal }.coerceAtLeast(1L)
         val categories = scopedPlans
@@ -142,7 +196,12 @@ class InsightsViewModel(
             categorySpending = categories,
             settlementOptions = settlementOptions,
             estimatedWaiverPotentialCents = waiverPotential,
-            currencyCode = prefs.defaultCurrency,
+            currencyCode = activeCurrency,
+            availableCurrencies = availableCurrencies,
+            extraCashText = payoffInput.extraCashText,
+            foreclosureFeePctText = payoffInput.foreclosureFeePctText,
+            selectedPayoffStrategy = payoffInput.selectedStrategy,
+            payoffOptimization = payoffOptimization,
             isLoading = false
         )
     }.stateIn(
@@ -153,6 +212,22 @@ class InsightsViewModel(
 
     fun setCategoryRangeMode(mode: CategoryRangeMode) {
         categoryRangeFlow.value = mode
+    }
+
+    fun selectCurrency(currency: String) {
+        selectedCurrencyFlow.value = currency
+    }
+
+    fun updateExtraCash(text: String) {
+        payoffInputFlow.value = payoffInputFlow.value.copy(extraCashText = text)
+    }
+
+    fun updateForeclosureFeePct(text: String) {
+        payoffInputFlow.value = payoffInputFlow.value.copy(foreclosureFeePctText = text)
+    }
+
+    fun selectPayoffStrategy(strategy: PayoffStrategy) {
+        payoffInputFlow.value = payoffInputFlow.value.copy(selectedStrategy = strategy)
     }
 
     fun executeForeclosure(selectedOptions: List<EarlySettlementPlanOption>, onDone: () -> Unit) {

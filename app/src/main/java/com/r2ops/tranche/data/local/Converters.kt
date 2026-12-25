@@ -3,8 +3,10 @@ package com.r2ops.tranche.data.local
 import androidx.room.TypeConverter
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
 import com.r2ops.tranche.domain.model.MessageSource
 import com.r2ops.tranche.domain.model.MessageType
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.ReviewStatus
 import java.time.Instant
@@ -59,4 +61,18 @@ class Converters {
 
     @TypeConverter
     fun toReviewStatus(value: String): ReviewStatus = ReviewStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromInterestType(value: InterestType): String = value.name
+
+    @TypeConverter
+    fun toInterestType(value: String): InterestType =
+        runCatching { InterestType.valueOf(value) }.getOrDefault(InterestType.REDUCING_BALANCE)
+
+    @TypeConverter
+    fun fromPaymentFrequency(value: PaymentFrequency): String = value.name
+
+    @TypeConverter
+    fun toPaymentFrequency(value: String): PaymentFrequency =
+        runCatching { PaymentFrequency.valueOf(value) }.getOrDefault(PaymentFrequency.MONTHLY)
 }

@@ -13,9 +13,11 @@ import com.r2ops.tranche.domain.model.DetectedMessage
 import com.r2ops.tranche.domain.model.Installment
 import com.r2ops.tranche.domain.model.InstallmentPlan
 import com.r2ops.tranche.domain.model.InstallmentStatus
+import com.r2ops.tranche.domain.model.InterestType
 import com.r2ops.tranche.domain.model.MessageSource
 import com.r2ops.tranche.domain.model.MessageType
 import com.r2ops.tranche.domain.model.ParserTemplate
+import com.r2ops.tranche.domain.model.PaymentFrequency
 import com.r2ops.tranche.domain.model.PlanStatus
 import com.r2ops.tranche.domain.model.PlanWithDetails
 import com.r2ops.tranche.domain.model.ReviewStatus
@@ -71,9 +73,13 @@ data class BackupPlan(
     val interestRate: Double,
     val processingFee: Long,
     val includeFeeInInstallments: Boolean = false,
+    val interestType: String = InterestType.REDUCING_BALANCE.name,
+    val frequency: String = PaymentFrequency.MONTHLY.name,
     val startDateEpochDay: Long,
     val status: String,
-    val notes: String?
+    val notes: String?,
+    val warrantyExpiryEpochDay: Long? = null,
+    val returnWindowEpochDay: Long? = null
 )
 
 @Serializable
@@ -98,7 +104,9 @@ data class BackupTemplate(
 class InstallmentRepository(
     private val db: TrancheDatabase,
     private val onDataChanged: () -> Unit = {},
-    private val onRemindersInvalidated: (planIds: Set<Long>, cardIds: Set<Long>) -> Unit = { _, _ -> }
+    private val onRemindersInvalidated: (planIds: Set<Long>, cardIds: Set<Long>) -> Unit = { _, _ -> },
+    private val onReceiptCleanup: (fileName: String?) -> Unit = {},
+    private val onClearAllReceipts: () -> Unit = {}
 ) {
 
     private val cardDao = db.cardDao()
@@ -161,7 +169,7 @@ class InstallmentRepository(
                 card = card,
                 activePlans = active,
                 completedPlans = completed,
-                monthlyCommitmentCents = active.sumOf { it.plan.monthlyAmount },
+                monthlyCommitmentCents = active.sumOf { it.plan.monthlyEquivalentCents },
                 lockedAmountCents = active.sumOf { it.remainingAmountCents }
             )
         }
@@ -208,6 +216,7 @@ class InstallmentRepository(
     suspend fun savePlanAndGenerateSchedule(plan: InstallmentPlan): Long {
         val savedPlanId = db.withTransaction {
             val isNew = plan.id == 0L
+            val existingPlan = if (isNew) null else planDao.getById(plan.id)?.toDomain()
             val planId = if (isNew) {
                 planDao.insert(plan.toEntity())
             } else {
@@ -220,17 +229,19 @@ class InstallmentRepository(
                 installmentDao.insertAll(freshSchedule.map { it.toEntity() })
             } else {
                 val existing = installmentDao.getByPlanId(planId).map { it.toDomain() }
-                val existingByNumber = existing.associateBy { it.number }
-                val scheduleChanged = existing.size != freshSchedule.size ||
-                    freshSchedule.any { fresh ->
-                        val old = existingByNumber[fresh.number]
-                        old == null || (
-                            old.status != InstallmentStatus.PAID &&
-                                (old.amount != fresh.amount || old.dueDate != fresh.dueDate)
-                            )
-                    }
+                val scheduleInputsChanged = existingPlan == null ||
+                    existing.size != freshSchedule.size ||
+                    existingPlan.principal != plan.principal ||
+                    existingPlan.monthlyAmount != plan.monthlyAmount ||
+                    existingPlan.tenureMonths != plan.tenureMonths ||
+                    existingPlan.interestRate != plan.interestRate ||
+                    existingPlan.interestType != plan.interestType ||
+                    existingPlan.frequency != plan.frequency ||
+                    existingPlan.processingFee != plan.processingFee ||
+                    existingPlan.includeFeeInInstallments != plan.includeFeeInInstallments ||
+                    existingPlan.startDate != plan.startDate
 
-                if (scheduleChanged) {
+                if (scheduleInputsChanged) {
                     val paidByNumber = existing.filter { it.status == InstallmentStatus.PAID }
                         .associateBy { it.number }
                     installmentDao.deleteByPlanId(planId)
@@ -303,6 +314,54 @@ class InstallmentRepository(
         }
         if (mutated) {
             if (paid && touchedPlanId != null) {
+                val settledCards = findSettledCardIds(setOfNotNull(touchedCardId))
+                onRemindersInvalidated(setOf(touchedPlanId!!), settledCards)
+            }
+            onDataChanged()
+        }
+    }
+
+    suspend fun updateInstallmentOverride(
+        installmentId: Long,
+        amountCents: Long,
+        dueDate: LocalDate,
+        status: InstallmentStatus,
+        paidDate: LocalDate?
+    ) {
+        var mutated = false
+        var touchedPlanId: Long? = null
+        var touchedCardId: Long? = null
+        db.withTransaction {
+            val entity = installmentDao.getById(installmentId) ?: return@withTransaction
+            val resolvedPaidDate = if (status == InstallmentStatus.PAID) {
+                paidDate ?: LocalDate.now()
+            } else {
+                null
+            }
+            installmentDao.update(
+                entity.copy(
+                    amount = amountCents.coerceAtLeast(1L),
+                    dueDate = dueDate,
+                    status = status,
+                    paidDate = resolvedPaidDate
+                )
+            )
+            mutated = true
+            touchedPlanId = entity.planId
+
+            val allForPlan = installmentDao.getByPlanId(entity.planId)
+            val allPaid = allForPlan.isNotEmpty() && allForPlan.all { it.status == InstallmentStatus.PAID }
+            val plan = planDao.getById(entity.planId)
+            touchedCardId = plan?.cardId
+            if (plan != null && plan.status != PlanStatus.FORECLOSED) {
+                val newStatus = if (allPaid) PlanStatus.COMPLETED else PlanStatus.ACTIVE
+                if (plan.status != newStatus) {
+                    planDao.updateStatus(plan.id, newStatus)
+                }
+            }
+        }
+        if (mutated) {
+            if (status == InstallmentStatus.PAID && touchedPlanId != null) {
                 val settledCards = findSettledCardIds(setOfNotNull(touchedCardId))
                 onRemindersInvalidated(setOf(touchedPlanId!!), settledCards)
             }
@@ -384,10 +443,34 @@ class InstallmentRepository(
     }
 
     suspend fun deletePlan(planId: Long) {
-        val cardId = planDao.getById(planId)?.cardId
+        val existing = planDao.getById(planId)
+        val cardId = existing?.cardId
+        val receiptFile = existing?.receiptFileName
         planDao.deleteById(planId)
+        onReceiptCleanup(receiptFile)
         val settledCards = findSettledCardIds(setOfNotNull(cardId))
         onRemindersInvalidated(setOf(planId), settledCards)
+        onDataChanged()
+    }
+
+    suspend fun updatePlanReceipt(
+        planId: Long,
+        fileName: String?,
+        mimeType: String?,
+        displayName: String?
+    ) {
+        val existing = planDao.getById(planId) ?: return
+        val oldFile = existing.receiptFileName
+        planDao.update(
+            existing.copy(
+                receiptFileName = fileName,
+                receiptMimeType = mimeType,
+                receiptDisplayName = displayName
+            )
+        )
+        if (!oldFile.isNullOrBlank() && oldFile != fileName) {
+            onReceiptCleanup(oldFile)
+        }
         onDataChanged()
     }
 
@@ -541,7 +624,14 @@ class InstallmentRepository(
     }
 
     suspend fun saveCustomTemplate(template: ParserTemplate): Long =
-        templateDao.insert(template.toEntity())
+        upsertCustomTemplate(template)
+
+    suspend fun upsertCustomTemplate(template: ParserTemplate): Long =
+        templateDao.insert(template.copy(isBuiltIn = false).toEntity())
+
+    suspend fun deleteCustomTemplate(id: Long) {
+        templateDao.deleteCustom(id)
+    }
 
     suspend fun getAllAllPlansAndCardsForWorker(): Pair<List<CreditCard>, List<PlanWithDetails>> {
         val cards = cardDao.getAll().map { it.toDomain() }
@@ -625,9 +715,13 @@ class InstallmentRepository(
                     interestRate = it.interestRate,
                     processingFee = it.processingFee,
                     includeFeeInInstallments = it.includeFeeInInstallments,
+                    interestType = it.interestType.name,
+                    frequency = it.frequency.name,
                     startDateEpochDay = it.startDate.toEpochDay(),
                     status = it.status.name,
-                    notes = it.notes
+                    notes = it.notes,
+                    warrantyExpiryEpochDay = it.warrantyExpiryDate?.toEpochDay(),
+                    returnWindowEpochDay = it.returnWindowDate?.toEpochDay()
                 )
             },
             installments = installmentDao.getAll().map {
@@ -693,9 +787,15 @@ class InstallmentRepository(
                 interestRate = old.interestRate,
                 processingFee = old.processingFee,
                 includeFeeInInstallments = old.includeFeeInInstallments,
+                interestType = runCatching { InterestType.valueOf(old.interestType) }
+                    .getOrDefault(InterestType.REDUCING_BALANCE),
+                frequency = runCatching { PaymentFrequency.valueOf(old.frequency) }
+                    .getOrDefault(PaymentFrequency.MONTHLY),
                 startDate = LocalDate.ofEpochDay(old.startDateEpochDay),
                 status = PlanStatus.valueOf(old.status),
-                notes = old.notes
+                notes = old.notes,
+                warrantyExpiryDate = old.warrantyExpiryEpochDay?.let { LocalDate.ofEpochDay(it) },
+                returnWindowDate = old.returnWindowEpochDay?.let { LocalDate.ofEpochDay(it) }
             )
         }
         val preparedInstallments = snapshot.installments.map { old ->
@@ -752,6 +852,7 @@ class InstallmentRepository(
             cardDao.deleteAll()
             messageDao.deleteAll()
         }
+        onClearAllReceipts()
         onDataChanged()
     }
 

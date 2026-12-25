@@ -41,6 +41,7 @@ data class TrancheWidgetData(
     val thisMonthPlanCount: Int,
     val activePlanCount: Int,
     val currencyCode: String,
+    val additionalCurrencyCount: Int = 0,
     val appAccentArgb: Int?,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val monthShortLabel: String = "",
@@ -92,8 +93,23 @@ object TrancheWidgetCalculator {
                 .map { inst -> detail to inst }
         }
 
-        val thisMonthTotalCents = thisMonthEntries.sumOf { (_, inst) -> inst.amount }
-        val unpaidThisMonth = thisMonthEntries.filter { (_, inst) -> inst.status != InstallmentStatus.PAID }
+        val summaryCurrency = nextDeduction?.currencyCode
+            ?: activePlans.firstNotNullOfOrNull { it.card?.currency?.ifBlank { null } }
+            ?: defaultCurrency
+
+        val distinctActiveCurrencies = activePlans
+            .map { it.card?.currency?.trim()?.uppercase()?.ifBlank { null } ?: defaultCurrency.uppercase() }
+            .distinct()
+        val normalizedSummaryCurrency = summaryCurrency.trim().uppercase()
+        val additionalCurrencyCount = (distinctActiveCurrencies.count { it != normalizedSummaryCurrency })
+
+        val summaryCurrencyMonthEntries = thisMonthEntries.filter { (detail, _) ->
+            val cur = detail.card?.currency?.trim()?.uppercase()?.ifBlank { null } ?: defaultCurrency.uppercase()
+            cur == normalizedSummaryCurrency
+        }
+
+        val thisMonthTotalCents = summaryCurrencyMonthEntries.sumOf { (_, inst) -> inst.amount }
+        val unpaidThisMonth = summaryCurrencyMonthEntries.filter { (_, inst) -> inst.status != InstallmentStatus.PAID }
         val thisMonthRemainingCents = unpaidThisMonth.sumOf { (_, inst) -> inst.amount }
         val thisMonthPaidCents = (thisMonthTotalCents - thisMonthRemainingCents).coerceAtLeast(0L)
         val thisMonthPaidFraction = if (thisMonthTotalCents > 0L) {
@@ -105,10 +121,6 @@ object TrancheWidgetCalculator {
             .map { (detail, _) -> detail.plan.id }
             .distinct()
             .count()
-
-        val summaryCurrency = nextDeduction?.currencyCode
-            ?: activePlans.firstNotNullOfOrNull { it.card?.currency?.ifBlank { null } }
-            ?: defaultCurrency
 
         val locale = Locale.getDefault()
         val monthShortLabel = currentMonth.month
@@ -126,6 +138,7 @@ object TrancheWidgetCalculator {
             thisMonthPlanCount = thisMonthPlanCount,
             activePlanCount = activePlans.size,
             currencyCode = summaryCurrency,
+            additionalCurrencyCount = additionalCurrencyCount,
             appAccentArgb = appAccentArgb,
             themeMode = themeMode,
             monthShortLabel = monthShortLabel,

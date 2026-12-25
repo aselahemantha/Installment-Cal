@@ -31,6 +31,18 @@ data class CardDueReminderDecision(
     val unpaidTotalCents: Long
 )
 
+enum class ProtectionAlertKind {
+    RETURN_WINDOW,
+    WARRANTY
+}
+
+data class ProtectionAlertDecision(
+    val planId: Long,
+    val kind: ProtectionAlertKind,
+    val expiryDate: LocalDate,
+    val daysRemaining: Int
+)
+
 object ReminderPolicy {
 
     fun evaluatePlanReminder(
@@ -144,4 +156,42 @@ object ReminderPolicy {
         reminderDaysBefore = 31,
         today = today
     ) == null
+
+    fun evaluateProtectionAlerts(
+        planWithDetails: PlanWithDetails,
+        today: LocalDate
+    ): List<ProtectionAlertDecision> {
+        val alerts = mutableListOf<ProtectionAlertDecision>()
+        val plan = planWithDetails.plan
+
+        plan.returnWindowDate?.let { retDate ->
+            val daysLeft = ChronoUnit.DAYS.between(today, retDate).toInt()
+            if (daysLeft in 0..7) {
+                alerts.add(
+                    ProtectionAlertDecision(
+                        planId = plan.id,
+                        kind = ProtectionAlertKind.RETURN_WINDOW,
+                        expiryDate = retDate,
+                        daysRemaining = daysLeft
+                    )
+                )
+            }
+        }
+
+        plan.warrantyExpiryDate?.let { warDate ->
+            val daysLeft = ChronoUnit.DAYS.between(today, warDate).toInt()
+            if (daysLeft in 0..14) {
+                alerts.add(
+                    ProtectionAlertDecision(
+                        planId = plan.id,
+                        kind = ProtectionAlertKind.WARRANTY,
+                        expiryDate = warDate,
+                        daysRemaining = daysLeft
+                    )
+                )
+            }
+        }
+
+        return alerts
+    }
 }

@@ -24,6 +24,8 @@ class KeystorePassphraseProvider(private val context: Context) {
         private const val PREFS_NAME = "tranche_keystore_prefs"
         private const val PREF_ENC_PASSPHRASE = "enc_db_passphrase"
         private const val PREF_PASSPHRASE_IV = "enc_db_passphrase_iv"
+        private const val PREF_AUTO_BACKUP_PWD_ENC = "enc_auto_backup_pwd"
+        private const val PREF_AUTO_BACKUP_PWD_IV = "enc_auto_backup_pwd_iv"
         private const val GCM_TAG_LENGTH_BITS = 128
         private const val GCM_TAG_BYTES = 16
         private const val SALT_BYTES = 16
@@ -190,4 +192,64 @@ class KeystorePassphraseProvider(private val context: Context) {
 
     fun decryptBackup(payload: ByteArray, password: String): String =
         decryptBackupPayload(payload, password)
+
+    /**
+     * Encrypts arbitrary local bytes (e.g. receipt images/PDFs) using the hardware-backed
+     * Android Keystore AES-256-GCM key. Layout: [12B IV][ciphertext + 16B GCM tag].
+     */
+    fun encryptLocalBytes(plainBytes: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKeystoreKey())
+        val ciphertext = cipher.doFinal(plainBytes)
+        return ByteBuffer.allocate(IV_BYTES + ciphertext.size)
+            .put(cipher.iv)
+            .put(ciphertext)
+            .array()
+    }
+
+    fun decryptLocalBytes(payload: ByteArray): ByteArray {
+        require(payload.size >= IV_BYTES + GCM_TAG_BYTES) { "Invalid encrypted payload" }
+        val iv = payload.copyOfRange(0, IV_BYTES)
+        val ciphertext = payload.copyOfRange(IV_BYTES, payload.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKeystoreKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+        return cipher.doFinal(ciphertext)
+    }
+
+    fun saveAutoBackupPassword(password: String) {
+        require(password.length >= 6) { "Auto-backup password must be at least 6 characters" }
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKeystoreKey())
+        val encrypted = cipher.doFinal(password.toByteArray(Charsets.UTF_8))
+        prefs.edit()
+            .putString(PREF_AUTO_BACKUP_PWD_ENC, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .putString(PREF_AUTO_BACKUP_PWD_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .apply()
+    }
+
+    fun getAutoBackupPassword(): String? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val enc = prefs.getString(PREF_AUTO_BACKUP_PWD_ENC, null) ?: return null
+        val iv = prefs.getString(PREF_AUTO_BACKUP_PWD_IV, null) ?: return null
+        return runCatching {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getOrCreateKeystoreKey(),
+                GCMParameterSpec(GCM_TAG_LENGTH_BITS, Base64.decode(iv, Base64.NO_WRAP))
+            )
+            String(cipher.doFinal(Base64.decode(enc, Base64.NO_WRAP)), Charsets.UTF_8)
+        }.getOrNull()
+    }
+
+    fun hasAutoBackupPassword(): Boolean = !getAutoBackupPassword().isNullOrBlank()
+
+    fun clearAutoBackupPassword() {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .remove(PREF_AUTO_BACKUP_PWD_ENC)
+            .remove(PREF_AUTO_BACKUP_PWD_IV)
+            .apply()
+    }
 }
