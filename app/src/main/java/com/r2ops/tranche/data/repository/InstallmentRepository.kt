@@ -5,6 +5,7 @@ import com.r2ops.tranche.data.local.TrancheDatabase
 import com.r2ops.tranche.data.local.toDomain
 import com.r2ops.tranche.data.local.toEntity
 import com.r2ops.tranche.domain.calculator.AmortizationCalculator
+import com.r2ops.tranche.domain.calculator.ReminderPolicy
 import com.r2ops.tranche.domain.model.CardNetwork
 import com.r2ops.tranche.domain.model.CardWithSummary
 import com.r2ops.tranche.domain.model.CreditCard
@@ -96,7 +97,8 @@ data class BackupTemplate(
 
 class InstallmentRepository(
     private val db: TrancheDatabase,
-    private val onDataChanged: () -> Unit = {}
+    private val onDataChanged: () -> Unit = {},
+    private val onRemindersInvalidated: (planIds: Set<Long>, cardIds: Set<Long>) -> Unit = { _, _ -> }
 ) {
 
     private val cardDao = db.cardDao()
@@ -263,6 +265,8 @@ class InstallmentRepository(
 
     suspend fun setInstallmentPaid(installmentId: Long, paid: Boolean) {
         var mutated = false
+        var touchedPlanId: Long? = null
+        var touchedCardId: Long? = null
         db.withTransaction {
             val entity = installmentDao.getById(installmentId) ?: return@withTransaction
             val updated = entity.copy(
@@ -271,10 +275,12 @@ class InstallmentRepository(
             )
             installmentDao.update(updated)
             mutated = true
+            touchedPlanId = entity.planId
 
             val allForPlan = installmentDao.getByPlanId(entity.planId)
             val allPaid = allForPlan.isNotEmpty() && allForPlan.all { it.status == InstallmentStatus.PAID }
             val plan = planDao.getById(entity.planId)
+            touchedCardId = plan?.cardId
             if (plan != null && plan.status != PlanStatus.FORECLOSED) {
                 val newStatus = if (allPaid) PlanStatus.COMPLETED else PlanStatus.ACTIVE
                 if (plan.status != newStatus) {
@@ -282,14 +288,21 @@ class InstallmentRepository(
                 }
             }
         }
-        if (mutated) onDataChanged()
+        if (mutated) {
+            if (paid && touchedPlanId != null) {
+                val settledCards = findSettledCardIds(setOfNotNull(touchedCardId))
+                onRemindersInvalidated(setOf(touchedPlanId!!), settledCards)
+            }
+            onDataChanged()
+        }
     }
 
     suspend fun markInstallmentsPaid(installmentIds: List<Long>) {
         if (installmentIds.isEmpty()) return
         var mutated = false
+        val touchedPlanIds = mutableSetOf<Long>()
+        val touchedCardIds = mutableSetOf<Long>()
         db.withTransaction {
-            val touchedPlanIds = mutableSetOf<Long>()
             val today = LocalDate.now()
             installmentIds.distinct().forEach { instId ->
                 val entity = installmentDao.getById(instId) ?: return@forEach
@@ -308,19 +321,28 @@ class InstallmentRepository(
                 val allForPlan = installmentDao.getByPlanId(planId)
                 val allPaid = allForPlan.isNotEmpty() && allForPlan.all { it.status == InstallmentStatus.PAID }
                 val plan = planDao.getById(planId)
-                if (allPaid && plan != null && plan.status != PlanStatus.FORECLOSED && plan.status != PlanStatus.COMPLETED) {
-                    planDao.updateStatus(plan.id, PlanStatus.COMPLETED)
+                if (plan != null) {
+                    touchedCardIds.add(plan.cardId)
+                    if (allPaid && plan.status != PlanStatus.FORECLOSED && plan.status != PlanStatus.COMPLETED) {
+                        planDao.updateStatus(plan.id, PlanStatus.COMPLETED)
+                    }
                 }
             }
         }
-        if (mutated) onDataChanged()
+        if (mutated) {
+            val settledCards = findSettledCardIds(touchedCardIds)
+            onRemindersInvalidated(touchedPlanIds, settledCards)
+            onDataChanged()
+        }
     }
 
     suspend fun foreclosePlan(planId: Long, settlementAmountCents: Long) {
         var mutated = false
+        var touchedCardId: Long? = null
         db.withTransaction {
             val plan = planDao.getById(planId) ?: return@withTransaction
             mutated = true
+            touchedCardId = plan.cardId
             val currency = cardDao.getById(plan.cardId)?.currency ?: "USD"
             val noteSuffix = "Settled early for ${Formatters.formatMoney(settlementAmountCents, currency)}"
             val updatedNotes = listOfNotNull(plan.notes?.takeIf { it.isNotBlank() }, noteSuffix)
@@ -341,11 +363,18 @@ class InstallmentRepository(
                 )
             }
         }
-        if (mutated) onDataChanged()
+        if (mutated) {
+            val settledCards = findSettledCardIds(setOfNotNull(touchedCardId))
+            onRemindersInvalidated(setOf(planId), settledCards)
+            onDataChanged()
+        }
     }
 
     suspend fun deletePlan(planId: Long) {
+        val cardId = planDao.getById(planId)?.cardId
         planDao.deleteById(planId)
+        val settledCards = findSettledCardIds(setOfNotNull(cardId))
+        onRemindersInvalidated(setOf(planId), settledCards)
         onDataChanged()
     }
 
@@ -381,6 +410,8 @@ class InstallmentRepository(
             ReviewStatus.PENDING
         }
 
+        var autoMatchedPlanId: Long? = null
+        var autoMatchedCardId: Long? = null
         val result = db.withTransaction {
             val insertedId = messageDao.insert(
                 DetectedMessage(
@@ -407,6 +438,8 @@ class InstallmentRepository(
                             matchedMessageId = insertedId
                         )
                     )
+                    autoMatchedPlanId = targetInst.planId
+                    autoMatchedCardId = planDao.getById(targetInst.planId)?.cardId
                     val planInsts = installmentDao.getByPlanId(targetInst.planId)
                     if (planInsts.all { it.status == InstallmentStatus.PAID }) {
                         planDao.updateStatus(targetInst.planId, PlanStatus.COMPLETED)
@@ -426,6 +459,10 @@ class InstallmentRepository(
 
             messageDao.getById(insertedId)!!.toDomain()
         }
+        if (autoMatchedPlanId != null) {
+            val settledCards = findSettledCardIds(setOfNotNull(autoMatchedCardId))
+            onRemindersInvalidated(setOf(autoMatchedPlanId!!), settledCards)
+        }
         if (shouldAutoMatch || match?.isAmountMismatch == true) {
             onDataChanged()
         }
@@ -434,6 +471,8 @@ class InstallmentRepository(
 
     suspend fun confirmMessage(messageId: Long, matchInstallmentId: Long? = null) {
         var installmentUpdated = false
+        var matchedPlanId: Long? = null
+        var matchedCardId: Long? = null
         db.withTransaction {
             val msg = messageDao.getById(messageId) ?: return@withTransaction
             messageDao.updateReviewStatus(messageId, ReviewStatus.CONFIRMED)
@@ -447,13 +486,36 @@ class InstallmentRepository(
                     )
                 )
                 installmentUpdated = true
+                matchedPlanId = inst.planId
+                matchedCardId = planDao.getById(inst.planId)?.cardId
                 val planInsts = installmentDao.getByPlanId(inst.planId)
                 if (planInsts.all { it.status == InstallmentStatus.PAID }) {
                     planDao.updateStatus(inst.planId, PlanStatus.COMPLETED)
                 }
             }
         }
-        if (installmentUpdated) onDataChanged()
+        if (installmentUpdated) {
+            if (matchedPlanId != null) {
+                val settledCards = findSettledCardIds(setOfNotNull(matchedCardId))
+                onRemindersInvalidated(setOf(matchedPlanId!!), settledCards)
+            }
+            onDataChanged()
+        }
+    }
+
+    private suspend fun findSettledCardIds(cardIds: Set<Long>): Set<Long> {
+        if (cardIds.isEmpty()) return emptySet()
+        val (cards, plansWithDetails) = getAllAllPlansAndCardsForWorker()
+        val plansByCard = plansWithDetails.groupBy { it.plan.cardId }
+        val today = LocalDate.now()
+        return cardIds.filter { cardId ->
+            val card = cards.firstOrNull { it.id == cardId } ?: return@filter false
+            ReminderPolicy.isCardUpcomingStatementSettled(
+                card = card,
+                plansForCard = plansByCard[cardId].orEmpty(),
+                today = today
+            )
+        }.toSet()
     }
 
     suspend fun ignoreMessage(messageId: Long) {

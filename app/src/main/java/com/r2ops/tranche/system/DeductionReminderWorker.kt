@@ -1,20 +1,19 @@
 package com.r2ops.tranche.system
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.r2ops.tranche.TrancheApplication
-import com.r2ops.tranche.domain.model.InstallmentStatus
-import com.r2ops.tranche.domain.model.PlanStatus
+import com.r2ops.tranche.domain.calculator.ReminderPolicy
 import com.r2ops.tranche.domain.util.Formatters
 import com.r2ops.tranche.widget.TrancheWidgetUpdater
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
 class DeductionReminderWorker(
@@ -34,61 +33,82 @@ class DeductionReminderWorker(
 
         val (cards, plansWithDetails) = container.repository.getAllAllPlansAndCardsForWorker()
         val today = LocalDate.now()
+        val dedupPrefs = applicationContext.getSharedPreferences(PREFS_DEDUP, Context.MODE_PRIVATE)
+        pruneOldDedupEntries(dedupPrefs, today)
 
-        // 1. Check upcoming deductions within reminderDaysBefore
-        plansWithDetails
-            .filter { it.plan.status == PlanStatus.ACTIVE }
-            .forEach { pwd ->
-                val next = pwd.nextUpcomingInstallment ?: return@forEach
-                val daysUntil = ChronoUnit.DAYS.between(today, next.dueDate).toInt()
-                if (daysUntil in 0..prefs.reminderDaysBefore) {
-                    val dayText = when (daysUntil) {
-                        0 -> "today"
-                        1 -> "tomorrow"
-                        else -> "in $daysUntil days"
-                    }
-                    val amountText = Formatters.formatMoney(next.amount, pwd.card?.currency ?: prefs.defaultCurrency)
-                    NotificationHelper.postNotification(
-                        context = applicationContext,
-                        channelId = NotificationHelper.CHANNEL_REMINDERS,
-                        notificationId = 1000 + pwd.plan.id.toInt(),
-                        title = "Deduction due $dayText: ${pwd.plan.title}",
-                        body = "$amountText on ${pwd.card?.nickname ?: "Card"} (•••• ${pwd.card?.last4 ?: "----"})"
-                    )
-                }
-
-                // Final installment notice
-                if (pwd.remainingCount == 1 && next.status == InstallmentStatus.UPCOMING && daysUntil in 0..3) {
-                    NotificationHelper.postNotification(
-                        context = applicationContext,
-                        channelId = NotificationHelper.CHANNEL_REMINDERS,
-                        notificationId = 2000 + pwd.plan.id.toInt(),
-                        title = "Final installment approaching!",
-                        body = "${pwd.plan.title} has only 1 payment left (${Formatters.formatShortDate(next.dueDate)})."
-                    )
-                }
+        // 1. Check upcoming plan deductions within reminderDaysBefore (at most once per day)
+        plansWithDetails.forEach { pwd ->
+            val decision = ReminderPolicy.evaluatePlanReminder(
+                planWithDetails = pwd,
+                reminderDaysBefore = prefs.reminderDaysBefore,
+                today = today
+            )
+            if (decision == null) {
+                NotificationHelper.cancelPlanReminders(applicationContext, pwd.plan.id)
+                return@forEach
             }
 
-        // 2. Card payment due-date reminders
-        cards.filter { !it.archived }.forEach { card ->
-            val currentMonthDue = runCatching {
-                today.withDayOfMonth(card.dueDay.coerceAtMost(today.lengthOfMonth()))
-            }.getOrNull() ?: return@forEach
-            val targetDate = if (currentMonthDue.isBefore(today)) {
-                val nextMonth = today.plusMonths(1)
-                nextMonth.withDayOfMonth(card.dueDay.coerceAtMost(nextMonth.lengthOfMonth()))
-            } else {
-                currentMonthDue
-            }
-            val daysUntilDue = ChronoUnit.DAYS.between(today, targetDate).toInt()
-            if (daysUntilDue in 0..prefs.reminderDaysBefore) {
+            val next = pwd.nextUpcomingInstallment ?: return@forEach
+            val planDedupKey = "plan_${decision.planId}_${decision.installmentId}"
+            if (shouldPostOnceToday(dedupPrefs, planDedupKey, today)) {
+                val dayText = when (decision.daysUntil) {
+                    0 -> "today"
+                    1 -> "tomorrow"
+                    else -> "in ${decision.daysUntil} days"
+                }
+                val amountText = Formatters.formatMoney(next.amount, pwd.card?.currency ?: prefs.defaultCurrency)
                 NotificationHelper.postNotification(
                     context = applicationContext,
                     channelId = NotificationHelper.CHANNEL_REMINDERS,
-                    notificationId = 3000 + card.id.toInt(),
-                    title = "Card payment due on ${Formatters.formatOrdinal(card.dueDay)}",
-                    body = "${card.nickname} (•••• ${card.last4}) statement payment due ${Formatters.formatShortDate(targetDate)}."
+                    notificationId = NotificationHelper.planDeductionNotificationId(pwd.plan.id),
+                    title = "Deduction due $dayText: ${pwd.plan.title}",
+                    body = "$amountText on ${pwd.card?.nickname ?: "Card"} (•••• ${pwd.card?.last4 ?: "----"})"
                 )
+                markPostedToday(dedupPrefs, planDedupKey, today)
+            }
+
+            if (decision.isFinalInstallment) {
+                val finalDedupKey = "final_${decision.planId}_${decision.installmentId}"
+                if (shouldPostOnceToday(dedupPrefs, finalDedupKey, today)) {
+                    NotificationHelper.postNotification(
+                        context = applicationContext,
+                        channelId = NotificationHelper.CHANNEL_REMINDERS,
+                        notificationId = NotificationHelper.planFinalNotificationId(pwd.plan.id),
+                        title = "Final installment approaching!",
+                        body = "${pwd.plan.title} has only 1 payment left (${Formatters.formatShortDate(next.dueDate)})."
+                    )
+                    markPostedToday(dedupPrefs, finalDedupKey, today)
+                }
+            }
+        }
+
+        // 2. Card payment due-date reminders (only if matching statement cycle has unpaid EMIs)
+        val plansByCard = plansWithDetails.groupBy { it.plan.cardId }
+        cards.forEach { card ->
+            val cardPlans = plansByCard[card.id].orEmpty()
+            val decision = ReminderPolicy.evaluateCardDueReminder(
+                card = card,
+                plansForCard = cardPlans,
+                reminderDaysBefore = prefs.reminderDaysBefore,
+                today = today
+            )
+            if (decision == null) {
+                NotificationHelper.cancelCardReminder(applicationContext, card.id)
+                return@forEach
+            }
+
+            val cardDedupKey = "card_${decision.cardId}_${decision.dueDate}"
+            if (shouldPostOnceToday(dedupPrefs, cardDedupKey, today)) {
+                val emiLabel = if (decision.unpaidCount == 1) "1 unpaid EMI" else "${decision.unpaidCount} unpaid EMIs"
+                val amountText = Formatters.formatMoney(decision.unpaidTotalCents, card.currency)
+                NotificationHelper.postNotification(
+                    context = applicationContext,
+                    channelId = NotificationHelper.CHANNEL_REMINDERS,
+                    notificationId = NotificationHelper.cardDueNotificationId(card.id),
+                    title = "Card payment due on ${Formatters.formatOrdinal(card.dueDay)}",
+                    body = "${card.nickname} (•••• ${card.last4}): $emiLabel ($amountText) due ${Formatters.formatShortDate(decision.dueDate)}."
+                )
+                markPostedToday(dedupPrefs, cardDedupKey, today)
             }
         }
 
@@ -96,8 +116,30 @@ class DeductionReminderWorker(
         return Result.success()
     }
 
+    private fun shouldPostOnceToday(prefs: SharedPreferences, key: String, today: LocalDate): Boolean =
+        prefs.getString(key, null) != today.toString()
+
+    private fun markPostedToday(prefs: SharedPreferences, key: String, today: LocalDate) {
+        prefs.edit().putString(key, today.toString()).apply()
+    }
+
+    private fun pruneOldDedupEntries(prefs: SharedPreferences, today: LocalDate) {
+        val cutoff = today.minusDays(14)
+        val staleKeys = prefs.all.entries.mapNotNull { (key, value) ->
+            val parsed = (value as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            if (parsed == null || parsed.isBefore(cutoff)) key else null
+        }
+        if (staleKeys.isNotEmpty()) {
+            prefs.edit().apply {
+                staleKeys.forEach { remove(it) }
+                apply()
+            }
+        }
+    }
+
     companion object {
         private const val WORK_NAME = "tranche_deduction_reminders"
+        private const val PREFS_DEDUP = "tranche_reminder_dedup"
 
         internal fun isInQuietHours(currentHour: Int, startHour: Int, endHour: Int): Boolean {
             return if (startHour <= endHour) {

@@ -19,6 +19,24 @@ object NotificationHelper {
     const val CHANNEL_DETECTED = "detected_transactions"
     const val CHANNEL_ALERTS = "alerts"
 
+    fun planDeductionNotificationId(planId: Long): Int = 1000 + planId.toInt()
+    fun planFinalNotificationId(planId: Long): Int = 2000 + planId.toInt()
+    fun cardDueNotificationId(cardId: Long): Int = 3000 + cardId.toInt()
+
+    fun cancelNotification(context: Context, notificationId: Int) {
+        NotificationManagerCompat.from(context).cancel(notificationId)
+    }
+
+    fun cancelPlanReminders(context: Context, planId: Long) {
+        val manager = NotificationManagerCompat.from(context)
+        manager.cancel(planDeductionNotificationId(planId))
+        manager.cancel(planFinalNotificationId(planId))
+    }
+
+    fun cancelCardReminder(context: Context, cardId: Long) {
+        NotificationManagerCompat.from(context).cancel(cardDueNotificationId(cardId))
+    }
+
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channels = listOf(
